@@ -19,7 +19,7 @@ _Last updated: 2026-11-22_
 | 8 | Workflows and State Machines | Dhanush | Done — ChatGPT pass pending (H2); consumer review pending (Rinisha, Irfan) | [log](specs/layer-08-workflows-state-machines/conversation-log.md) | [A8](specs/layer-08-workflows-state-machines/artifact-8-workflow-specification.html) | Incident workflow + one child per action; 7 incident and 13 action states; signals not Temporal cancel; one retry owner; intent-then-dispatch reconciliation; no notifier spool (A7 updated) |
 | 9 | Agent Architecture | Dhanush | Done (2026-11-16) — ChatGPT pass pending (H2); consumer review pending (Rinisha, Irfan) | [log](specs/layer-09-agent-architecture/conversation-log.md) | [A9](specs/layer-09-agent-architecture/artifact-9-agent-design-specification.html) | PydanticAI agents on Temporal; code coordinator; 4 agents (investigator, diagnoser, critic, fixer) + 3 code functions; baseline evidence by code; hub-and-spoke (agents never call each other; evidence requests go through the coordinator to the investigator); no round limit, budgets stop the loop; 1 revision, 30 requests / 100 tool calls; no agent write tools; escalation rubric closed (A1 E3). A7 and A8 updated |
 | 10 | Inference and Retrieval | Dhanush (from Irfan) | Done (2026-11-27, rebuilt from scratch) — ChatGPT pass pending (H2) | [log](specs/layer-10-inference-retrieval/conversation-log.md) | [A10](specs/layer-10-inference-retrieval/artifact-10-inference-and-retrieval-spec.html) | Claude Opus (main) and an OpenAI GPT flagship (reviewer), pinned IDs; PydanticAI model clients behind one gateway, any supported provider by config; vLLM designed, off; Tinker not used. Worst-case reservation per request, full reservation committed when usage is missing; 300k in / 64k out per incident, 50k per request; provider spend caps. Non-retryable errors escalate at once; one retry for temporary faults, refusals and token-limit stops. BM25 in the worker, heading chunks 400/50, manual ingestion, citation by path + SHA + lines, Recall@5 ≥ 0.9. Full logs stored and searched with log tools; code stubs plus one LLM summary at 60% of the cap. A2, A4–A7, A9 updated |
-| 11 | Safe Remediation | Rinisha | Not started | | | Needs A5, A8, A9 |
+| 11 | Safe Remediation | Rinisha | Done (2026-12-01) — ChatGPT pass pending (H2) | [log](specs/layer-11-safe-remediation/conversation-log.md) | [A11](specs/layer-11-safe-remediation/artifact-11-safe-remediation-specification.html) | Needs A5, A8, A9. Applied to earlier artifacts (2026-11-28): fixer gets up to 3 revisions (A8, A9); no Docker access, sandbox runner merged into the worker, static `sandbox` container (A5 SC-17, A6 ADR-07); branch and PR by the executor after a pass (A8); repository read tools on the worker's mirror, fixer edit blocks (A9). Chirag to confirm the A5 change |
 | 12 | Reliability and Evaluation | All, by section (Dhanush merges) | Not started | | | Needs A3, A4, A10, A11 |
 | 13 | Implementation Planning | Team | Not started | | | Needs A1–A12 |
 
@@ -75,12 +75,12 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 | Exact pinned model IDs (Claude Opus main, OpenAI GPT reviewer); OpenAI approved for incident data (L10-A1); provider monthly spend caps (L10-A7); max output tokens and temperature per role | Dhanush | Layer 13 |
 | Must a new or changed model pass the Layer 12 evaluation before it goes live? Injection detector method (A9) | Dhanush | Layer 12 |
 | How live model text reaches the dashboard (A7 SSE) | Dhanush | Layer 13 |
-| Confirm the defaults `deploy_wait` 30 min and `watch_period` 10 min, and how the existing CI/CD reports the deployment of a merged commit | Rinisha | Layer 11 |
+| `watch_period` closed in Layer 11 (2026-12-01): the larger of 10 min and twice the alert's `for`, from `applied`; verify only the incident's alert, no regression watchlist in V1 (L11-A10). Still open: confirm `deploy_wait` 30 min and how the existing CI/CD reports the deployment of a merged commit | Rinisha | Layer 13 |
 | Confirm the write-once `approval` row (one row from request to decision) and single use by the partial unique index meet A5 SC-14 and SC-19 | Chirag | A5 walk-through |
 | Confirm the 2026-11-21 A5 changes: SC-24 (cloud default), SC-26, AB-21, ST-20, RR-10 (provider keeps prompts) | Chirag | A5 walk-through |
 | Confirm the dashboard technology (A6 ADR-11: server-rendered pages, htmx, SSE) and list the dashboard pages | Dhanush | Layer 13 |
 | Build the dummy application (`shop-api`, `orders`) and the failure simulations for incidents A, B, C | Dhanush | Before the Q2.16 experiments |
-| Approval channel, timeouts, write-tool enforcement, sandbox design | Rinisha | Layer 11 |
+| Approval channel, timeouts, write-tool enforcement, sandbox design: closed in Layer 11 sections B to E (2026-12-01) | Rinisha | Closed |
 | Run the ChatGPT pass on A1–A3 decisions and record disagreements (H2) | Layer owners | Before submission |
 | Fill "Reviewed by" and "Date" on A1–A3 | Team | Before submission |
 | Single sign-on, secret store, signing key storage, egress rules (A5 SC-01, SC-06, SC-08, SC-14) | Dhanush | Layer 6 |
@@ -88,8 +88,9 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 | Point A1 1.2 / 1.5 self-approval text to the A5 M11 decision (SC-04) | Chirag | Before submission |
 | Team walk-through of A5 decisions (work-split rule 4; review R8) | Chirag | Before Layer 11 |
 | Confirm A5 changes from Layers 6 and 7: AB-19, AB-20, SC-01, SC-04, SC-24, SC-25, AST-11, TA-8, RR-6, ST-17, ST-18, ST-19 | Chirag | A5 walk-through |
-| Fix approval record: signed approval vs "merge is the approval" (A2 2.3, L7 F7) | Rinisha | Layer 11 |
-| Git write credential for the fix branch and PR (holder, branch/PR rights only, no merge); fix-approval "no answer" rule in A1 text | Rinisha | Layer 11 |
+| Fix approval record (F7): closed 2026-11-28, option A (signed approval, then merge) | Rinisha | Closed in Layer 11 |
+| Git write credential: closed 2026-11-28 (executor; branch with prefix and PR only, no merge). Still open: fix-approval "no answer" rule in A1 text | Rinisha | Layer 11 |
+| Re-auth to approve dropped (2026-11-28, risk accepted in A5 RR-6): confirm in the A5 walk-through; add MFA or re-entry before real production use | Chirag | A5 walk-through |
 | PydanticAI version pin and Temporal spike on incident A (L9-A3) | Dhanush | Layer 13 |
 | Evaluation harness, simulation labels, seeded-fault simulations, final agent targets (L9-A4–A6) | Irfan, Dhanush | Layer 12 |
 | Rebalance load: Dhanush owns L3, L4, L6–L9 (311 Qs); Manish has no layer; Chirag owns L5 | Team | Before Layer 7 |

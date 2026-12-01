@@ -102,6 +102,9 @@ Focus: every object the platform and the agent produce must have a defined struc
 | A5 SC-24 and Q7.18 first draft: config in the repository | Hybrid config (F5): DB + admin API for integrations, models, limits, SSO; second admin for cloud provider and login mode | Explicit decision; A5 updated; Chirag confirms |
 | A2 2.3: "the merge is the approval" | Signed approval is the record; merge must match (F7) | Open — Rinisha, Layer 11 |
 | A1 1.5 (2026-11-21): a failure with no change to revert gets a diagnosis, a recommended action and an escalation | `diagnosis.cause_kind` and `diagnosis.recommended_action` (JSONB, advisory; no write path reads it). ERD diagnosis: + 9 more columns | Explicit decision — Dhanush, 2026-11-21 |
+| A7 `check_result`: sandbox verdict pass / fail; `detail` content not set for sandbox | Revised 2026-11-28 (Layer 11): sandbox verdict adds `inconclusive`; `detail` holds `patch_hash`, `base_commit`, environment hash, run ID, counts per test set, reproduction before and after, simulated traffic, inconclusive reason, skipped critical tests, step durations, exit reason. Full report stays in the artifact. No new table. | Explicit decision (Layer 11). |
+| A7 F7: signed approval vs "merge is the approval" (open) | Closed 2026-11-28 (Layer 11): option A, signed approval then merge. | Explicit decision (Layer 11). |
+| A7 `POST /v1/actions/{id}/decisions`: password re-entry or recent SSO login; `Decision.password` | Revised 2026-11-28 (Layer 11): a valid session is enough; `password` field removed. | Explicit decision (Layer 11). |
 
 ## Where Claude and ChatGPT disagreed
 

@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Artifact 11 - Safe Remediation Specification</title>
+<style>
+:root{color-scheme:light}
+:root{--bg:#fafaf7;--fg:#1d1d1b;--muted:#5f5f5a;--line:#c9c9c0;--card:#fff;--accent:#1f5fbf;--accent-bg:#e6effb;--human:#b7791f;--human-bg:#fdf1d8;--bad:#b42318;--bad-bg:#fde8e6;--ok:#1b7a43;--ok-bg:#e2f4e9;--fix:#6b3fa0;--fix-bg:#efe7f8;--teal:#0e7490;--reg:rgba(29,29,27,.035);--hd:#f1f1ec}
+
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:32px 16px 64px}
+h1{font-size:28px;margin:0 0 4px}h2{font-size:22px;margin:48px 0 4px;padding-top:16px;border-top:2px solid var(--line)}h3{font-size:17px;margin:24px 0 6px}
+.sub{color:var(--muted);margin:0 0 16px}
+.sec{display:inline-block;background:var(--accent-bg);color:var(--accent);font-weight:600;font-size:13px;padding:1px 8px;border-radius:4px;margin-right:6px}
+.qs{color:var(--muted);font-size:14px;margin:0 0 12px}
+table{border-collapse:collapse;width:100%;margin:8px 0 16px;font-size:15px}
+th,td{border:1px solid var(--line);padding:6px 10px;text-align:left;vertical-align:top}
+th{background:var(--card)}
+.tw{overflow-x:auto}
+.reg{min-width:1000px;font-size:13.5px}
+.reg td:first-child{white-space:nowrap;font-weight:600}
+.reg tr.grp td{background:var(--accent-bg);color:var(--accent);font-weight:600}
+code{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:3px;padding:0 3px}
+.fig{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px;margin:12px 0}
+.fig svg{display:block;min-width:720px;width:100%;height:auto}
+.cap{color:var(--muted);font-size:14px;margin:4px 0 0}
+.note{border-left:4px solid var(--human);background:var(--human-bg);padding:8px 12px;margin:12px 0;border-radius:0 6px 6px 0}
+.no{border-left:4px solid var(--bad);background:var(--bad-bg);padding:8px 12px;margin:12px 0;border-radius:0 6px 6px 0}
+ul,ol{padding-left:22px}li{margin:2px 0}
+.checks{list-style:none;padding-left:0}
+.L{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;white-space:nowrap}
+.F{background:var(--fix-bg);color:var(--fix);border:1px solid var(--fix)}
+.D{background:var(--accent-bg);color:var(--accent);border:1px solid var(--accent)}
+.A{background:var(--human-bg);color:var(--human);border:1px solid var(--human)}
+.R{display:inline-block;font-size:11px;font-weight:600;border-radius:4px;padding:0 6px;white-space:nowrap}
+.Rl{background:var(--ok-bg);color:var(--ok);border:1px solid var(--ok)}
+.Rm{background:var(--human-bg);color:var(--human);border:1px solid var(--human)}
+.Rh{background:var(--bad-bg);color:var(--bad);border:1px solid var(--bad)}
+svg text{fill:var(--fg);font-family:system-ui,sans-serif}
+svg .box{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .hum{fill:var(--human-bg);stroke:var(--human);stroke-width:1.5}
+svg .bad{fill:var(--bad-bg);stroke:var(--bad);stroke-width:1.5}
+svg .okb{fill:var(--ok-bg);stroke:var(--ok);stroke-width:1.5}
+svg .uc{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.5}
+svg .fx{fill:var(--fix-bg);stroke:var(--fix);stroke-width:1.5}
+svg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+svg .zb{fill:none;stroke:var(--bad);stroke-width:1.5;stroke-dasharray:6 4}
+svg .zt{fill:none;stroke:var(--accent);stroke-width:1.5;stroke-dasharray:6 4}
+svg .zo{fill:none;stroke:var(--muted);stroke-width:1.5;stroke-dasharray:6 4}
+svg .sm{font-size:10.5px}svg .md{font-size:12.5px}svg .lbl{font-size:11px;fill:var(--muted)}
+svg .ac{fill:var(--muted)}
+svg .halo text{paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round}
+svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-weight:700}
+.fig.erd{overflow:auto;max-height:92vh}
+.fig.erd svg{width:auto;min-width:0;max-width:none;height:auto}
+.erd svg text{fill:var(--fg);font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px}
+.erd svg .bgr{fill:var(--card)}
+.erd svg .reg{fill:var(--reg);stroke:var(--line);stroke-width:1.2;stroke-dasharray:6 4}
+.erd svg .rl{font-family:system-ui,sans-serif;font-size:12px;font-weight:700;letter-spacing:.08em;fill:var(--muted)}
+.erd svg .box{fill:var(--card);stroke:var(--muted);stroke-width:1.2}
+.erd svg .hd{fill:var(--hd)}
+.erd svg .hub .hd{fill:var(--accent-bg)}.erd svg .hub .box{stroke:var(--accent);stroke-width:1.8}
+.erd svg .t{font-size:12.5px;font-weight:700}
+.erd svg .im{font-size:9px;fill:var(--muted);font-style:italic}
+.erd svg .g{font-size:9.5px;font-weight:700}
+.erd svg .pk{fill:var(--fg)}.erd svg .fk{fill:var(--accent)}.erd svg .uk{fill:var(--fix)}.erd svg .pm{fill:var(--human)}
+.erd svg .c{fill:var(--muted)}.erd svg .c.k{fill:var(--fg)}
+.erd svg .m{font-size:10px;font-style:italic;fill:var(--muted)}
+.erd svg .nb{fill:var(--human-bg);stroke:var(--human);stroke-width:1.2;stroke-dasharray:5 3}
+.erd svg .nh{font-family:system-ui,sans-serif;font-size:11.5px;font-weight:700}
+.erd svg .nl{font-family:system-ui,sans-serif;font-size:10.5px}
+.erd svg .lg{font-family:system-ui,sans-serif;font-size:12px}
+.erd svg .sep{stroke:var(--line);stroke-width:1}
+.erd svg .net{color:var(--muted);fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round}
+.erd svg .net:hover{stroke-width:3}
+.erd svg .net .dash{stroke-dasharray:5 4}
+.erd svg .net .dot{fill:currentColor;stroke:none}
+.erd svg .net .opt{fill:var(--card)}
+.erd svg .net .sw{stroke-width:4}
+.erd svg .n-inc{color:var(--accent)}.erd svg .n-usr{color:var(--human)}.erd svg .n-svc{color:var(--ok)}.erd svg .n-int{color:var(--fix)}.erd svg .n-art{color:var(--bad)}.erd svg .n-act{color:var(--teal)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;overflow-x:auto;font-size:13px;line-height:1.45}
+pre code{border:0;padding:0;background:none}
+@page{size:A4;margin:14mm}
+@page erd{size:A3 landscape;margin:8mm}
+@media print{body{background:#fff;font-size:12px}main{max-width:none}.tw,.fig,pre{overflow:visible!important;max-height:none!important}.reg{min-width:0;font-size:9.5px}.reg td:first-child{white-space:normal}.fig svg{min-width:0!important;width:100%!important;max-width:100%!important;height:auto}.fig.erd,.fig.erd+.cap{page:erd}.fig.erd{break-before:page;border:0;padding:0}.fig.erd svg{max-height:262mm}code{font-size:.9em}pre{white-space:pre-wrap;word-break:break-word}.fig,tr{break-inside:avoid}.cap{break-before:avoid}h2,h3{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<h1>Artifact 11 - Safe Remediation Specification</h1>
+<p class="sub">Building an AI SRE &middot; Layer 11: Safe Remediation &middot; <b>Built from.</b> Artifacts 5, 8 and 9.</p>
+<table>
+<tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Rinisha (owner), Chirag, Manish, Dhanush, Irfan</td></tr>
+</table>
+<p class="qs">Focus of this layer: patch generation, sandbox testing, approval, dispatch and verification are separate problems. No component may both propose and authorize a change. Labels:
+<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
+<span class="L D">Decision</span> was made in this layer, with a rationale.
+<span class="L A">Assumption</span> is provisional, with an owner and a validation condition (see Appendix).</p>
+
+<h3>Required sections</h3>
+<table>
+<tr><th>Required section</th><th>Questions this section answers</th><th>Done</th></tr>
+<tr><td>11.1 Patch schema</td><td>Q11.1, Q11.3 to Q11.7, Q11.10 to Q11.12</td><td>&#9745;</td></tr>
+<tr><td>11.2 Diff and hashing strategy</td><td>Q11.2, Q11.5, Q11.8, Q11.9</td><td>&#9745;</td></tr>
+<tr><td>11.3 Sandbox threat model</td><td>Q11.13 to Q11.16, Q11.21 to Q11.23, Q11.31 to Q11.34, Q11.42, Q11.43</td><td>&#9745;</td></tr>
+<tr><td>11.4 Resource isolation</td><td>Q11.16 to Q11.20, Q11.24 to Q11.30</td><td>&#9745;</td></tr>
+<tr><td>11.5 Trusted test harness</td><td>Q11.35 to Q11.48, Q11.83</td><td>&#9745;</td></tr>
+<tr><td>11.6 Approval API</td><td>Q11.50, Q11.53 to Q11.64</td><td>&#9745;</td></tr>
+<tr><td>11.7 Authorization matrix</td><td>Q11.49, Q11.51, Q11.52, Q11.66</td><td>&#9745;</td></tr>
+<tr><td>11.8 Immutable action schema</td><td>Q11.54 to Q11.56, Q11.67, Q11.68</td><td>&#9745;</td></tr>
+<tr><td>11.9 Dispatcher contract</td><td>Q11.65 to Q11.69, Q11.73</td><td>&#9745;</td></tr>
+<tr><td>11.10 Idempotency ledger</td><td>Q11.70 to Q11.72</td><td>&#9745;</td></tr>
+<tr><td>11.11 Reconciliation strategy</td><td>Q11.73 to Q11.78</td><td>&#9745;</td></tr>
+<tr><td>11.12 Verification predicates</td><td>Q11.79 to Q11.89, Q11.92</td><td>&#9745;</td></tr>
+<tr><td>11.13 Rollback strategy</td><td>Q11.89 to Q11.91</td><td>&#9745;</td></tr>
+</table>
+
+<h3>At a glance</h3>
+<div class="fig">
+<svg viewBox="0 0 1100 640" role="img" aria-label="Layer 11 at a glance: a fix goes from the fixer through the worker and the sandbox to a pull request; a recovery action goes through policy checks; both need a human approval; the executor dispatches with an idempotency key; unknown outcomes are reconciled; the verifier checks the alert; a failure escalates and an undo is a new approved action">
+<defs><marker id="f1a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<text x="18" y="14" class="lbl" text-anchor="start">Blue = model or proposal. Purple = platform code. Yellow = human. Green = success. Red = stop or escalation.</text>
+<rect x="20" y="50" width="140" height="96" rx="6" class="uc"/><text x="90" y="74" class="md" text-anchor="middle" font-weight="600">Diagnosis (A9)</text><text x="90" y="92" class="lbl" text-anchor="middle">accepted by the critic</text><text x="90" y="107" class="lbl" text-anchor="middle">chooses recovery</text><text x="90" y="122" class="lbl" text-anchor="middle">and, later, a fix</text>
+<rect x="185" y="50" width="150" height="96" rx="6" class="uc"/><text x="260" y="74" class="md" text-anchor="middle" font-weight="600">Fixer (model)</text><text x="260" y="92" class="lbl" text-anchor="middle">edit blocks only</text><text x="260" y="107" class="lbl" text-anchor="middle">+ 1 reproduction test</text><text x="260" y="122" class="lbl" text-anchor="middle">no exec, no write tools</text>
+<rect x="360" y="50" width="165" height="96" rx="6" class="fx"/><text x="442" y="74" class="md" text-anchor="middle" font-weight="600">Worker (code)</text><text x="442" y="92" class="lbl" text-anchor="middle">applies at base_commit</text><text x="442" y="107" class="lbl" text-anchor="middle">path allowlist, size limit</text><text x="442" y="122" class="lbl" text-anchor="middle">diff, patch_hash, policy</text>
+<rect x="550" y="50" width="175" height="96" rx="6" class="fx"/><text x="637" y="70" class="md" text-anchor="middle" font-weight="600">Sandbox</text><text x="637" y="86" class="lbl" text-anchor="middle">no network, no secrets</text><text x="637" y="101" class="lbl" text-anchor="middle">1 reproduction test</text><text x="637" y="116" class="lbl" text-anchor="middle">2 full suite vs baseline</text><text x="637" y="131" class="lbl" text-anchor="middle">3 simulated traffic</text>
+<rect x="750" y="50" width="150" height="96" rx="6" class="fx"/><text x="825" y="74" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="825" y="92" class="lbl" text-anchor="middle">open_fix_pr after a pass</text><text x="825" y="107" class="lbl" text-anchor="middle">branch + 1 commit + PR</text><text x="825" y="122" class="lbl" text-anchor="middle">never merges</text>
+<path d="M160,98 L185,98" class="ln" marker-end="url(#f1a)"/><path d="M335,98 L360,98" class="ln" marker-end="url(#f1a)"/><path d="M525,98 L550,98" class="ln" marker-end="url(#f1a)"/><path d="M725,98 L750,98" class="ln" marker-end="url(#f1a)"/>
+<path d="M637,146 V176 H260 V146" class="ln" marker-end="url(#f1a)"/>
+<g class="halo"><text x="448" y="192" class="sm" text-anchor="middle">fail: feedback record, up to 3 revisions (4 patches). Inconclusive: rerun once.</text></g>
+<path d="M90,146 V215" class="ln" marker-end="url(#f1a)"/>
+<rect x="20" y="215" width="140" height="96" rx="6" class="uc"/><text x="90" y="239" class="md" text-anchor="middle" font-weight="600">Recovery action</text><text x="90" y="257" class="lbl" text-anchor="middle">redeploy the last</text><text x="90" y="272" class="lbl" text-anchor="middle">good digest, or restore</text><text x="90" y="287" class="lbl" text-anchor="middle">the previous config</text>
+<rect x="360" y="215" width="165" height="96" rx="6" class="fx"/><text x="442" y="239" class="md" text-anchor="middle" font-weight="600">Policy checks</text><text x="442" y="257" class="lbl" text-anchor="middle">target, precondition</text><text x="442" y="272" class="lbl" text-anchor="middle">risk class, undo</text><text x="442" y="287" class="lbl" text-anchor="middle">action_hash computed</text>
+<path d="M160,263 L360,263" class="ln" marker-end="url(#f1a)"/><path d="M525,263 L750,263" class="ln" marker-end="url(#f1a)"/>
+<rect x="750" y="215" width="150" height="110" rx="6" class="hum"/><text x="825" y="237" class="md" text-anchor="middle" font-weight="600">Approver (human)</text><text x="825" y="255" class="lbl" text-anchor="middle">valid session</text><text x="825" y="270" class="lbl" text-anchor="middle">signs the action_hash</text><text x="825" y="285" class="lbl" text-anchor="middle">first decision wins</text><text x="825" y="300" class="lbl" text-anchor="middle">fix: human merges PR,</text><text x="825" y="315" class="lbl" text-anchor="middle">existing CI/CD deploys</text>
+<path d="M825,146 V215" class="ln" marker-end="url(#f1a)"/><g class="halo"><text x="830" y="186" class="sm" text-anchor="start">PR, head_sha</text></g>
+<rect x="750" y="380" width="150" height="96" rx="6" class="fx"/><text x="825" y="402" class="md" text-anchor="middle" font-weight="600">Executor dispatch</text><text x="825" y="420" class="lbl" text-anchor="middle">11 guards first</text><text x="825" y="435" class="lbl" text-anchor="middle">key incident:action</text><text x="825" y="450" class="lbl" text-anchor="middle">redeploy or</text><text x="825" y="465" class="lbl" text-anchor="middle">config_restore</text>
+<path d="M825,325 V380" class="ln" marker-end="url(#f1a)"/>
+<rect x="550" y="380" width="175" height="96" rx="6" class="fx"/><text x="637" y="402" class="md" text-anchor="middle" font-weight="600">Reconcile</text><text x="637" y="420" class="lbl" text-anchor="middle">only if outcome_unknown</text><text x="637" y="435" class="lbl" text-anchor="middle">read the target, every 1 min</text><text x="637" y="450" class="lbl" text-anchor="middle">up to deploy_wait + 2 min</text><text x="637" y="465" class="lbl" text-anchor="middle">max 2 attempts</text>
+<rect x="360" y="380" width="165" height="96" rx="6" class="fx"/><text x="442" y="402" class="md" text-anchor="middle" font-weight="600">Verifier (code)</text><text x="442" y="420" class="lbl" text-anchor="middle">incident's alert only</text><text x="442" y="435" class="lbl" text-anchor="middle">window: max(10 min,</text><text x="442" y="450" class="lbl" text-anchor="middle">2 &#215; alert "for")</text><text x="442" y="465" class="lbl" text-anchor="middle">no data: extend once</text>
+<rect x="185" y="395" width="150" height="66" rx="6" class="okb"/><text x="260" y="422" class="md" text-anchor="middle" font-weight="600">Recovered</text><text x="260" y="440" class="lbl" text-anchor="middle">incident resolved</text>
+<path d="M750,428 L725,428" class="ln" marker-end="url(#f1a)"/><path d="M550,428 L525,428" class="ln" marker-end="url(#f1a)"/><path d="M360,428 L335,428" class="ln" marker-end="url(#f1a)"/>
+<rect x="360" y="510" width="165" height="70" rx="6" class="bad"/><text x="442" y="532" class="md" text-anchor="middle" font-weight="600">Not recovered</text><text x="442" y="550" class="lbl" text-anchor="middle">escalate; undo prepared</text><text x="442" y="565" class="lbl" text-anchor="middle">never runs on its own</text>
+<rect x="550" y="510" width="175" height="70" rx="6" class="bad"/><text x="637" y="532" class="md" text-anchor="middle" font-weight="600">Escalated</text><text x="637" y="550" class="lbl" text-anchor="middle">unknown past the limit,</text><text x="637" y="565" class="lbl" text-anchor="middle">target changed by others</text>
+<path d="M442,476 V510" class="ln" marker-end="url(#f1a)"/><path d="M637,476 V510" class="ln" marker-end="url(#f1a)"/>
+<path d="M442,580 V610 H930 V280 H900" class="ln" marker-end="url(#f1a)"/><g class="halo"><text x="686" y="625" class="sm" text-anchor="middle">undo = a new action with its own approval, dispatch and verification (11.13)</text></g>
+<rect x="945" y="50" width="145" height="220" rx="6" class="box"/><text x="1017" y="72" class="md" text-anchor="middle" font-weight="600">Not in V1</text><text x="957" y="94" class="lbl">Docker access</text><text x="957" y="112" class="lbl">patch on a prod host</text><text x="957" y="130" class="lbl">synthetic probes</text><text x="957" y="148" class="lbl">test user in prod</text><text x="957" y="166" class="lbl">regression watchlist</text><text x="957" y="184" class="lbl">automatic undo</text><text x="957" y="202" class="lbl">re-entry to approve</text><text x="957" y="220" class="lbl">policy versions</text><text x="957" y="238" class="lbl">revocation</text><text x="957" y="256" class="lbl">platform merges</text>
+<rect x="945" y="300" width="145" height="280" rx="6" class="box"/><text x="1017" y="322" class="md" text-anchor="middle" font-weight="600">Limits</text><text x="957" y="344" class="lbl">4 patch versions</text><text x="957" y="362" class="lbl">per test: 60 s default</text><text x="957" y="380" class="lbl">test output: 1 MB</text><text x="957" y="398" class="lbl">feedback: 4k tokens</text><text x="957" y="416" class="lbl">backup approver:</text><text x="957" y="431" class="lbl">10 min SEV1, else 15</text><text x="957" y="449" class="lbl">request expires: 24 h</text><text x="957" y="467" class="lbl">approval valid:</text><text x="957" y="482" class="lbl">30 min / 24 h (fix)</text><text x="957" y="500" class="lbl">2 attempts per approval</text><text x="957" y="518" class="lbl">deploy_wait: 30 min</text><text x="957" y="536" class="lbl">budget: USD 10,</text><text x="957" y="551" class="lbl">30 model requests</text>
+</svg>
+</div>
+<p class="cap">Figure 1. Safe remediation at a glance. The model only proposes. Platform code builds, tests, checks and dispatches. A human approves every production write and merges every fix. The verifier, not the model, decides recovery.</p>
+
+<!-- ============ 11.1 ============ -->
+<h2><span class="sec">11.1</span>Patch schema</h2>
+<p class="qs">Answers: Q11.1, Q11.3 to Q11.7, Q11.10 to Q11.12</p>
+<div class="fig">
+<svg viewBox="0 0 1100 430" role="img" aria-label="Patch from edit blocks to hashes: the fixer returns edit blocks, the worker applies them at base_commit, the patch record holds the diff and metadata, three hashes nest, and four parties check them">
+<defs><marker id="f2a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="40" width="175" height="120" rx="6" class="uc"/><text x="107" y="62" class="md" text-anchor="middle" font-weight="600">Fixer output</text><text x="107" y="82" class="lbl" text-anchor="middle">edit blocks: path,</text><text x="107" y="97" class="lbl" text-anchor="middle">exact old text, new text</text><text x="107" y="112" class="lbl" text-anchor="middle">rationale per function</text><text x="107" y="127" class="lbl" text-anchor="middle">1 reproduction test</text><text x="107" y="142" class="lbl" text-anchor="middle">(candidate, untrusted)</text>
+<rect x="225" y="40" width="190" height="120" rx="6" class="fx"/><text x="320" y="62" class="md" text-anchor="middle" font-weight="600">Worker applies</text><text x="320" y="82" class="lbl" text-anchor="middle">files at base_commit</text><text x="320" y="97" class="lbl" text-anchor="middle">old text matches once</text><text x="320" y="112" class="lbl" text-anchor="middle">path on the editable list</text><text x="320" y="127" class="lbl" text-anchor="middle">size limit</text><text x="320" y="142" class="lbl" text-anchor="middle">else: output error</text>
+<rect x="445" y="30" width="230" height="140" rx="6" class="box"/><text x="560" y="52" class="md" text-anchor="middle" font-weight="600">Patch record</text><text x="457" y="72" class="lbl">unified diff (artifact store)</text><text x="457" y="88" class="lbl">diff_hash, patch_hash</text><text x="457" y="104" class="lbl">base_commit, service, target</text><text x="457" y="120" class="lbl">rationale: function or snippet</text><text x="457" y="136" class="lbl">reproduction test path</text><text x="457" y="152" class="lbl">undo path, test plan</text>
+<path d="M195,100 L225,100" class="ln" marker-end="url(#f2a)"/><path d="M415,100 L445,100" class="ln" marker-end="url(#f2a)"/>
+<rect x="710" y="20" width="370" height="46" rx="6" class="fx"/><text x="895" y="40" class="md" text-anchor="middle" font-weight="600">diff_hash = SHA-256(canonical diff)</text><text x="895" y="56" class="lbl" text-anchor="middle">line endings normalised, files sorted, no timestamps</text>
+<rect x="710" y="86" width="370" height="46" rx="6" class="fx"/><text x="895" y="106" class="md" text-anchor="middle" font-weight="600">patch_hash = SHA-256(diff, base_commit,</text><text x="895" y="122" class="md" text-anchor="middle" font-weight="600">service, target)</text>
+<rect x="710" y="152" width="370" height="62" rx="6" class="fx"/><text x="895" y="172" class="md" text-anchor="middle" font-weight="600">action_hash = SHA-256(canonical JSON)</text><text x="895" y="188" class="lbl" text-anchor="middle">kind, target, precondition, undo, environment</text><text x="895" y="203" class="lbl" text-anchor="middle">fix: + patch_hash, head_sha, base_commit</text>
+<path d="M895,66 V86" class="ln" marker-end="url(#f2a)"/><path d="M895,132 V152" class="ln" marker-end="url(#f2a)"/><path d="M675,100 L710,100" class="ln" marker-end="url(#f2a)"/>
+<text x="20" y="252" class="md" font-weight="600">Who checks the hashes</text>
+<rect x="20" y="265" width="200" height="70" rx="6" class="box"/><text x="120" y="287" class="md" text-anchor="middle" font-weight="600">Sandbox report</text><text x="120" y="305" class="lbl" text-anchor="middle">echoes the run ID</text><text x="120" y="320" class="lbl" text-anchor="middle">and the patch_hash</text>
+<rect x="235" y="265" width="200" height="70" rx="6" class="hum"/><text x="335" y="287" class="md" text-anchor="middle" font-weight="600">Approval</text><text x="335" y="305" class="lbl" text-anchor="middle">signs the action_hash</text><text x="335" y="320" class="lbl" text-anchor="middle">the client displayed</text>
+<rect x="450" y="265" width="200" height="70" rx="6" class="fx"/><text x="550" y="287" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="550" y="305" class="lbl" text-anchor="middle">reloads, recomputes both;</text><text x="550" y="320" class="lbl" text-anchor="middle">mismatch = reject</text>
+<rect x="665" y="265" width="200" height="70" rx="6" class="fx"/><text x="765" y="287" class="md" text-anchor="middle" font-weight="600">Stale check</text><text x="765" y="305" class="lbl" text-anchor="middle">deployed commit must</text><text x="765" y="320" class="lbl" text-anchor="middle">equal base_commit</text>
+<rect x="880" y="265" width="200" height="70" rx="6" class="fx"/><text x="980" y="287" class="md" text-anchor="middle" font-weight="600">Merge check</text><text x="980" y="305" class="lbl" text-anchor="middle">merged SHA must</text><text x="980" y="320" class="lbl" text-anchor="middle">equal approved head_sha</text>
+<rect x="20" y="360" width="1060" height="52" rx="6" class="bad"/><text x="550" y="382" class="md" text-anchor="middle">Any changed byte = a new patch row, new hashes and a new approval. An approval is never reused.</text><text x="550" y="400" class="lbl" text-anchor="middle">A rebase, a revision, a re-run after a restart and tampering all take this one path.</text>
+</svg>
+</div>
+<p class="cap">Figure 2. A patch from the model's edit blocks to the hashes that bind it. The model never writes a raw diff. Each hash nests in the next, and four checks use them before and after the approval.</p>
+
+<table>
+<tr><th>Field or rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Form</td><td>A unified diff plus one JSON metadata record: service, <code>base_commit</code>, target, rationale, reproduction test path, undo path, test plan. The diff is stored in the artifact store (A7).</td><td>Q11.1</td><td><span class="L D">Decision</span> a diff is what a human and the Git host review</td></tr>
+<tr><td>Model output</td><td>The fixer returns edit blocks: path, exact old text, new text. Never whole files and never a raw diff. The worker applies them and computes the diff. An edit that does not apply goes back as an output error (A4 QR-04).</td><td>Q11.1, Q11.3</td><td><span class="L D">Decision</span> a model makes errors in line numbers and hunk headers</td></tr>
+<tr><td>Editable paths</td><td>A per-service allowlist, set by a platform admin. Application code is editable. Everything else is denied: tests, CI files, policies, the sandbox launcher, lockfiles, secrets, <code>conftest.py</code>, <code>pytest.ini</code>, <code>pyproject.toml</code>, <code>setup.cfg</code>, <code>tox.ini</code>, requirements. A patch that touches a denied path is rejected whole.</td><td>Q11.4, Q11.6</td><td><span class="L A">Assumption</span> L11-A1</td></tr>
+<tr><td>Reproduction test</td><td>One test file under one dedicated path. It is a candidate and is not trusted. It is the only test file a patch may add.</td><td>Q11.6</td><td><span class="L D">Decision</span></td></tr>
+<tr><td><code>base_commit</code></td><td>Stored in the patch. Checked again at approval and at execution: the deployed commit must equal <code>base_commit</code>. Else the patch is <code>stale</code>. A rebase makes a new patch.</td><td>Q11.5</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Rationale</td><td>One entry for each changed function. Adjacent hunks in one function share it. A change outside a function, for example a module constant, is its own snippet entry. Each entry: file, function or line range, reason (at most 2 sentences), evidence ID. The reviewer treats the text as untrusted model output.</td><td>Q11.7</td><td><span class="L A">Assumption</span> L11-A3</td></tr>
+<tr><td>Candidate and revision</td><td>A candidate is one complete solution. A revision is the same solution corrected after feedback. V1: one candidate for each incident and up to 3 revisions, so at most 4 patch versions. Each version is a new <code>fix_pr</code> action and patch row with the same <code>diagnosis_id</code>. The limits are in <code>platform_setting.limits</code>.</td><td>Q11.10, Q11.11</td><td><span class="L D">Decision</span> a model often needs more than one try; more candidates are a setting change</td></tr>
+<tr><td>Feedback between revisions</td><td>The coordinator builds the feedback record in plain code from the stored check results: revision number, earlier <code>patch_hash</code>, each failed check (name, expected and actual, assertion, last 40 trace lines), policy rule IDs, critic findings. The fixer sees the full last diff and one line for each older patch. The record is untrusted data: secrets removed, 4k tokens at most. The same <code>patch_hash</code> as an earlier patch stops the loop (A9 9.9).</td><td>Q11.11</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Selection</td><td>The first version that passes policy checks, the sandbox tests and the critic goes to the human. The human sees one patch and the count of earlier failed versions.</td><td>Q11.10</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>All versions fail</td><td>Nothing is deployed and nothing is pushed. The recovery stays. The fix is marked failed and the incident escalates with every patch, report and the diagnosis. No retry beyond the limit.</td><td>Q11.12</td><td><span class="L F">Fixed requirement</span> A8 8.4</td></tr>
+</table>
+
+<!-- ============ 11.2 ============ -->
+<h2><span class="sec">11.2</span>Diff and hashing strategy</h2>
+<p class="qs">Answers: Q11.2, Q11.5, Q11.8, Q11.9</p>
+<p>Figure 2 shows the three hashes and the checks that use them.</p>
+<table>
+<tr><th>Rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Display</td><td>The dashboard shows the stored unified diff with 3 lines of context, line numbers, file names and +/- counts, next to the rationale and the policy results. The pull request shows the same diff.</td><td>Q11.2</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Canonical form</td><td>Line endings normalised, files sorted by path, no timestamps.</td><td>Q11.8</td><td><span class="L A">Assumption</span> L11-A4</td></tr>
+<tr><td><code>diff_hash</code></td><td>SHA-256 of the canonical diff only.</td><td>Q11.8</td><td><span class="L D">Decision</span></td></tr>
+<tr><td><code>patch_hash</code></td><td>SHA-256 of the canonical diff, <code>base_commit</code>, service and target. The same diff on another base gets another hash.</td><td>Q11.8</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Diff storage</td><td>The platform keeps the diff in the artifact store, with <code>diff_hash</code>, <code>base_commit</code>, <code>head_sha</code> and <code>pr_url</code>. The stored diff is the source of truth before the push and the audit copy after it. Rejected: a Git reference only (needs an early push and has no audit copy).</td><td>Q11.9</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Any change</td><td>A new patch row and a new hash. Test results, the approval and the executor hold <code>patch_hash</code>. The executor reloads the diff, recomputes the hash and compares it. A mismatch means reject.</td><td>Q11.9</td><td><span class="L D">Decision</span> one control covers a revision, a restart and tampering</td></tr>
+<tr><td>Stale base</td><td>Deployed commit differs from <code>base_commit</code> at approval or at execution: the patch is <code>stale</code>, and a new patch needs a new approval.</td><td>Q11.5</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<!-- ============ 11.3 ============ -->
+<h2><span class="sec">11.3</span>Sandbox threat model</h2>
+<p class="qs">Answers: Q11.13 to Q11.16, Q11.21 to Q11.23, Q11.31 to Q11.34, Q11.42, Q11.43</p>
+<div class="fig">
+<svg viewBox="0 0 1100 470" role="img" aria-label="Sandbox deployment: the trusted worker and executor hold the credentials and the network; three volumes with their access modes; the sandbox container has no network, no credentials and no Docker access; residual risks are listed">
+<defs><marker id="f3a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="30" width="290" height="420" rx="8" class="zt"/><text x="30" y="24" class="md" font-weight="600">Trusted: credentials and network</text>
+<rect x="640" y="30" width="445" height="300" rx="8" class="zb"/><text x="650" y="24" class="md" font-weight="600">Untrusted: patch and test code run here</text>
+<rect x="40" y="70" width="250" height="180" rx="6" class="fx"/><text x="165" y="92" class="md" text-anchor="middle" font-weight="600">Worker</text><text x="52" y="114" class="lbl">Git read token: fetches the mirror</text><text x="52" y="132" class="lbl">builds venv from the lockfile</text><text x="52" y="147" class="lbl">  (approved package index)</text><text x="52" y="165" class="lbl">git archive base_commit</text><text x="52" y="180" class="lbl">  into the incident folder</text><text x="52" y="198" class="lbl">applies the patch</text><text x="52" y="216" class="lbl">reads only the JSON report</text><text x="52" y="231" class="lbl">  (strict schema, 1 MB cap)</text>
+<rect x="40" y="290" width="250" height="140" rx="6" class="fx"/><text x="165" y="312" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="52" y="334" class="lbl">Git write token</text><text x="52" y="352" class="lbl">branch with prefix + PR</text><text x="52" y="370" class="lbl">  only after a pass</text><text x="52" y="388" class="lbl">no merge, no force-push</text><text x="52" y="406" class="lbl">never parses untrusted output</text>
+<rect x="360" y="70" width="220" height="50" rx="6" class="box"/><text x="470" y="91" class="md" text-anchor="middle" font-weight="600">repos: bare mirrors</text><text x="470" y="108" class="lbl" text-anchor="middle">worker rw, executor ro, sandbox none</text>
+<rect x="360" y="140" width="220" height="50" rx="6" class="box"/><text x="470" y="161" class="md" text-anchor="middle" font-weight="600">workspaces: incident folders</text><text x="470" y="178" class="lbl" text-anchor="middle">worker rw, sandbox rw</text>
+<rect x="360" y="210" width="220" height="50" rx="6" class="box"/><text x="470" y="231" class="md" text-anchor="middle" font-weight="600">venvs: by lockfile hash</text><text x="470" y="248" class="lbl" text-anchor="middle">worker rw, sandbox ro</text>
+<path d="M290,95 L360,95" class="ln" marker-end="url(#f3a)"/><path d="M290,165 L360,165" class="ln" marker-end="url(#f3a)"/><path d="M290,235 L360,235" class="ln" marker-end="url(#f3a)"/>
+<path d="M580,165 L660,165" class="ln" marker-end="url(#f3a)"/><path d="M580,235 L660,235" class="ln" marker-end="url(#f3a)"/>
+<path d="M165,70 V48 H860 V60" class="ln" marker-end="url(#f3a)"/><g class="halo"><text x="470" y="44" class="sm" text-anchor="middle">run request; JSON report back (internal port)</text></g>
+<rect x="660" y="60" width="405" height="250" rx="6" class="bad"/><text x="862" y="82" class="md" text-anchor="middle" font-weight="600">sandbox container (static, one)</text><text x="674" y="104" class="lbl">non-root, read-only root file system</text><text x="674" y="122" class="lbl">all capabilities dropped, no-new-privileges, default seccomp</text><text x="674" y="140" class="lbl">no network route out, no host PID</text><text x="674" y="158" class="lbl">no credentials: dummy values from an allow list only</text><text x="674" y="176" class="lbl">no Docker socket here or anywhere</text><text x="674" y="194" class="lbl">each incident: own user ID, own folder (mode 700)</text><text x="674" y="212" class="lbl">each run: subprocess with prlimit, fresh /tmp</text><text x="674" y="230" class="lbl">temporary PostgreSQL per run (initdb in the folder)</text><text x="674" y="248" class="lbl">harness: read-only image layer, other user ID</text><text x="674" y="266" class="lbl">no .git folder and no worktree in the folder</text><text x="674" y="284" class="lbl">folder deleted at incident close</text>
+<rect x="360" y="350" width="725" height="100" rx="6" class="hum"/><text x="372" y="372" class="md" font-weight="600">Residual risks (accepted for V1)</text><text x="372" y="392" class="lbl">1 Shared host kernel: a kernel or runtime flaw escapes. Upgrade: runtime runsc (gVisor) in Compose; no Docker access needed.</text><text x="372" y="410" class="lbl">2 Test code shares the pytest process and can fake a result. Limited by: traffic seen from outside, policy check, human review.</text><text x="372" y="428" class="lbl">3 One heavy run can use the container quota and slow other incidents (11.4).</text>
+</svg>
+</div>
+<p class="cap">Figure 3. Sandbox trust boundary. Every step that needs the network or a secret runs in the worker or the executor. The sandbox gets files and a run request, and returns one JSON report.</p>
+
+<table>
+<tr><th>Threat or question</th><th>Control</th><th>Q</th><th>Label</th></tr>
+<tr><td>Patch runs on a production host</td><td>Never. It would run with the server's rights: production credentials, database, network and other processes.</td><td>Q11.13</td><td><span class="L F">Fixed requirement</span> A2 2.3, A5 SC-07</td></tr>
+<tr><td>Isolation type</td><td>One static Docker Compose service, <code>sandbox</code>, runs a small executor service. Each test run is a subprocess in it. No component starts containers. Rejected: sibling containers through the Docker socket (root on the host); bubblewrap or nsjail inside the container (needs a weaker seccomp profile).</td><td>Q11.14, Q11.15, Q11.31, Q11.32</td><td><span class="L D">Decision</span> no Docker access anywhere</td></tr>
+<tr><td>Upgrade path</td><td><code>runtime: runsc</code> (gVisor) in Compose. Evaluate when: a real customer application, more than one tenant, a failed escape test, or an unpatched kernel flaw. Firecracker only if gVisor is not enough.</td><td>Q11.14</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Container hardening</td><td>Non-root, read-only root file system, all capabilities dropped, <code>no-new-privileges</code>, default seccomp, no host PID or network.</td><td>Q11.16</td><td><span class="L F">Fixed requirement</span> A5 SC-17</td></tr>
+<tr><td>Network and secrets</td><td>No route out and no credentials. Only dummy values from an explicit variable allow list. The worker fetches the mirror and builds the Python environment; the executor pushes and opens the PR.</td><td>Q11.21, Q11.22</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Docker socket</td><td>Root-equivalent control of the host. It is mounted nowhere.</td><td>Q11.23</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Who runs the sandbox</td><td>The worker, on the <code>sandbox</code> task queue. The executor must not parse output of untrusted code next to production credentials (A6 Figure 7). The worker never reads files from the workspace, only the report through a strict schema with a size cap.</td><td>Q11.33, Q11.34</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Changes to the sandbox</td><td>The sandbox template and limits are platform code and settings. No patch or model output can change them. The executor service and image are not in the customer repository.</td><td>Q11.34</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Trusted tests changed by the patch</td><td>Tests, test configuration and lockfiles are on the denied list. They are exported from <code>base_commit</code> and are read-only to the test user.</td><td>Q11.42</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Forged test results</td><td>Residual risk: test code shares the pytest process. Limited by simulated traffic observed from outside the app, a policy check on app code that imports or patches <code>pytest</code> or changes <code>sys.modules</code>, and human review.</td><td>Q11.43</td><td><span class="L D">Decision</span> risk accepted for V1</td></tr>
+<tr><td>Kernel shared between incidents</td><td>Separate user IDs and private folders in one container.</td><td>Q11.16</td><td><span class="L A">Assumption</span> L11-A7</td></tr>
+</table>
+
+<!-- ============ 11.4 ============ -->
+<h2><span class="sec">11.4</span>Resource isolation</h2>
+<p class="qs">Answers: Q11.16 to Q11.20, Q11.24 to Q11.30</p>
+<div class="fig">
+<svg viewBox="0 0 1100 300" role="img" aria-label="Resource limits in three levels: container, per incident and per run; the run has three steps with timeouts from settings; folder lifecycle from incident start to close">
+<defs><marker id="f4a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="20" width="1060" height="150" rx="8" class="zo"/><text x="32" y="40" class="md" font-weight="600">Container (Compose): CPU, memory with no swap, process count</text>
+<rect x="40" y="52" width="1020" height="104" rx="8" class="zt"/><text x="52" y="70" class="md" font-weight="600">Per incident: own user ID, folder mode 700, venv read-only, size-limited /tmp</text>
+<rect x="60" y="80" width="230" height="64" rx="6" class="fx"/><text x="175" y="102" class="md" text-anchor="middle" font-weight="600">Per run: prlimit</text><text x="175" y="120" class="lbl" text-anchor="middle">CPU time, address space,</text><text x="175" y="134" class="lbl" text-anchor="middle">processes, file size</text>
+<rect x="330" y="80" width="200" height="64" rx="6" class="box"/><text x="430" y="102" class="md" text-anchor="middle" font-weight="600">1 Prepare</text><text x="430" y="120" class="lbl" text-anchor="middle">export, apply, initdb</text><text x="430" y="134" class="lbl" text-anchor="middle">step timeout</text>
+<rect x="570" y="80" width="200" height="64" rx="6" class="box"/><text x="670" y="102" class="md" text-anchor="middle" font-weight="600">2 Test</text><text x="670" y="120" class="lbl" text-anchor="middle">step timeout; per test</text><text x="670" y="134" class="lbl" text-anchor="middle">60 s default; heartbeat 30 s</text>
+<rect x="810" y="80" width="200" height="64" rx="6" class="box"/><text x="910" y="102" class="md" text-anchor="middle" font-weight="600">3 Clean-up</text><text x="910" y="120" class="lbl" text-anchor="middle">kill the process group</text><text x="910" y="134" class="lbl" text-anchor="middle">step timeout</text>
+<path d="M530,112 L570,112" class="ln" marker-end="url(#f4a)"/><path d="M770,112 L810,112" class="ln" marker-end="url(#f4a)"/>
+<text x="20" y="200" class="md" font-weight="600">Timeout value = per-service override, else platform default; never above the hard cap (platform_setting.limits)</text>
+<rect x="20" y="215" width="250" height="64" rx="6" class="box"/><text x="145" y="237" class="md" text-anchor="middle" font-weight="600">Incident start</text><text x="145" y="255" class="lbl" text-anchor="middle">git fetch; git archive</text><text x="145" y="269" class="lbl" text-anchor="middle">deployed commit into folder</text>
+<rect x="290" y="215" width="250" height="64" rx="6" class="box"/><text x="415" y="237" class="md" text-anchor="middle" font-weight="600">Between revisions</text><text x="415" y="255" class="lbl" text-anchor="middle">worker resets the folder</text><text x="415" y="269" class="lbl" text-anchor="middle">and applies the new patch</text>
+<rect x="560" y="215" width="250" height="64" rx="6" class="box"/><text x="685" y="237" class="md" text-anchor="middle" font-weight="600">Incident close</text><text x="685" y="255" class="lbl" text-anchor="middle">folder deleted</text><text x="685" y="269" class="lbl" text-anchor="middle">(no symlink following)</text>
+<rect x="830" y="215" width="250" height="64" rx="6" class="box"/><text x="955" y="237" class="md" text-anchor="middle" font-weight="600">Sweeper</text><text x="955" y="255" class="lbl" text-anchor="middle">old folders, unused venvs</text><text x="955" y="269" class="lbl" text-anchor="middle">under a disk cap</text>
+<path d="M270,247 L290,247" class="ln" marker-end="url(#f4a)"/><path d="M540,247 L560,247" class="ln" marker-end="url(#f4a)"/>
+</svg>
+</div>
+<p class="cap">Figure 4. Resource limits at three levels, the three timed steps of one run, and the life of an incident folder. A workspace lasts one incident; a clean run is a fresh process and a fresh temporary folder.</p>
+
+<table>
+<tr><th>Resource</th><th>Limit or rule</th><th>Q</th><th>Label</th></tr>
+<tr><td>CPU, memory, processes</td><td>Container level in Compose (memory with no swap), plus <code>prlimit</code> for each run: CPU time, address space, processes, file size. Known limit: one heavy run can slow other incidents.</td><td>Q11.17, Q11.19, Q11.24</td><td><span class="L D">Decision</span> final values in Layer 12</td></tr>
+<tr><td>Between incidents</td><td>Each concurrent incident runs under its own unprivileged user ID with a private folder (mode 700).</td><td>Q11.16, Q11.18, Q11.20</td><td><span class="L A">Assumption</span> L11-A7</td></tr>
+<tr><td>Disk</td><td>Writable: the incident folder and a size-limited <code>/tmp</code>. Stored test output: 1 MB at most. A sweeper keeps folders and environments under a disk cap.</td><td>Q11.25, Q11.26</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Process lifetime</td><td>The process group is killed at run end. Heartbeat every 30 s (A8).</td><td>Q11.27</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Timeouts</td><td>Three steps with their own timeouts: prepare, test, clean-up. Value: per-service override, else platform default, never above a hard cap. A8 <code>sandbox_test</code> reads the setting when it starts. Per test: 60 s default, per-service override; trusted <code>@pytest.mark.timeout</code> markers are honoured; the reproduction test is capped at the default.</td><td>Q11.28</td><td><span class="L A">Assumption</span> L11-A6</td></tr>
+<tr><td>Source copy</td><td>One persistent bare mirror per customer repository on the <code>repos</code> volume, owned by the worker. Clone once; <code>git fetch</code> at incident start and before each run. The worker exports the deployed commit with <code>git archive</code>. No <code>.git</code> folder and no worktree reach the sandbox: a worktree points back into the mirror, and a planted hook would run in the worker.</td><td>Q11.29</td><td><span class="L D">Decision</span> a clone for each incident is too slow</td></tr>
+<tr><td>Python environment</td><td>Cached by lockfile hash on the <code>venvs</code> volume, read-only in the sandbox, <code>PYTHONDONTWRITEBYTECODE=1</code>.</td><td>Q11.30</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<!-- ============ 11.5 ============ -->
+<h2><span class="sec">11.5</span>Trusted test harness</h2>
+<p class="qs">Answers: Q11.35 to Q11.48, Q11.83</p>
+<div class="fig">
+<svg viewBox="0 0 1100 420" role="img" aria-label="Test harness: prepare, a baseline run at base_commit where the reproduction test must fail with the incident's signature, a patched run with three test sets, and three verdicts with what follows each">
+<defs><marker id="f5a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="60" width="170" height="100" rx="6" class="box"/><text x="105" y="84" class="md" text-anchor="middle" font-weight="600">Prepare (worker)</text><text x="105" y="104" class="lbl" text-anchor="middle">export base_commit</text><text x="105" y="119" class="lbl" text-anchor="middle">apply the patch</text><text x="105" y="134" class="lbl" text-anchor="middle">temp PostgreSQL (initdb)</text>
+<rect x="220" y="40" width="230" height="140" rx="6" class="fx"/><text x="335" y="64" class="md" text-anchor="middle" font-weight="600">Run 1: at base_commit</text><text x="335" y="86" class="lbl" text-anchor="middle">full suite = baseline</text><text x="335" y="101" class="lbl" text-anchor="middle">(cached for the incident)</text><text x="335" y="123" class="lbl" text-anchor="middle">reproduction test must FAIL</text><text x="335" y="138" class="lbl" text-anchor="middle">with the incident's error</text><text x="335" y="153" class="lbl" text-anchor="middle">signature (type, location)</text>
+<rect x="480" y="40" width="250" height="140" rx="6" class="fx"/><text x="605" y="64" class="md" text-anchor="middle" font-weight="600">Run 2: with the patch</text><text x="494" y="86" class="lbl">1 reproduction test passes</text><text x="494" y="106" class="lbl">2 no new suite failure</text><text x="494" y="121" class="lbl">   (known failures shown only)</text><text x="494" y="141" class="lbl">3 simulated traffic: no 5xx</text><text x="494" y="156" class="lbl">   (status seen outside the app)</text>
+<path d="M190,110 L220,110" class="ln" marker-end="url(#f5a)"/><path d="M450,110 L480,110" class="ln" marker-end="url(#f5a)"/>
+<rect x="770" y="30" width="150" height="56" rx="6" class="okb"/><text x="845" y="53" class="md" text-anchor="middle" font-weight="600">pass</text><text x="845" y="71" class="lbl" text-anchor="middle">policy, critic, then PR</text>
+<rect x="770" y="100" width="150" height="56" rx="6" class="bad"/><text x="845" y="123" class="md" text-anchor="middle" font-weight="600">fail</text><text x="845" y="141" class="lbl" text-anchor="middle">feedback, 1 revision</text>
+<rect x="770" y="170" width="150" height="56" rx="6" class="hum"/><text x="845" y="193" class="md" text-anchor="middle" font-weight="600">inconclusive</text><text x="845" y="211" class="lbl" text-anchor="middle">rerun once, no revision</text>
+<path d="M730,90 L770,58" class="ln" marker-end="url(#f5a)"/><path d="M730,120 L770,128" class="ln" marker-end="url(#f5a)"/><path d="M730,150 L770,198" class="ln" marker-end="url(#f5a)"/>
+<rect x="945" y="100" width="140" height="56" rx="6" class="bad"/><text x="1015" y="123" class="md" text-anchor="middle" font-weight="600">blocked</text><text x="1015" y="141" class="lbl" text-anchor="middle">after 3 revisions</text>
+<rect x="945" y="170" width="140" height="56" rx="6" class="bad"/><text x="1015" y="193" class="md" text-anchor="middle" font-weight="600">blocked</text><text x="1015" y="211" class="lbl" text-anchor="middle">2nd inconclusive</text>
+<path d="M920,128 L945,128" class="ln" marker-end="url(#f5a)"/><path d="M920,198 L945,198" class="ln" marker-end="url(#f5a)"/>
+<rect x="20" y="260" width="520" height="140" rx="6" class="bad"/><text x="32" y="282" class="md" font-weight="600">fail (uses one revision)</text><text x="32" y="304" class="lbl">a test fails, or a new failure against the baseline</text><text x="32" y="322" class="lbl">the harness reports the test process killed (memory, processes, signal)</text><text x="32" y="340" class="lbl">a per-test timeout (that test fails)</text><text x="32" y="358" class="lbl">a step timeout when the step finished at the baseline</text><text x="32" y="376" class="lbl">invalid reproduction: passes before, or fails with another error</text>
+<rect x="560" y="260" width="525" height="140" rx="6" class="hum"/><text x="572" y="282" class="md" font-weight="600">inconclusive (uses no revision; never reaches review)</text><text x="572" y="304" class="lbl">the harness or the sandbox service died: no valid report</text><text x="572" y="322" class="lbl">a step timeout that also occurs at the baseline</text><text x="572" y="340" class="lbl">a skipped critical test (per-service list)</text><text x="572" y="358" class="lbl">no human override in V1</text>
+</svg>
+</div>
+<p class="cap">Figure 5. Trusted test harness. The baseline proves the reproduction test catches the incident; the patched run must pass all three test sets. A sandbox fault never uses a fix revision.</p>
+
+<table>
+<tr><th>Test set or rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Unit tests</td><td><code>pytest</code> from the service's trusted suite. The reproduction test may be a unit test when the fault sits in one function.</td><td>Q11.35</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Integration tests</td><td>A temporary PostgreSQL inside the sandbox for each run: <code>initdb</code> in the incident folder, dummy credentials, deleted after the run. Rejected: mocks or SQLite (miss PostgreSQL behaviour); a shared test database (state leaks); staging (network rule).</td><td>Q11.36</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Regression</td><td>The full trusted suite runs at <code>base_commit</code> and with the patch. Compared test by test: passed at the baseline and failed with the patch = new failure = run fails. Failing at the baseline = "known failing", shown, not blocking. The baseline is cached in the first run's report.</td><td>Q11.37, Q11.41</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Reproduction</td><td>The fixer writes one test from the evidence (dummy data only). At <code>base_commit</code> it must fail with the incident's error signature. With the patch it must pass. Any other result is an invalid reproduction and uses one revision.</td><td>Q11.38, Q11.39</td><td><span class="L F">Fixed requirement</span> A4 FR-09</td></tr>
+<tr><td>Three test sets</td><td>All must pass: reproduction test, full suite with no new failure, simulated traffic. Simulated traffic: the harness starts the app with dummy config and the temporary database, sends a fixed request set (the incident's endpoint and the main endpoints), and allows no 5xx.</td><td>Q11.40</td><td><span class="L F">Fixed requirement</span> A4 FR-10</td></tr>
+<tr><td>Reproduce the HTTP 500</td><td>Only before production: the reproduction test in the sandbox and, for a fix, the pipeline's staging stage. In production the verifier only reads the alert (11.12).</td><td>Q11.83</td><td><span class="L D">Decision</span> no test traffic to production</td></tr>
+<tr><td>Trust</td><td>The harness is platform code in a read-only image layer under another user ID. Test configuration comes from <code>base_commit</code>. Residual risk in 11.3.</td><td>Q11.42, Q11.43</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Report</td><td>One schema-checked JSON report: run ID, <code>patch_hash</code>, <code>base_commit</code>, environment hash, step status and duration, each test's result, reproduction before and after, simulated traffic, resource peaks, exit reason, output capped at 1 MB. No files. It must echo the run ID and <code>patch_hash</code>.</td><td>Q11.44</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Storage</td><td>A <code>check_result</code> of kind sandbox with a <code>detail</code> summary and the report artifact. No test table. Sandbox output is not evidence.</td><td>Q11.45</td><td><span class="L D">Decision</span> A7 updated</td></tr>
+<tr><td>Verdicts</td><td><code>pass</code>, <code>fail</code>, <code>inconclusive</code>, as in Figure 5. Approval needs a passing result for the same <code>patch_hash</code> (A8 guard).</td><td>Q11.46 to Q11.48</td><td><span class="L D">Decision</span> A7 and A8 updated</td></tr>
+</table>
+
+<!-- ============ 11.6 ============ -->
+<h2><span class="sec">11.6</span>Approval API</h2>
+<p class="qs">Answers: Q11.50, Q11.53 to Q11.64</p>
+<div class="fig">
+<svg viewBox="0 0 1100 470" role="img" aria-label="Approval sequence between the workflow, the API, the approver and the executor, with timers and the rules for conflicts">
+<defs><marker id="f6a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="50" y="20" width="140" height="36" rx="6" class="fx"/><text x="120" y="43" class="md" text-anchor="middle" font-weight="600">Workflow</text>
+<rect x="310" y="20" width="140" height="36" rx="6" class="fx"/><text x="380" y="43" class="md" text-anchor="middle" font-weight="600">API</text>
+<rect x="570" y="20" width="140" height="36" rx="6" class="hum"/><text x="640" y="43" class="md" text-anchor="middle" font-weight="600">Approver</text>
+<rect x="830" y="20" width="140" height="36" rx="6" class="fx"/><text x="900" y="43" class="md" text-anchor="middle" font-weight="600">Executor</text>
+<path d="M120,56 V400 M380,56 V400 M640,56 V400 M900,56 V400" class="ln" stroke-dasharray="4 4"/>
+<path d="M120,90 H380" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="250" y="84" class="sm" text-anchor="middle">1 request: eligible users, expires 24 h</text></g>
+<path d="M380,125 H640" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="510" y="119" class="sm" text-anchor="middle">2 chat / pager: link only</text></g>
+<path d="M640,160 H380" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="510" y="154" class="sm" text-anchor="middle">3 GET action page</text></g>
+<path d="M640,195 H380" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="510" y="189" class="sm" text-anchor="middle">4 POST decision, reason, shown hash</text></g>
+<rect x="290" y="212" width="180" height="78" rx="6" class="box"/><text x="380" y="230" class="lbl" text-anchor="middle">5 session valid</text><text x="380" y="245" class="lbl" text-anchor="middle">eligible now</text><text x="380" y="260" class="lbl" text-anchor="middle">hash = current hash</text><text x="380" y="275" class="lbl" text-anchor="middle">compare-and-set on pending</text>
+<path d="M380,310 H120" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="250" y="304" class="sm" text-anchor="middle">6 signed approval; signal</text></g>
+<path d="M120,345 H900" class="ln" marker-end="url(#f6a)"/><g class="halo"><text x="510" y="339" class="sm" text-anchor="middle">7 task: action_id and approval_id only</text></g>
+<rect x="800" y="360" width="200" height="62" rx="6" class="box"/><text x="900" y="378" class="lbl" text-anchor="middle">8 reload rows, recompute</text><text x="900" y="393" class="lbl" text-anchor="middle">hash, check signature,</text><text x="900" y="408" class="lbl" text-anchor="middle">11 guards (11.9)</text>
+<rect x="20" y="420" width="760" height="40" rx="6" class="hum"/><text x="32" y="437" class="lbl">No answer: backup approver at 10 min (SEV1) or 15 min; expired at 24 h, then escalate. Silence is never approval.</text><text x="32" y="452" class="lbl">Valid after the decision: 30 min (recovery), 24 h (fix). Second decision: 409. No revocation: cancel or take_over before applying.</text>
+</svg>
+</div>
+<p class="cap">Figure 6. Approval sequence. The decision carries only the verdict, a reason and the hash the approver saw. The server loads the action itself, so content never travels in an approval.</p>
+
+<table>
+<tr><th>Item</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Endpoints</td><td><code>GET /v1/approvals?status=pending</code>; <code>GET /v1/actions/{id}</code>; <code>POST /v1/actions/{id}/decisions</code>: 200 signed approval; 403 not eligible; 409 wrong hash, expired or already decided.</td><td>Q11.60</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>Request body</td><td>Only the decision (approve or reject), a reason, and the <code>action_hash</code> the client displayed. Extra fields are forbidden. A hash mismatch returns 409; this also catches a stale screen.</td><td>Q11.61</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Identity</td><td>Own login or single sign-on, short-lived tokens, no shared accounts. A valid session is enough; it follows the token lifetime (refresh token about 2 h). No fresh login and no password re-entry.</td><td>Q11.50</td><td><span class="L D">Decision</span> risk accepted, A5 RR-6; <span class="L A">Assumption</span> L11-A9</td></tr>
+<tr><td>Channel</td><td>Approve only in the dashboard, CLI or API. Chat and pager messages carry a link only. Rejected for V1: chat buttons (needs chat identity mapping and signed callbacks).</td><td>Q11.50</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>What the approver sees</td><td>Incident (service, environment, severity, alert, start); diagnosis (cause, evidence for and against, critic verdict); action (kind, exact target, precondition, undo, risk class); fix only: stored diff, PR link, sandbox summary, policy results, earlier failed versions; binding (<code>action_hash</code>, expiry).</td><td>Q11.53</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Binding</td><td>The approval holds <code>action_hash</code> and is signed with a key the agent cannot reach. Any change = new action and new approval. One approval covers one target in one environment.</td><td>Q11.54 to Q11.56</td><td><span class="L F">Fixed requirement</span> A5 SC-14</td></tr>
+<tr><td>Policy change</td><td>No policy versioning in V1. An approval stays valid under the policy in force at the decision; a change applies to new actions only.</td><td>Q11.57</td><td><span class="L D">Decision</span> policy changes are rare and audited</td></tr>
+<tr><td>Timers</td><td>Backup approver after 10 min (SEV1) or 15 min (others). Request expires after 24 h. A decided approval is valid 30 min (recovery) or 24 h (fix). Durable Temporal timers.</td><td>Q11.58</td><td><span class="L F">Fixed requirement</span> A4 QR-05, A8</td></tr>
+<tr><td>Role lost after deciding</td><td>The approval stays valid. Eligibility is checked at the decision only.</td><td>Q11.59</td><td><span class="L D">Decision</span> A8 guard 2 updated</td></tr>
+<tr><td>Two approvers at once</td><td>First committed decision wins: one write-once row, compare-and-set <code>WHERE status = 'pending'</code>. The second gets 409 and an audit entry. No two-person rule in V1.</td><td>Q11.60</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Reject</td><td>Needs a reason. The action ends <code>rejected</code>, the incident escalates, no automatic second proposal.</td><td>Q11.62</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><td>Revocation</td><td>None. A human stops the process with <code>cancel</code> or <code>take_over</code> before <code>applying</code> (A8 8.7). After dispatch, undo is a rollback action (11.13). Before a merge, the human does not merge or closes the PR.</td><td>Q11.63</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Fix approval</td><td>Signed approval in the platform bound to <code>head_sha</code>, then the human merges. The platform checks merged SHA = approved SHA and records who merged. Branch protection (A5 SC-20) is the gate; a merge without a matching approval is detected and escalated.</td><td>Q11.56</td><td><span class="L D">Decision</span> A2 and A7 updated (F7 option A)</td></tr>
+<tr><td>Record</td><td>The <code>approval</code> row (approver, <code>auth_method</code>, <code>role_at_decision</code>, <code>decided_at</code>, reason, signature, channel, <code>action_hash</code>, <code>eligible_user_ids</code>), the <code>execution_attempt</code> link and the hash-chained audit events.</td><td>Q11.64</td><td><span class="L F">Fixed requirement</span> A7, A5 SC-19</td></tr>
+</table>
+
+<!-- ============ 11.7 ============ -->
+<h2><span class="sec">11.7</span>Authorization matrix</h2>
+<p class="qs">Answers: Q11.49, Q11.51, Q11.52, Q11.66</p>
+<p>The proposer is never the authorizer. A model can be steered, is not repeatable and is not accountable. The agent has no route to the approval API, and the platform's own identity cannot approve. The API and the executor enforce this outside the agent. <span class="L F">Fixed requirement</span> A5 SC-04, A6</p>
+<div class="tw"><table>
+<tr><th>Actor</th><th>Propose action</th><th>View action</th><th>Approve / reject</th><th>Cancel / take over</th><th>Merge fix PR</th><th>Dispatch write</th><th>Change settings</th></tr>
+<tr><td>Agent (model)</td><td>Yes (as data)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Viewer</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Submitter</td><td>No</td><td>Yes</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>No</td></tr>
+<tr><td>Approver (on-call or owner of that service now)</td><td>No</td><td>Yes</td><td>Yes, not for own fix</td><td>Yes</td><td>Yes (Git host)</td><td>No</td><td>No</td></tr>
+<tr><td>Platform admin (separate account)</td><td>No</td><td>Yes</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Yes (second admin for provider)</td></tr>
+<tr><td>Executor (service)</td><td>No</td><td>Reads rows</td><td>No</td><td>No</td><td>No</td><td>Yes, after guards</td><td>No</td></tr>
+<tr><td>Maintenance database role</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Retention job only</td></tr>
+</table></div>
+<p>The approver role is derived from the owner list and the on-call schedule; it is not stored. The server checks it on every request (403 and audit). <code>eligible_user_ids</code> is computed at request creation and checked again at the decision. <span class="L F">Fixed requirement</span> A5 SC-03, SC-04</p>
+<table>
+<tr><th>Component</th><th>Credential</th><th>Network route</th><th>Task queue</th></tr>
+<tr><td>API</td><td>Approval signing key</td><td>Clients, PostgreSQL, Temporal</td><td>none (sends signals)</td></tr>
+<tr><td>Worker</td><td>Read tokens (evidence sources, Git read)</td><td>Evidence sources, Git fetch, model gateway, sandbox port</td><td><code>worker</code>, <code>sandbox</code></td></tr>
+<tr><td>Executor</td><td>Pipeline, config-store and Git write tokens</td><td>Those targets only</td><td><code>executor</code></td></tr>
+<tr><td>Sandbox</td><td>None</td><td>None</td><td>none</td></tr>
+</table>
+<p class="qs">Capability = credential + network route + task queue (Q11.66). <span class="L D">Decision</span></p>
+
+<!-- ============ 11.8 ============ -->
+<h2><span class="sec">11.8</span>Immutable action schema</h2>
+<p class="qs">Answers: Q11.54 to Q11.56, Q11.67, Q11.68</p>
+<div class="fig">
+<svg viewBox="0 0 1100 400" role="img" aria-label="Dispatcher: agents write an action row as data; the approval row signs its hash; the executor loads both, recomputes, checks guards, writes intent and dispatches one of three typed operations to three targets; capability strip">
+<defs><marker id="f7a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="40" width="180" height="80" rx="6" class="uc"/><text x="110" y="64" class="md" text-anchor="middle" font-weight="600">Agents (models)</text><text x="110" y="84" class="lbl" text-anchor="middle">read tools only</text><text x="110" y="99" class="lbl" text-anchor="middle">output: an action row</text>
+<rect x="230" y="30" width="210" height="130" rx="6" class="box"/><text x="335" y="52" class="md" text-anchor="middle" font-weight="600">action row (write-once)</text><text x="242" y="74" class="lbl">kind, target (absolute)</text><text x="242" y="90" class="lbl">precondition, undo</text><text x="242" y="106" class="lbl">environment, risk class</text><text x="242" y="122" class="lbl">fix: patch_hash, head_sha</text><text x="242" y="138" class="lbl">action_hash</text>
+<rect x="230" y="180" width="210" height="64" rx="6" class="hum"/><text x="335" y="204" class="md" text-anchor="middle" font-weight="600">approval row</text><text x="335" y="224" class="lbl" text-anchor="middle">signed action_hash</text>
+<path d="M200,80 L230,80" class="ln" marker-end="url(#f7a)"/>
+<rect x="480" y="30" width="230" height="250" rx="6" class="fx"/><text x="595" y="52" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="492" y="74" class="lbl">task: action_id + approval_id</text><text x="492" y="96" class="lbl">1 load rows from PostgreSQL</text><text x="492" y="116" class="lbl">2 recompute action_hash</text><text x="492" y="136" class="lbl">   and patch_hash</text><text x="492" y="156" class="lbl">3 check the signature</text><text x="492" y="176" class="lbl">4 run the 11 guards</text><text x="492" y="196" class="lbl">5 write intent (intent_at)</text><text x="492" y="216" class="lbl">6 dispatch with the key</text><text x="492" y="231" class="lbl">   incident_id:action_id</text><text x="492" y="253" class="lbl">no generic command</text>
+<path d="M440,95 L480,95" class="ln" marker-end="url(#f7a)"/><path d="M440,212 L480,212" class="ln" marker-end="url(#f7a)"/>
+<rect x="750" y="30" width="130" height="66" rx="6" class="fx"/><text x="815" y="58" class="md" text-anchor="middle" font-weight="600">redeploy</text><text x="815" y="76" class="lbl" text-anchor="middle">artifact digest</text>
+<rect x="750" y="120" width="130" height="66" rx="6" class="fx"/><text x="815" y="148" class="md" text-anchor="middle" font-weight="600">config_restore</text><text x="815" y="166" class="lbl" text-anchor="middle">named version</text>
+<rect x="750" y="210" width="130" height="66" rx="6" class="fx"/><text x="815" y="238" class="md" text-anchor="middle" font-weight="600">open_fix_pr</text><text x="815" y="256" class="lbl" text-anchor="middle">after a sandbox pass</text>
+<rect x="910" y="30" width="175" height="66" rx="6" class="box"/><text x="997" y="52" class="md" text-anchor="middle" font-weight="600">CI/CD pipeline</text><text x="997" y="70" class="lbl" text-anchor="middle">key = run parameter</text><text x="997" y="85" class="lbl" text-anchor="middle">lookup by key</text>
+<rect x="910" y="120" width="175" height="66" rx="6" class="box"/><text x="997" y="142" class="md" text-anchor="middle" font-weight="600">Config store</text><text x="997" y="160" class="lbl" text-anchor="middle">conditional write</text><text x="997" y="175" class="lbl" text-anchor="middle">"v41 only if now v42"</text>
+<rect x="910" y="210" width="175" height="66" rx="6" class="box"/><text x="997" y="232" class="md" text-anchor="middle" font-weight="600">Git host</text><text x="997" y="250" class="lbl" text-anchor="middle">branch prefix/incident</text><text x="997" y="265" class="lbl" text-anchor="middle">1 commit + PR, no merge</text>
+<path d="M710,63 L750,63" class="ln" marker-end="url(#f7a)"/><path d="M710,153 L750,153" class="ln" marker-end="url(#f7a)"/><path d="M710,243 L750,243" class="ln" marker-end="url(#f7a)"/>
+<path d="M880,63 L910,63" class="ln" marker-end="url(#f7a)"/><path d="M880,153 L910,153" class="ln" marker-end="url(#f7a)"/><path d="M880,243 L910,243" class="ln" marker-end="url(#f7a)"/>
+<text x="20" y="318" class="md" font-weight="600">Capability = credential + network route + task queue</text>
+<rect x="20" y="330" width="250" height="50" rx="6" class="box"/><text x="145" y="352" class="md" text-anchor="middle" font-weight="600">API</text><text x="145" y="369" class="lbl" text-anchor="middle">approval signing key</text>
+<rect x="290" y="330" width="250" height="50" rx="6" class="box"/><text x="415" y="352" class="md" text-anchor="middle" font-weight="600">Worker</text><text x="415" y="369" class="lbl" text-anchor="middle">read tokens only</text>
+<rect x="560" y="330" width="250" height="50" rx="6" class="fx"/><text x="685" y="352" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="685" y="369" class="lbl" text-anchor="middle">pipeline, config-store, Git write</text>
+<rect x="830" y="330" width="255" height="50" rx="6" class="bad"/><text x="957" y="352" class="md" text-anchor="middle" font-weight="600">Sandbox</text><text x="957" y="369" class="lbl" text-anchor="middle">nothing: no token, no route</text>
+</svg>
+</div>
+<p class="cap">Figure 7. Immutable action and the dispatcher. The agent writes data, never a call. Only the executor holds write tokens, and it has exactly three typed operations. Each target's own feature records the idempotency key.</p>
+
+<table>
+<tr><th>Field</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td><code>id</code></td><td>Set at proposal. Part of the idempotency key.</td><td>Q11.70</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td><code>kind</code></td><td><code>redeploy</code>, <code>config_restore</code> or <code>fix_pr</code>.</td><td>Q11.67</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td><code>target</code></td><td>Absolute, exactly one environment: for example service <code>shop-api</code>, production, config v41.</td><td>Q11.55</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td><code>precondition</code></td><td>The expected current version, for example "current = v42". Checked again before dispatch.</td><td>Q11.56</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><td><code>undo</code></td><td>How to reverse the action (11.13).</td><td>Q11.54</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>Fix fields</td><td><code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code> (patch row, 11.1).</td><td>Q11.54</td><td><span class="L D">Decision</span></td></tr>
+<tr><td><code>action_hash</code></td><td>SHA-256 of a canonical JSON of kind, target, precondition, undo, environment, and for a fix <code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code>. No policy version.</td><td>Q11.54</td><td><span class="L D">Decision</span></td></tr>
+<tr><td><code>undoes_action_id</code></td><td>Set on an undo action; points to the action it reverses.</td><td>Q11.91</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>Immutability</td><td>Write-once. Any change is a new action and needs a new approval. The executor task carries <code>action_id</code> and <code>approval_id</code> only and loads the rows itself.</td><td>Q11.56, Q11.68</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<!-- ============ 11.9 ============ -->
+<h2><span class="sec">11.9</span>Dispatcher contract</h2>
+<p class="qs">Answers: Q11.65 to Q11.69, Q11.73</p>
+<p>Figure 7 shows the dispatcher, its three operations and the targets.</p>
+<table>
+<tr><th>Rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Agents</td><td>Read tools only. A proposed action is an <code>action</code> row, never a call. MCP servers expose to agents only <code>integration.allowed_tools</code>, a read subset. Write operations exist only in the executor's own adapters.</td><td>Q11.65</td><td><span class="L F">Fixed requirement</span> A9, A7 F5</td></tr>
+<tr><td>Operations</td><td>Exactly three, each typed and taking only <code>action_id</code>: <code>redeploy</code> (pipeline, named artifact digest), <code>config_restore</code> (config store, named version), <code>open_fix_pr</code> (Git host, prefixed branch, one commit, PR). Reconciliation adds read lookups only. No generic command.</td><td>Q11.67, Q11.68</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Fix path</td><td>The executor opens the branch and PR only after the sandbox and policy checks pass. Branch <code>&lt;prefix&gt;/&lt;incident id&gt;</code> against <code>service.default_branch</code>; the prefix is in the Git integration's settings. No merge and no force-push right. The human merges; the existing CI/CD deploys.</td><td>Q11.67</td><td><span class="L D">Decision</span> an early push runs the customer's CI on every failed attempt</td></tr>
+<tr><td>Guards before dispatch</td><td>All must hold, else nothing is dispatched: 1 decision is approve, signature valid; 2 approver eligible at the decision; 3 approval hash = current hash; 4 fix: passing sandbox result for the same <code>patch_hash</code>; 5 approval still valid; 6 approval not used; 7 precondition holds; 8 no cancel; 9 no other action on the target in <code>applying</code> or <code>outcome_unknown</code>; 10 target integration enabled, write token valid; 11 redeploy: artifact digest still exists.</td><td>Q11.69</td><td><span class="L F">Fixed requirement</span> A8 8.6 (guards 4, 10, 11 added here)</td></tr>
+<tr><td>Precondition race</td><td>Config store: conditional write, so check and write are one step. Pipeline: check and trigger are two calls; the race window is a residual risk. Fix: merged SHA = approved SHA.</td><td>Q11.73</td><td><span class="L D">Decision</span> risk accepted</td></tr>
+<tr><td>Result</td><td><code>applied</code> → verification (11.12). Error → <code>failed</code>, escalate. Timeout or lost reply → <code>outcome_unknown</code> → reconciliation (11.11).</td><td>Q11.69</td><td><span class="L F">Fixed requirement</span> A8 8.9</td></tr>
+</table>
+
+<!-- ============ 11.10 ============ -->
+<h2><span class="sec">11.10</span>Idempotency ledger</h2>
+<p class="qs">Answers: Q11.70 to Q11.72</p>
+<div class="fig">
+<svg viewBox="0 0 1100 440" role="img" aria-label="Idempotency and reconciliation: intent, dispatch with the key, applied or outcome unknown, reconcile reads the target with five outcomes, and the ledger feature of each target">
+<defs><marker id="f8a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="100" width="160" height="64" rx="6" class="box"/><text x="100" y="124" class="md" text-anchor="middle" font-weight="600">Write intent</text><text x="100" y="142" class="lbl" text-anchor="middle">intent_at, key</text>
+<rect x="210" y="100" width="160" height="64" rx="6" class="fx"/><text x="290" y="124" class="md" text-anchor="middle" font-weight="600">Dispatch</text><text x="290" y="142" class="lbl" text-anchor="middle">with the key</text>
+<rect x="410" y="30" width="170" height="54" rx="6" class="okb"/><text x="495" y="52" class="md" text-anchor="middle" font-weight="600">applied</text><text x="495" y="70" class="lbl" text-anchor="middle">to verification</text>
+<rect x="410" y="150" width="170" height="64" rx="6" class="hum"/><text x="495" y="174" class="md" text-anchor="middle" font-weight="600">outcome_unknown</text><text x="495" y="192" class="lbl" text-anchor="middle">timeout or lost reply</text>
+<path d="M180,132 L210,132" class="ln" marker-end="url(#f8a)"/><path d="M370,120 L410,60" class="ln" marker-end="url(#f8a)"/><path d="M370,145 L410,180" class="ln" marker-end="url(#f8a)"/>
+<rect x="620" y="130" width="200" height="104" rx="6" class="fx"/><text x="720" y="152" class="md" text-anchor="middle" font-weight="600">reconcile_action</text><text x="720" y="172" class="lbl" text-anchor="middle">read the target</text><text x="720" y="187" class="lbl" text-anchor="middle">every 1 min, up to</text><text x="720" y="202" class="lbl" text-anchor="middle">deploy_wait + 2 min</text><text x="720" y="217" class="lbl" text-anchor="middle">never a blind retry</text>
+<path d="M580,182 L620,182" class="ln" marker-end="url(#f8a)"/>
+<rect x="860" y="20" width="225" height="50" rx="6" class="okb"/><text x="972" y="41" class="md" text-anchor="middle">reached</text><text x="972" y="58" class="lbl" text-anchor="middle">applied</text>
+<rect x="860" y="82" width="225" height="50" rx="6" class="box"/><text x="972" y="103" class="md" text-anchor="middle">run in progress</text><text x="972" y="120" class="lbl" text-anchor="middle">look again next minute</text>
+<rect x="860" y="144" width="225" height="62" rx="6" class="uc"/><text x="972" y="164" class="md" text-anchor="middle">not done, no run,</text><text x="972" y="180" class="lbl" text-anchor="middle">precondition true: attempt 2,</text><text x="972" y="194" class="lbl" text-anchor="middle">same key (max 2 per approval)</text>
+<rect x="860" y="218" width="225" height="50" rx="6" class="bad"/><text x="972" y="239" class="md" text-anchor="middle">changed by someone else</text><text x="972" y="256" class="lbl" text-anchor="middle">or precondition false: failed</text>
+<rect x="860" y="280" width="225" height="50" rx="6" class="bad"/><text x="972" y="301" class="md" text-anchor="middle">past the limit</text><text x="972" y="318" class="lbl" text-anchor="middle">escalate; target stays locked</text>
+<path d="M820,150 L860,45" class="ln" marker-end="url(#f8a)"/><path d="M820,165 L860,107" class="ln" marker-end="url(#f8a)"/><path d="M820,182 L860,175" class="ln" marker-end="url(#f8a)"/><path d="M820,200 L860,243" class="ln" marker-end="url(#f8a)"/><path d="M820,220 L860,305" class="ln" marker-end="url(#f8a)"/>
+<text x="20" y="360" class="md" font-weight="600">Where the key is recorded</text>
+<rect x="20" y="372" width="255" height="54" rx="6" class="box"/><text x="147" y="394" class="md" text-anchor="middle">Pipeline</text><text x="147" y="412" class="lbl" text-anchor="middle">run parameter; look up before dispatch</text>
+<rect x="290" y="372" width="255" height="54" rx="6" class="box"/><text x="417" y="394" class="md" text-anchor="middle">Config store</text><text x="417" y="412" class="lbl" text-anchor="middle">conditional write; read shows v41</text>
+<rect x="560" y="372" width="255" height="54" rx="6" class="box"/><text x="687" y="394" class="md" text-anchor="middle">Git host</text><text x="687" y="412" class="lbl" text-anchor="middle">branch name; reuse branch or PR</text>
+<rect x="830" y="372" width="255" height="54" rx="6" class="fx"/><text x="957" y="394" class="md" text-anchor="middle">Our side: execution_attempt</text><text x="957" y="412" class="lbl" text-anchor="middle">key, intent_at, external_ref, outcome</text>
+</svg>
+</div>
+<p class="cap">Figure 8. Idempotency and reconciliation. The key is the same for every retry and re-dispatch. An unknown outcome is read from the target, never retried blind. The bottom row shows where each target records the key.</p>
+
+<table>
+<tr><th>Rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Key</td><td><code>incident_id:action_id</code>. The same for every retry and re-dispatch.</td><td>Q11.70</td><td><span class="L F">Fixed requirement</span> A7, A5 SC-16</td></tr>
+<tr><td>Order</td><td>Intent first (<code>intent_at</code> in <code>execution_attempt</code>), then dispatch with the key.</td><td>Q11.71</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>Ledger at the target</td><td>We cannot add a ledger to customer systems, so each target's own feature acts as one. Pipeline: the key as a run parameter, and a lookup of runs with the key before dispatch. Config store: conditional write. Git host: the branch name holds the key; an existing branch or PR is reused.</td><td>Q11.72</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A8</td></tr>
+<tr><td>Ledger on our side</td><td><code>execution_attempt</code>: key, <code>intent_at</code>, <code>external_ref</code>, outcome. No new table.</td><td>Q11.72</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>Fallback</td><td>When the CI/CD cannot list runs by parameter, the executor reads the deployed version.</td><td>Q11.72</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<!-- ============ 11.11 ============ -->
+<h2><span class="sec">11.11</span>Reconciliation strategy</h2>
+<p class="qs">Answers: Q11.73 to Q11.78</p>
+<p>Figure 8 shows the five outcomes of reconciliation.</p>
+<table>
+<tr><th>Rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Unknown is not failed</td><td>A timeout or a lost reply is <code>outcome_unknown</code>. The target may have done the work; a blind retry could restore twice (v42 → v41 → v40).</td><td>Q11.74, Q11.75</td><td><span class="L F">Fixed requirement</span> A8 8.9, A5 AB-10</td></tr>
+<tr><td>Read the target</td><td><code>reconcile_action</code>: reached → <code>applied</code>; run in progress → look again; not done, precondition true, no run → attempt 2 with the same key; changed by someone else or precondition false → <code>failed</code> and escalate.</td><td>Q11.76</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><td>Limit</td><td>A lookup every 1 min up to <code>deploy_wait</code> + 2 min. Past it: escalate; the target stays locked.</td><td>Q11.77</td><td><span class="L F">Fixed requirement</span> A8 (closes L8-A2)</td></tr>
+<tr><td>Exactly once</td><td>Impossible without the target: the executor cannot tell a lost request from a lost reply. It gives at least once. Effectively once needs target deduplication, a conditional write or a readable state.</td><td>Q11.76</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Precondition check</td><td>Checked before dispatch and during reconciliation (11.9).</td><td>Q11.73</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><td>No automatic retry</td><td>At most 2 attempts per approval. No retry when: the outcome cannot be read; the target was changed by someone else; the precondition is false; a pipeline run with the key is in progress; attempt 2 is used; the approval has expired; the target offers neither key lookup nor a conditional write.</td><td>Q11.78</td><td><span class="L F">Fixed requirement</span> A7, A8</td></tr>
+</table>
+
+<!-- ============ 11.12 ============ -->
+<h2><span class="sec">11.12</span>Verification predicates</h2>
+<p class="qs">Answers: Q11.79 to Q11.89, Q11.92</p>
+<div class="fig">
+<svg viewBox="0 0 1100 420" role="img" aria-label="Verification and rollback: the verifier re-runs the incident's alert query over the window; three verdicts; inconclusive extends once; not recovered escalates; the undo is a new action through approval, executor and verification">
+<defs><marker id="f9a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="50" width="150" height="80" rx="6" class="box"/><text x="95" y="74" class="md" text-anchor="middle" font-weight="600">Action applied</text><text x="95" y="94" class="lbl" text-anchor="middle">pipeline run done,</text><text x="95" y="109" class="lbl" text-anchor="middle">or config read back</text>
+<rect x="210" y="30" width="270" height="120" rx="6" class="fx"/><text x="345" y="52" class="md" text-anchor="middle" font-weight="600">Verifier (code, not a model)</text><text x="222" y="74" class="lbl">re-runs the incident's alert query</text><text x="222" y="90" class="lbl">(query, threshold, "for" from the monitor)</text><text x="222" y="108" class="lbl">window = max(10 min, 2 &#215; alert "for")</text><text x="222" y="124" class="lbl">recovered: condition clear for the whole</text><text x="222" y="139" class="lbl">window, with data throughout</text>
+<path d="M170,90 L210,90" class="ln" marker-end="url(#f9a)"/>
+<rect x="530" y="20" width="200" height="50" rx="6" class="okb"/><text x="630" y="41" class="md" text-anchor="middle" font-weight="600">recovered</text><text x="630" y="58" class="lbl" text-anchor="middle">incident resolved</text>
+<rect x="530" y="90" width="200" height="50" rx="6" class="bad"/><text x="630" y="111" class="md" text-anchor="middle" font-weight="600">not_recovered</text><text x="630" y="128" class="lbl" text-anchor="middle">a breach in the window</text>
+<rect x="530" y="160" width="200" height="50" rx="6" class="hum"/><text x="630" y="181" class="md" text-anchor="middle" font-weight="600">inconclusive</text><text x="630" y="198" class="lbl" text-anchor="middle">no data or a gap</text>
+<path d="M480,60 L530,45" class="ln" marker-end="url(#f9a)"/><path d="M480,95 L530,115" class="ln" marker-end="url(#f9a)"/><path d="M480,130 L530,180" class="ln" marker-end="url(#f9a)"/>
+<path d="M530,200 H345 V150" class="ln" marker-end="url(#f9a)"/><g class="halo"><text x="440" y="216" class="sm" text-anchor="middle">1st: extend once</text></g>
+<path d="M730,185 H760 V125 H730" class="ln" marker-end="url(#f9a)"/><g class="halo"><text x="766" y="160" class="sm" text-anchor="start">2nd</text></g>
+<rect x="800" y="90" width="140" height="50" rx="6" class="bad"/><text x="870" y="111" class="md" text-anchor="middle" font-weight="600">escalate</text><text x="870" y="128" class="lbl" text-anchor="middle">undo prepared</text>
+<path d="M730,110 L800,110" class="ln" marker-end="url(#f9a)"/>
+<rect x="960" y="20" width="125" height="190" rx="6" class="box"/><text x="1022" y="42" class="md" text-anchor="middle" font-weight="600">Not in V1</text><text x="970" y="64" class="lbl">synthetic probes</text><text x="970" y="82" class="lbl">test user in prod</text><text x="970" y="100" class="lbl">traffic replay</text><text x="970" y="118" class="lbl">regression</text><text x="970" y="133" class="lbl">watchlist: other</text><text x="970" y="148" class="lbl">alerts open their</text><text x="970" y="163" class="lbl">own incident</text><text x="970" y="181" class="lbl">automatic undo</text>
+<path d="M870,140 V250 H145 V270" class="ln" marker-end="url(#f9a)"/><g class="halo"><text x="510" y="246" class="sm" text-anchor="middle">the platform prepares; a human approves</text></g>
+<rect x="20" y="270" width="250" height="120" rx="6" class="uc"/><text x="145" y="292" class="md" text-anchor="middle" font-weight="600">Undo = new action</text><text x="32" y="314" class="lbl">undoes_action_id set</text><text x="32" y="330" class="lbl">precondition: target still at the</text><text x="32" y="345" class="lbl">version our action set</text><text x="32" y="361" class="lbl">else: not proposed (target</text><text x="32" y="376" class="lbl">changed), human decides</text>
+<rect x="300" y="290" width="150" height="70" rx="6" class="hum"/><text x="375" y="315" class="md" text-anchor="middle" font-weight="600">Approval</text><text x="375" y="333" class="lbl" text-anchor="middle">same rules (11.6)</text>
+<rect x="480" y="290" width="150" height="70" rx="6" class="fx"/><text x="555" y="315" class="md" text-anchor="middle" font-weight="600">Executor</text><text x="555" y="333" class="lbl" text-anchor="middle">guards, new key</text>
+<rect x="660" y="290" width="150" height="70" rx="6" class="fx"/><text x="735" y="315" class="md" text-anchor="middle" font-weight="600">Verifier</text><text x="735" y="333" class="lbl" text-anchor="middle">same predicates</text>
+<path d="M270,325 L300,325" class="ln" marker-end="url(#f9a)"/><path d="M450,325 L480,325" class="ln" marker-end="url(#f9a)"/><path d="M630,325 L660,325" class="ln" marker-end="url(#f9a)"/>
+<rect x="840" y="270" width="245" height="120" rx="6" class="box"/><text x="962" y="292" class="md" text-anchor="middle" font-weight="600">Undo by kind</text><text x="852" y="314" class="lbl">redeploy: previous digest</text><text x="852" y="332" class="lbl">config: previous version</text><text x="852" y="350" class="lbl">fix: a revert PR through the</text><text x="852" y="365" class="lbl">fix path (sandbox, approval)</text>
+</svg>
+</div>
+<p class="cap">Figure 9. Verification and rollback. The verifier reads only the alert that opened the incident. It never reports recovered without data. A failed verification escalates; the undo is a new action with the same approval, dispatch and verification.</p>
+
+<table>
+<tr><th>Predicate or rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Executed is not recovered</td><td>The dispatcher reports the write. A separate verifier decides recovery: plain code in the worker (the <code>verify</code> activity), not a model, reading the monitoring tool.</td><td>Q11.79, Q11.80</td><td><span class="L F">Fixed requirement</span> A8, A4 FR-13</td></tr>
+<tr><td>Source of the conditions</td><td>The alert that opened the incident, as configured in the monitoring tool: query, threshold, <code>for</code>. The platform defines no conditions of its own.</td><td>Q11.81</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A11</td></tr>
+<tr><td>P1 Condition clear</td><td>The alert's query stays on the healthy side of its threshold for the whole window. One breach = <code>not_recovered</code>.</td><td>Q11.84, Q11.86</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>P2 Data present</td><td>The query returns data throughout the window. Real user traffic, seen through that query, is the proof that users reach the application.</td><td>Q11.82, Q11.88</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Window</td><td>The larger of <code>watch_period</code> (default 10 min) and twice the alert's <code>for</code>. It starts at <code>applied</code>: the pipeline run succeeded, or the config write was read back. One healthy sample proves nothing.</td><td>Q11.84, Q11.86</td><td><span class="L D">Decision</span> A4 and A8 updated</td></tr>
+<tr><td>All predicates</td><td>Every required predicate must hold. A service that looks healthy with one unmet predicate is <code>not_recovered</code>.</td><td>Q11.92</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Not enough telemetry</td><td>No data or a gap = <code>inconclusive</code>. The watch is extended once by one more window. A second <code>inconclusive</code> = <code>not_recovered</code>. Never <code>recovered</code> without data.</td><td>Q11.88</td><td><span class="L D">Decision</span> A8 updated</td></tr>
+<tr><td>Errors down, latency up</td><td>Not part of this verdict. If latency crosses its threshold, its own alert fires and opens a new incident through the normal intake (A8).</td><td>Q11.85</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A10</td></tr>
+<tr><td>Unrelated regression</td><td>Handled the same way: a new alert opens its own incident. This incident's verdict does not change. A regression watchlist is deferred to V2, based on Layer 12 results.</td><td>Q11.87</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A10</td></tr>
+<tr><td>Reproduce in production</td><td>No. The 500 is reproduced before production only (11.5). Rejected for V1: synthetic probes, a test user in production (side effects, payment guardrails), traffic replay in staging.</td><td>Q11.82, Q11.83</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Record</td><td>A <code>check_result</code> of kind verification: verdict <code>recovered</code>, <code>not_recovered</code> or <code>inconclusive</code>; <code>detail</code> holds the query, the baseline before the incident (shown to the human only), the observed values, the window, the threshold and the verifier version. Event <code>verification.completed</code>.</td><td>Q11.80</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><td>After a failure</td><td>The incident escalates. The platform prepares the undo action for the human. It never runs an undo on its own and never tries another action on its own.</td><td>Q11.89</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+</table>
+
+<!-- ============ 11.13 ============ -->
+<h2><span class="sec">11.13</span>Rollback strategy</h2>
+<p class="qs">Answers: Q11.89 to Q11.91</p>
+<p>Figure 9 shows the rollback path.</p>
+<table>
+<tr><th>Rule</th><th>Content</th><th>Q</th><th>Label</th></tr>
+<tr><td>Trigger</td><td><code>not_recovered</code>, or a human request after a change was applied. The platform prepares the undo; a human approves it.</td><td>Q11.89</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><td>Rollback is an action</td><td>A rollback writes to production. So it is an ordinary action: new <code>action</code> row with <code>undoes_action_id</code>, its own <code>action_hash</code>, approval, guards, idempotency key and verification.</td><td>Q11.90</td><td><span class="L F">Fixed requirement</span> A5, A8</td></tr>
+<tr><td>Precondition</td><td>The target is still at the version our action set. Else someone else changed it: the undo is not proposed and the human decides.</td><td>Q11.91</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Undo by kind</td><td>Redeploy: redeploy the previous digest. Config restore: restore the previous version. Fix: a revert PR through the same fix path (sandbox, approval, human merge).</td><td>Q11.91</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Cancel during a write</td><td>The write is not interrupted. The outcome is recorded or reconciled, then verified, and the incident escalates. The platform does not claim a reversal.</td><td>Q11.90</td><td><span class="L F">Fixed requirement</span> A8 8.7</td></tr>
+</table>
+
+<h2>Acceptance checks before submission</h2>
+<ul class="checks">
+<li>&#9745; Every required section above is present and complete.</li>
+<li>&#9745; Every section lists the questions it answers, and every question in this layer is answered by at least one section.</li>
+<li>&#9745; Every assumption is marked provisional and has a named owner and a condition under which it will be validated. <i>(See Appendix.)</i></li>
+<li>&#9744; Every disagreement between Claude and ChatGPT that affected a decision is recorded with the team&rsquo;s resolution. <i>(Open: the ChatGPT pass is not done yet.)</i></li>
+<li>&#9745; The artifact is consistent with every artifact it is built from; any conflict is recorded as an explicit decision. <i>(See Appendix.)</i></li>
+<li>&#9745; The artifact was produced with the team&rsquo;s coding agent and is saved in the team repository.</li>
+</ul>
+<table><tr><th>Reviewed by</th><td>&nbsp;</td><th>Date</th><td>&nbsp;</td></tr><tr><th>Team</th><td>&nbsp;</td><th>Room</th><td>&nbsp;</td></tr></table>
+
+<!-- ============ Appendix ============ -->
+<h2>Appendix: supporting records from the conversation log</h2>
+<p>These records are not template sections. They hold the evidence for the acceptance checks above.</p>
+<h3>Assumptions (all provisional)</h3>
+<table>
+<tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
+<tr><td>L11-A1</td><td>Two path tiers (editable code, everything else denied) are enough for V1. Config and migrations are not patched by the fixer; a config change is a recovery action.</td><td>Rinisha</td><td>Layer 12 evaluation: incidents A, B and C need no patch outside application code</td></tr>
+<tr><td>L11-A2</td><td>Up to 3 fixer revisions fit the per-incident budget (USD 10, 30 model requests).</td><td>Rinisha</td><td>Layer 12 evaluation: model requests and cost of a worst-case fixer loop</td></tr>
+<tr><td>L11-A3</td><td>A reviewer can judge a rationale at function or snippet level.</td><td>Rinisha</td><td>Layer 12 review: reviewers find the reason for each change without opening the evidence</td></tr>
+<tr><td>L11-A4</td><td>A canonical diff form exists that is stable across Git versions and platforms.</td><td>Rinisha</td><td>Layer 13: the same diff hashes the same on the dev machine and in the sandbox image</td></tr>
+<tr><td>L11-A6</td><td>Customer repositories are of medium size: prepare, test and clean-up finish within the default timeouts. A larger repository sets its own override.</td><td>Rinisha</td><td>Layer 13: timed runs on the dummy app and on one larger real repository</td></tr>
+<tr><td>L11-A7</td><td>Separate user IDs and private folders in one sandbox container are enough isolation between concurrent incidents for V1.</td><td>Rinisha</td><td>Layer 12 escape and cross-incident read tests; else one container per slot or gVisor</td></tr>
+<tr><td>L11-A8</td><td>The customer's CI/CD accepts a run parameter and can list runs by it. Otherwise the executor reads the deployed version.</td><td>Rinisha</td><td>Layer 13: dispatch the same key twice on the dummy app's pipeline; one deployment runs</td></tr>
+<tr><td>L11-A9</td><td>Without MFA or re-entry, the account-takeover risk to approval is acceptable while V1 runs only on the dummy application.</td><td>Chirag</td><td>Before any real production use: add MFA or re-entry</td></tr>
+<tr><td>L11-A10</td><td>The alerts in the monitoring tool cover the regressions a fix can cause; no regression watchlist is needed in V1.</td><td>Rinisha</td><td>Layer 12 evaluation: no fix that passes verification causes a regression without an alert</td></tr>
+<tr><td>L11-A11</td><td>The alert carries, or lets the platform read, its query, threshold and <code>for</code>.</td><td>Rinisha</td><td>Layer 13: re-run the dummy app's alert query from the verifier</td></tr>
+</table>
+<p class="qs">L11-A5 is not used.</p>
+
+<h3>Consistency with Artifacts 5, 8 and 9 (and A2, A4, A6, A7)</h3>
+<table>
+<tr><th>Earlier artifact says</th><th>Artifact 11 decides</th><th>Status</th></tr>
+<tr><td>A9 Q9.35, A8 8.6: no fixer retry after a failed sandbox run.</td><td>Up to 3 fixer revisions, each a new patch and a new action, with a feedback record.</td><td><b>Explicit decision.</b> A8 and A9 updated.</td></tr>
+<tr><td>A5 SC-17, A6 ADR-07: a sandbox runner container holds the only Docker access.</td><td>No Docker access anywhere. The runner is merged into the worker. A static <code>sandbox</code> container runs each test as a subprocess.</td><td><b>Explicit decision.</b> A5 and A6 updated.</td></tr>
+<tr><td>A8 <code>propose_action</code>: the worker creates the branch and PR at proposal.</td><td>The executor creates them only after the sandbox and policy checks pass (<code>open_fix_pr</code>).</td><td><b>Explicit decision.</b> A8 updated.</td></tr>
+<tr><td>A9 9.4: no Git history tools; the fixer outputs a diff.</td><td>Four repository read tools on the worker's mirror; the fixer outputs edit blocks.</td><td><b>Explicit decision.</b> A9 updated.</td></tr>
+<tr><td>A7 <code>check_result</code>: sandbox verdict pass or fail.</td><td>Adds <code>inconclusive</code> and defines the sandbox <code>detail</code>.</td><td><b>Explicit decision.</b> A7 updated.</td></tr>
+<tr><td>A8 8.4, 8.6: no inconclusive sandbox path; no guard on the sandbox result.</td><td>Inconclusive reruns once, then <code>blocked</code>; guard on a passing result for the same <code>patch_hash</code>.</td><td><b>Explicit decision.</b> A8 updated.</td></tr>
+<tr><td>A2 2.3: the merge is the fix approval; A7 F7 open.</td><td>Signed approval in the platform, then the human merges (option A).</td><td><b>Explicit decision.</b> A2 and A7 updated.</td></tr>
+<tr><td>A8 8.6 guard 2: approver eligible at dispatch.</td><td>Eligible at the decision only.</td><td><b>Explicit decision.</b> A8 updated.</td></tr>
+<tr><td>A5 RR-6, A7 <code>POST /decisions</code>: password re-entry to approve.</td><td>A valid session is enough. Risk accepted (L11-A9).</td><td><b>Explicit decision.</b> A5, A7 and A8 updated.</td></tr>
+<tr><td>A8 8.6 guards; L8-A2 open.</td><td>Two guards added (integration and token; artifact digest). L8-A2 closed with the A8 values.</td><td><b>Explicit decision.</b> A8 updated.</td></tr>
+<tr><td>A4 FR-13: signals at the level before the incident; watch period open.</td><td>The alert's own condition clear for the window; the baseline is shown to the human only. Window = max(<code>watch_period</code>, 2 &#215; alert <code>for</code>), from <code>applied</code>.</td><td><b>Explicit decision.</b> A4 updated, open item closed.</td></tr>
+<tr><td>A8 8.4: verify inconclusive → <code>not_recovered</code> at once.</td><td>Inconclusive extends the watch once, then <code>not_recovered</code>.</td><td><b>Explicit decision.</b> A8 updated.</td></tr>
+<tr><td>A2 open item: MCP write tools.</td><td>Read-only MCP for agents; writes in the executor adapters only.</td><td>Consistent. A2 item closed.</td></tr>
+<tr><td>A7 <code>patch</code>: <code>unique(action_id)</code>.</td><td>Kept. A revision is a new action and patch row for the same <code>diagnosis_id</code>.</td><td>Consistent.</td></tr>
+</table>
+
+<h3>Open items</h3>
+<table>
+<tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
+<tr><td>Editable path allowlist and reproduction test path of the dummy app</td><td>Rinisha</td><td>Layer 13</td></tr>
+<tr><td>Exact canonical diff form (L11-A4)</td><td>Rinisha</td><td>Layer 13</td></tr>
+<tr><td>Final resource limits and timeout defaults</td><td>Rinisha</td><td>Layer 12</td></tr>
+<tr><td>gVisor trial on the Linux host; mirror pruning rule</td><td>Rinisha</td><td>Layer 13</td></tr>
+<tr><td>Simulated traffic request set of the dummy app</td><td>Rinisha</td><td>Layer 13</td></tr>
+<tr><td>Confirm <code>deploy_wait</code> 30 min and how the CI/CD reports the deployment of a merged commit</td><td>Rinisha</td><td>Layer 13</td></tr>
+<tr><td>Confirm the A5 changes (SC-17, RR-6) in the A5 walk-through</td><td>Chirag</td><td>A5 walk-through</td></tr>
+</table>
+<h3>Where Claude and ChatGPT disagreed</h3>
+<p><b>Pending:</b> the ChatGPT pass is not done yet.</p>
+</main>
+</body>
+</html>

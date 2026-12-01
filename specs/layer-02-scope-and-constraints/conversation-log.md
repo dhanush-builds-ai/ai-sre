@@ -49,6 +49,8 @@ Focus: constraints before technology. Every technology named here records the as
 | L2-A13 | V1 data volume fits one PostgreSQL instance | Dhanush | Q2.16 experiments, Layer 7 |
 | L2-A5 | The simulated failures in the dummy application are realistic enough to evaluate diagnosis (revised 2026-11-21) | Irfan | Layer 12 |
 | L2-A14 | USD 10 for each incident is enough for incidents A and B with the cloud models (2026-11-21) | Irfan | Q2.16 experiments, Layer 10 |
+| A2 2.3: "the merge is the approval for the fix" | Revised 2026-11-28 (Layer 11, closes A7 F7): the approver signs an approval in the platform bound to the PR head SHA, then merges; the merged SHA must equal the approved SHA. | Explicit decision (Layer 11, option A). |
+| A2 open item: how MCP write tools are blocked until approval | Closed 2026-12-01 (Layer 11): agents get only read MCP tools (`integration.allowed_tools`); writes exist only in the executor's adapters. | Consistent. |
 
 ## Where Claude and ChatGPT disagreed
 _Pending: ChatGPT pass not done yet (review finding H2)._

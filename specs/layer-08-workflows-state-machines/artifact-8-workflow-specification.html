@@ -136,7 +136,7 @@ pre code{border:0;padding:0;background:none}
 <text x="18" y="236" class="lbl">2. Durable state: every step result is saved before the next step starts (sections 8.1, 8.8)</text>
 <rect x="18" y="244" width="1064" height="106" rx="8" class="zt"/>
 <g text-anchor="middle">
-<rect x="34" y="260" width="330" height="76" rx="6" class="box"/><text x="199" y="282" class="md" font-weight="600">Workers (3 containers)</text><text x="199" y="301" class="lbl">worker, executor, sandbox runner</text><text x="199" y="317" class="lbl">keep no state; long-poll their task queue</text>
+<rect x="34" y="260" width="330" height="76" rx="6" class="box"/><text x="199" y="282" class="md" font-weight="600">Workers (2 containers)</text><text x="199" y="301" class="lbl">worker, executor</text><text x="199" y="317" class="lbl">keep no state; long-poll their task queue</text>
 <rect x="385" y="260" width="330" height="76" rx="6" class="box"/><text x="550" y="282" class="md" font-weight="600">Temporal server</text><text x="550" y="301" class="lbl">workflow history, durable timers, signals</text><text x="550" y="317" class="lbl">task queues: incident, executor, sandbox</text>
 <rect x="736" y="260" width="330" height="76" rx="6" class="fx"/><text x="901" y="282" class="md" font-weight="600">PostgreSQL (one server)</text><text x="901" y="301" class="lbl">owns business state; event table = timeline</text><text x="901" y="317" class="lbl">also holds the Temporal database</text>
 </g>
@@ -187,7 +187,7 @@ pre code{border:0;padding:0;background:none}
 <text x="32" y="210" class="md" font-weight="600">ActionWorkflow (child) &#183; one for each action &#183; ID = incident ID:action:action ID</text>
 <g text-anchor="middle" class="sm">
 <rect x="40" y="226" width="156" height="72" rx="6" class="box"/><text x="118" y="249">Checks</text><text x="118" y="265" class="lbl">policy (worker)</text><text x="118" y="281" class="lbl">10 s, retries until up</text>
-<rect x="210" y="226" width="156" height="72" rx="6" class="box"/><text x="288" y="249">Sandbox tests</text><text x="288" y="265" class="lbl">fix only (sandbox queue)</text><text x="288" y="281" class="lbl">15 min, 2 tries</text>
+<rect x="210" y="226" width="156" height="72" rx="6" class="box"/><text x="288" y="246">Sandbox tests</text><text x="288" y="261" class="lbl">fix only; timeout setting</text><text x="288" y="275" class="lbl">pass: executor opens PR</text><text x="288" y="289" class="lbl">fail: fixer revises, max 3</text>
 <rect x="380" y="226" width="156" height="72" rx="6" class="hum"/><text x="458" y="249">Approval wait</text><text x="458" y="265" class="lbl">signal + durable timers</text><text x="458" y="281" class="lbl">backup 10/15 min; 24 h</text>
 <rect x="550" y="226" width="156" height="72" rx="6" class="fx"/><text x="628" y="249">Merge + deploy wait</text><text x="628" y="265" class="lbl">fix: human merges; your</text><text x="628" y="281" class="lbl">CI/CD deploys (read only)</text>
 <rect x="720" y="226" width="156" height="72" rx="6" class="bad"/><text x="798" y="249">Execute</text><text x="798" y="265" class="lbl">recovery only; executor</text><text x="798" y="281" class="lbl">2 min, 3 tries, reconcile</text>
@@ -200,7 +200,7 @@ pre code{border:0;padding:0;background:none}
 </g>
 <g text-anchor="middle" class="sm">
 <rect x="40" y="370" width="110" height="50" rx="6" class="uc"/><text x="95" y="400">API</text>
-<rect x="198" y="370" width="180" height="50" rx="6" class="box"/><text x="288" y="392">Sandbox runner</text><text x="288" y="408" class="lbl">only Docker access</text>
+<rect x="198" y="370" width="180" height="50" rx="6" class="box"/><text x="288" y="392">Sandbox</text><text x="288" y="408" class="lbl">no Docker, no network</text>
 <rect x="708" y="370" width="180" height="50" rx="6" class="box"/><text x="798" y="392">Executor</text><text x="798" y="408" class="lbl">only production writer</text>
 </g>
 <g class="lbl halo"><text x="105" y="335">signal decision(approval_id)</text></g>
@@ -231,12 +231,13 @@ pre code{border:0;padding:0;background:none}
 <tr><td>investigate</td><td>incident (worker)</td><td>model_call, budget_entry, tool_call, evidence, hypothesis; event</td><td>model requests through the inference gateway; read tool calls through the tool layer (A9 9.4)</td><td>No outside effect; the cost is tokens (money with the cloud provider, GPU time with self-hosted models) and reads. Each model request and tool call is its own activity (A9 9.1). Each attempt is recorded (Q8.11).</td></tr>
 <tr><td>diagnose</td><td>incident (worker)</td><td>model_call, budget_entry, diagnosis; event</td><td>model request through the inference gateway</td><td>Same as investigate, with no tools.</td></tr>
 <tr><td>critic_review</td><td>incident (worker)</td><td>model_call, check_result (critic); event</td><td>model call (other model)</td><td>Same as diagnose.</td></tr>
-<tr><td>propose_action</td><td>incident (worker)</td><td>action, patch; event</td><td>fix only: branch and pull request on the Git host</td><td>Branch name contains the action ID; an existing branch or pull request is reused.</td></tr>
+<tr><td>propose_action</td><td>incident (worker)</td><td>action, patch; event</td><td>none (the patch is stored; nothing is pushed)</td><td>One action and one patch for each proposal.</td></tr>
 <tr><td>notify</td><td>incident (worker)</td><td>notification</td><td>chat, pager or ticket message</td><td>The message carries the notification ID; a second send is visible as the same notice.</td></tr>
 <tr><td>close_incident</td><td>incident (worker)</td><td>artifact (report), incident; <code>incident.sealed</code> event</td><td>none</td><td>Report and seal are unique per incident.</td></tr>
 <tr class="grp"><td colspan="5">Action workflow</td></tr>
 <tr><td>policy_check</td><td>incident (worker)</td><td>check_result (policy); event</td><td>none</td><td>Pure check; result is recorded once per run.</td></tr>
-<tr><td>sandbox_run</td><td>sandbox (sandbox runner)</td><td>check_result (sandbox), artifact; event</td><td>container in the sandbox network</td><td>The sandbox is thrown away; a rerun tests the same commit. Heartbeat.</td></tr>
+<tr><td>sandbox_run</td><td>sandbox (worker)</td><td>check_result (sandbox), artifact; event</td><td>test run in the sandbox container, in the incident folder</td><td>The worker resets the folder from the mirror; a rerun tests the same patch. Heartbeat.</td></tr>
+<tr><td>open_fix_pr</td><td>executor (executor)</td><td>patch (branch, head_sha, pr_url); event</td><td>fix only: branch and pull request in the customer repository, after the tests and policy checks pass</td><td>Branch name holds the incident ID; an existing branch or pull request is reused.</td></tr>
 <tr><td>request_approval</td><td>incident (worker)</td><td>approval (status pending); event</td><td>none (notify sends the message)</td><td>One pending approval per action.</td></tr>
 <tr><td>read_decision</td><td>incident (worker)</td><td>none</td><td>none</td><td>Read only. Checks action hash and signature.</td></tr>
 <tr><td>detect_merge</td><td>incident (worker)</td><td>event</td><td>read the pull request and the CI/CD run of the merged commit</td><td>Read only. Fix only. It never starts a pipeline run: the existing CI/CD deploys the merge.</td></tr>
@@ -340,14 +341,14 @@ pre code{border:0;padding:0;background:none}
 <text x="626" y="150">timeout,</text><text x="626" y="164">no outcome</text>
 <text x="711" y="118">re-dispatch,</text><text x="711" y="132">same key</text>
 <text x="754" y="196">lookup: applied</text>
-<text x="851" y="150">verify fails or inconclusive</text><text x="851" y="164">→ not_recovered</text>
+<text x="851" y="150">verify fails or 2nd inconclusive</text><text x="851" y="164">→ not_recovered</text>
 <text x="668" y="290">target changed, or</text><text x="668" y="304">precondition false</text>
-<text x="262" y="276" text-anchor="middle">no automatic fix retry</text><text x="262" y="290" text-anchor="middle">(A9 9.9)</text>
+<text x="262" y="276" text-anchor="middle">fix: new action with feedback,</text><text x="262" y="290" text-anchor="middle">up to 3 times (A9 9.9)</text>
 <text x="845" y="276" text-anchor="middle">incident escalated;</text><text x="845" y="290" text-anchor="middle">undo = a new action,</text><text x="845" y="304" text-anchor="middle">with its own approval</text>
 </g>
 </svg>
 </div>
-<p class="cap">Figure 4. Action state machine (one per child workflow). <code>verified</code>, <code>blocked</code>, <code>rejected</code>, <code>expired</code>, <code>cancelled</code>, <code>failed</code> and <code>not_recovered</code> are end states. Signals <code>cancel</code> and <code>take_over</code> reach <code>cancelled</code> from <code>proposed</code>, <code>testing</code> and <code>review</code>; a reject or the 24 h timer leaves only <code>review</code>. An action in <code>outcome_unknown</code> past its limit stays there, and its incident goes to <code>escalated</code>.</p>
+<p class="cap">Figure 4. Action state machine (one per child workflow). <code>verified</code>, <code>blocked</code>, <code>rejected</code>, <code>expired</code>, <code>cancelled</code>, <code>failed</code> and <code>not_recovered</code> are end states. A fix action in <code>blocked</code> is followed by a new fix action until 3 revisions are used. Signals <code>cancel</code> and <code>take_over</code> reach <code>cancelled</code> from <code>proposed</code>, <code>testing</code> and <code>review</code>; a reject or the 24 h timer leaves only <code>review</code>. An action in <code>outcome_unknown</code> past its limit stays there, and its incident goes to <code>escalated</code>.</p>
 
 <!-- ============ 8.4 ============ -->
 <h2><span class="sec">8.4</span>State transition table</h2>
@@ -363,7 +364,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>diagnosed</td><td>First action child starts</td><td>At least one action is proposed</td><td>remediating</td><td>Q8.25</td></tr>
 <tr><td>diagnosed</td><td>No action is proposed</td><td>The policy finds no safe action</td><td>escalated</td><td>Q8.25</td></tr>
 <tr><td>remediating</td><td>Recovery action reaches <code>verified</code></td><td>No other action is open</td><td>resolved</td><td>Q8.35</td></tr>
-<tr><td>remediating</td><td>An action ends <code>blocked</code>, <code>rejected</code>, <code>expired</code>, <code>failed</code> or <code>not_recovered</code>, or stays <code>outcome_unknown</code> past its limit</td><td>&mdash;</td><td>escalated</td><td>Q8.30, Q8.31, Q8.35</td></tr>
+<tr><td>remediating</td><td>An action ends <code>blocked</code>, <code>rejected</code>, <code>expired</code>, <code>failed</code> or <code>not_recovered</code>, or stays <code>outcome_unknown</code> past its limit</td><td>Exception: a fix action that ends <code>blocked</code> with fewer than 3 fix revisions used. A new fix action starts, and the incident stays in <code>remediating</code> (A9 9.9).</td><td>escalated</td><td>Q8.30, Q8.31, Q8.35</td></tr>
 <tr><td>queued, investigating, diagnosed, remediating</td><td>Signal <code>cancel</code></td><td>Reason given; no action has reached <code>applying</code></td><td>cancelled</td><td>Q8.36</td></tr>
 <tr><td>remediating</td><td>Signal <code>cancel</code></td><td>An action is in <code>applying</code> or later; the write finishes and is verified first</td><td>escalated</td><td>Q8.37</td></tr>
 <tr><td>investigating, diagnosed, remediating</td><td>Signal <code>take_over</code></td><td>Reason given; the same rule as cancel for an action in <code>applying</code></td><td>escalated</td><td>Q8.36</td></tr>
@@ -372,10 +373,11 @@ pre code{border:0;padding:0;background:none}
 <h3>Action</h3>
 <div class="tw"><table class="reg">
 <tr><th>From</th><th>Trigger</th><th>Guard (all must be true)</th><th>To</th><th>Q</th></tr>
-<tr><td>(none)</td><td>propose_action</td><td>Diagnosis is active</td><td>proposed</td><td>Q8.25</td></tr>
+<tr><td>(none)</td><td>propose_action</td><td>Diagnosis is active. A fix revision: the earlier fix action ended <code>blocked</code> and fewer than 3 revisions are used.</td><td>proposed</td><td>Q8.25</td></tr>
 <tr><td>proposed</td><td>Child workflow starts</td><td>Recovery: none. Fix: the recovery child has ended</td><td>testing</td><td>Q8.28</td></tr>
-<tr><td>testing</td><td>Checks complete</td><td>Policy checks pass. Fix: the repro test passes, the existing suite passes, no new failure. A test that fails then passes runs once more; another failure counts as failed.</td><td>review</td><td>Q8.28</td></tr>
-<tr><td>testing</td><td>Checks complete</td><td>Any check fails, or a partial pass. The report is kept. No automatic fix retry in V1 (confirmed in A9 9.9).</td><td>blocked</td><td>Q8.28</td></tr>
+<tr><td>testing</td><td>Checks complete</td><td>Policy checks pass. Fix: the repro test passes, the existing suite passes, no new failure. A test that fails then passes runs once more; another failure counts as failed. Fix: then <code>open_fix_pr</code> creates the branch and the pull request.</td><td>review</td><td>Q8.28</td></tr>
+<tr><td>testing</td><td>Checks complete</td><td>Any check fails, or a partial pass. The report is kept. A fix: the fixer gets feedback and writes a revised patch as a new action, up to 3 times (A9 9.9). Nothing was pushed, so nothing is closed.</td><td>blocked</td><td>Q8.28</td></tr>
+<tr><td>testing</td><td>Checks complete</td><td>Sandbox result <code>inconclusive</code>: a sandbox fault, a step timeout that also occurs at the baseline, or a skipped critical test. The same patch runs once more and uses no fix revision. A second inconclusive result ends here (Layer 11).</td><td>blocked</td><td>Q8.28</td></tr>
 <tr><td>review</td><td>Signal <code>decision</code> = approve</td><td>See the guard list in section 8.6</td><td>applying</td><td>Q8.29</td></tr>
 <tr><td>applying (fix)</td><td><code>detect_merge</code> result</td><td>The human merged the pull request; merged SHA = approved SHA; the existing CI/CD run for that SHA succeeded within <code>deploy_wait</code></td><td>applied</td><td>Q8.29</td></tr>
 <tr><td>applying (fix)</td><td><code>detect_merge</code> result</td><td>Merged SHA differs, the CI/CD run failed, or no merge and deploy within the approval validity (24 h) plus <code>deploy_wait</code></td><td>failed (incident escalated)</td><td>Q8.32</td></tr>
@@ -389,7 +391,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>outcome_unknown</td><td>reconcile_action</td><td>Precondition still true; no pipeline run in progress</td><td>applying (re-dispatch)</td><td>Q8.34</td></tr>
 <tr><td>outcome_unknown</td><td>reconcile_action</td><td>Target changed by someone else, or precondition false</td><td>failed</td><td>Q8.34</td></tr>
 <tr><td>applied</td><td>verify</td><td>Signals back to the baseline (A7 verification)</td><td>verified</td><td>Q8.35</td></tr>
-<tr><td>applied</td><td>verify</td><td>Failures continue, or the result is inconclusive</td><td>not_recovered</td><td>Q8.35</td></tr>
+<tr><td>applied</td><td>verify</td><td>The alert's condition breaches in the watch window, or a second result is inconclusive (no data). A first inconclusive result extends the watch once (Layer 11).</td><td>not_recovered</td><td>Q8.35</td></tr>
 </table></div>
 <p>Invalid transitions are stopped in three ways (Q8.38): one writer per incident (its workflow); compare-and-set on <code>incident.version</code> (A7); a partial unique index that allows at most one action per target in <code>applying</code> or <code>outcome_unknown</code>. <span class="L D">Decision</span></p>
 <p>After <code>not_recovered</code>, the platform may propose an undo action (<code>undoes_action_id</code>). The undo is a new action with its own approval (Q8.35).</p>
@@ -416,7 +418,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td><code>sandbox_test</code></td><td>15 min</td><td>One sandbox test run</td><td>2 attempts</td></tr>
 <tr><td><code>production_write</code></td><td>2 min</td><td>One call from the executor to the pipeline or the config store</td><td>3 attempts, then reconciliation</td></tr>
 <tr><td><code>deploy_wait</code></td><td>30 min</td><td>A pipeline run to finish: a redeploy, or the deployment of a merged fix</td><td>Reconciliation limit = <code>deploy_wait</code> + 2 min</td></tr>
-<tr><td><code>watch_period</code></td><td>10 min</td><td>The verifier's watch after a change</td><td>Verify attempt = <code>watch_period</code> + 1 min</td></tr>
+<tr><td><code>watch_period</code></td><td>10 min</td><td>The verifier's watch after a change. Window = the larger of <code>watch_period</code> and twice the alert's <code>for</code>; it starts at <code>applied</code> (Layer 11)</td><td>Verify attempt = <code>watch_period</code> + 1 min</td></tr>
 </table>
 <p>Other time values live in two settings that already exist: <code>limits</code> (phase 1 5 min, investigation 20 min, incident 60 min) and <code>approval</code> (backup after 10 or 15 min, expiry 24 h). Fixed, not configurable: database activities 10 s, notify 30 s, schedule-to-start 5 min, retry wait 1 s doubling to 60 s. Schedule-to-close = attempts &times; the value + 1 min.</p>
 <h3>Values for each activity</h3>
@@ -425,7 +427,7 @@ pre code{border:0;padding:0;background:none}
 <tr><th>Activity</th><th>Start-to-close (one attempt)</th><th>Max attempts</th><th>Schedule-to-close</th><th>Schedule-to-start</th><th>Heartbeat</th><th>After the last attempt</th></tr>
 <tr><td>collect_evidence</td><td><code>source_read</code> (30 s)</td><td>3</td><td>derived</td><td>5 min</td><td>&mdash;</td><td>Evidence marked <code>missing</code>; the workflow continues</td></tr>
 <tr><td>investigate, diagnose, critic_review (each model request)</td><td><code>model_request</code> (180 s, A4 QR-03), or the time left before the incident deadline if that is less (A10 10.7)</td><td>2 (1 retry, A4 QR-03)</td><td>derived</td><td>5 min</td><td>&mdash;</td><td>Escalate. Malformed output: the workflow asks again with the parse error, at most 3 attempts (A4 QR-04). Inference down: halt and escalate (A2).</td></tr>
-<tr><td>sandbox_run</td><td><code>sandbox_test</code> (15 min)</td><td>2</td><td>derived</td><td>5 min</td><td>30 s</td><td>Action <code>blocked</code></td></tr>
+<tr><td>sandbox_run</td><td><code>sandbox_test</code> (setting: platform default 15 min, per-service override, hard cap)</td><td>2</td><td>derived</td><td>5 min</td><td>30 s</td><td>Action <code>blocked</code></td></tr>
 <tr><td>execute_action</td><td><code>production_write</code> (2 min)</td><td>3 (each rerun goes to reconciliation)</td><td>derived</td><td>5 min</td><td>&mdash;</td><td><code>outcome_unknown</code></td></tr>
 <tr><td>reconcile_action</td><td><code>source_read</code> (30 s), every 1 min</td><td>until the limit (L8-A2)</td><td><code>deploy_wait</code> + 2 min</td><td>5 min</td><td>&mdash;</td><td>Stays <code>outcome_unknown</code>; escalate</td></tr>
 <tr><td>verify</td><td><code>watch_period</code> + 1 min</td><td>2</td><td>derived</td><td>5 min</td><td>30 s</td><td><code>not_recovered</code> (inconclusive)</td></tr>
@@ -471,7 +473,7 @@ pre code{border:0;padding:0;background:none}
 <text x="250" y="118">2 approval (pending, stage primary) + event</text>
 <text x="250" y="148">3 notify: request with action hash</text>
 <text x="560" y="178">4 message</text>
-<text x="715" y="208">5 POST decision (re-auth)</text>
+<text x="715" y="208">5 POST decision</text>
 <text x="405" y="238">6 UPDATE approval: pending to decided (signed); second decision &#8594; 409</text>
 <text x="405" y="268">7 signal decision(approval_id)</text>
 <text x="95" y="298">8 read_decision</text>
@@ -500,13 +502,16 @@ pre code{border:0;padding:0;background:none}
 <p>The executor checks all of these just before dispatch. If any guard fails, nothing is dispatched.</p>
 <ol>
 <li>The decision is <code>approve</code>, and its signature is valid.</li>
-<li>The approver is eligible: approver role; not the author of a fix (M11); not an admin account (A5 SC-04).</li>
+<li>The approver was eligible at the decision: approver role; not the author of a fix (M11); not an admin account (A5 SC-04). A later loss of the role does not invalidate the approval (Layer 11).</li>
 <li>The action hash in the approval equals the current action hash.</li>
+<li>Fix only: a passing sandbox result exists for the same <code>patch_hash</code> as the approved patch (Layer 11).</li>
 <li>The approval is still valid (section above).</li>
 <li>The approval is not used yet: no attempt 1 references it (single use, A5 SC-14).</li>
 <li>The precondition still holds (for example, the current config is v42).</li>
 <li>The incident is not cancelled and no cancel is pending.</li>
 <li>No other action on the same target is in <code>applying</code> or <code>outcome_unknown</code>.</li>
+<li>The integration of the target is enabled and its write token is valid (Layer 11).</li>
+<li>Redeploy only: the artifact digest still exists in the registry (Layer 11).</li>
 </ol>
 
 <!-- ============ 8.7 ============ -->
@@ -614,7 +619,7 @@ pre code{border:0;padding:0;background:none}
 <tr><th>Failure</th><th>Detected by</th><th>What happens</th><th>Production writes</th><th>Data lost</th></tr>
 <tr><td>Worker crashes during an investigation</td><td>Activity timeout; workflow task timeout</td><td>Another worker replays the history and continues from the last completed step (Q8.4).</td><td>None in progress</td><td>None. A running read or model call runs again.</td></tr>
 <tr><td>Executor crashes during a write</td><td>Activity timeout</td><td>The rerun finds the intent without an outcome and reconciles (section 8.9).</td><td>No blind re-send</td><td>None</td></tr>
-<tr><td>Executor or sandbox runner is down</td><td>Schedule-to-start timeout (5 min)</td><td>The incident is escalated; a platform alert fires. Nothing was dispatched.</td><td>None</td><td>None</td></tr>
+<tr><td>Executor or sandbox is down</td><td>Schedule-to-start timeout (5 min)</td><td>The incident is escalated; a platform alert fires. Nothing was dispatched.</td><td>None</td><td>None</td></tr>
 <tr><td>Inference server is down</td><td>Model activity fails after its retries</td><td>Halt and escalate. No fallback (A2).</td><td>None</td><td>None</td></tr>
 <tr><td>Evidence source is slow or down</td><td>Per-source timeout</td><td>Evidence marked <code>missing</code>; the diagnosis may become inconclusive.</td><td>None</td><td>None</td></tr>
 <tr><td><b>PostgreSQL is down</b> (Q8.46)</td><td>Health loop in the API process; failed activities</td><td>Temporal keeps its state on the same server, so it stops too. Workflows pause; histories are kept. Activities fail and retry; evidence is never held only in memory. Intake returns 503; monitoring sends again; humans are paged by the normal process (A1). After 5 min down, the API posts one degraded-mode message straight to the chat or pager webhook, then at most one per 15 min (A4 NFR-03). Work resumes when the database returns.</td><td><b>Stopped.</b> No <code>intent_at</code>, no dispatch.</td><td>None</td></tr>
@@ -654,6 +659,8 @@ pre code{border:0;padding:0;background:none}
 <h3>Consistency with Artifacts 4, 6 and 7</h3>
 <table>
 <tr><th>Earlier artifact says</th><th>Artifact 8 decides</th><th>Status</th></tr>
+<tr><td>A6 ADR-07 (first version): a sandbox runner container with Docker access; the worker creates the fix branch and PR.</td><td>No Docker access; the <code>sandbox</code> queue runs in the worker; the executor creates the branch and PR after a pass (<code>open_fix_pr</code>); <code>sandbox_test</code> timeout from settings.</td><td><b>Explicit decision</b> (Layer 11, 2026-11-28).</td></tr>
+<tr><td>A9 Q9.35 (first version): no automatic fixer retry in V1.</td><td>Up to 3 fix revisions, each a new action with a feedback record (A9 9.9). A8 8.4 and Figure 4 updated.</td><td><b>Explicit decision</b> (Layer 11, 2026-11-28).</td></tr>
 <tr><td>Review 2026-11-22 (Dhanush): the fix path after the merge; 60 s too short for a model request; too many timeout values.</td><td>A fix has no Execute step: the human merges, and the existing CI/CD pipeline deploys the merged commit; <code>detect_merge</code> reads the pull request and the pipeline run. Timeouts are 6 values in one setting, <code>timeouts</code>; <code>model_request</code> defaults to 180 s. A4 QR-03, A7, A9 and A10 updated.</td><td><b>Explicit decision.</b> Dhanush, 2026-11-22.</td></tr>
 <tr><td>A8 8.5: fixed 60 s start-to-close for each model request.</td><td>A10 10.7: the timeout is the smaller of 60 s and the time left before the incident deadline, so a call never runs past the deadline.</td><td><b>Explicit decision.</b> Approved by Dhanush, 2026-11-17.</td></tr>
 <tr><td>A6 ADR-03: Temporal plus a PostgreSQL waiting queue; workflow ID = incident ID.</td><td>One incident workflow and one child workflow per action; task queues as in A6.</td><td>Consistent. Adds the child workflows.</td></tr>
@@ -668,7 +675,7 @@ pre code{border:0;padding:0;background:none}
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Evidence threshold detail for <code>diagnosed</code>; fixer retry loop after a failed sandbox run</td><td>Dhanush</td><td>Closed in Artifact 9 (sections 9.7, 9.9)</td></tr>
-<tr><td>Executor dispatch details; fix merge detection; unknown-outcome limit (L8-A2)</td><td>Rinisha</td><td>Layer 11</td></tr>
+<tr><td>Executor dispatch details; fix merge detection; unknown-outcome limit (L8-A2)</td><td>Rinisha</td><td>Closed in Layer 11 (2026-12-01): three executor operations, key lookups per target; limit kept at <code>deploy_wait</code> + 2 min, lookup every 1 min</td></tr>
 <tr><td>Timeout values (L8-A3); history size (L8-A1); queued-age and schedule-to-start alert routing</td><td>Rinisha, Dhanush</td><td>Layer 12-A, 12-B</td></tr>
 <tr><td>Replay test histories</td><td>Irfan</td><td>Layer 12-D</td></tr>
 <tr><td>PostgreSQL backup and restore (shared with Temporal)</td><td>Dhanush</td><td>Layer 12-C</td></tr>
