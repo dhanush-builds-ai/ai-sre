@@ -70,6 +70,8 @@ Labels (from Layer 2): **Fixed** = fixed requirement (with source), **Decision**
 |---|---|---|
 | A1 1.2, 1.5 and A4 FR-11: the approver can be the author of the change (M11 open). | The author may approve the revert or config restore; the author must not approve the permanent fix (Q5.7). | Explicit decision. Closes M11. A1 text to be pointed at A5. If the author is the only eligible approver, the fix goes to the backup approver (QR-05), else stays open and escalated *(review R6)*. |
 | A4 FR-11 (Q4.11): review → policy checks → human. | Policy checks run before the review (SC-13): cheap plain code, so a rejected patch uses no reviewer GPU time. All three gates still apply. | Explicit decision *(review R5)*. |
+| A5 SC-17, TB-4, SC-18: sandbox runner collects the results; sandbox destroyed at incident close | Revised 2026-11-28 (Layer 11): one static container, no Docker access, a subprocess per run under its own user ID; the worker collects the report; the incident folder is deleted at incident close. | Explicit decision (Layer 11). Chirag to confirm in the A5 walk-through. |
+| A5 SC-01 figure, approval flowchart, RR-6: password re-entry to approve | Revised 2026-11-28 (Layer 11): no re-entry; a valid session (about 2 h) is enough. RR-6 now accepts that a stolen valid session can approve; no MFA in V1 (dummy application only); revisit before real production use. | Explicit decision (team, Layer 11). Chirag to confirm in the A5 walk-through. |
 
 ## Where Claude and ChatGPT disagreed
 _Pending: ChatGPT pass not done yet (H2)._
