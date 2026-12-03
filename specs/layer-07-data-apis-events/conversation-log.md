@@ -105,6 +105,7 @@ Focus: every object the platform and the agent produce must have a defined struc
 | A7 `check_result`: sandbox verdict pass / fail; `detail` content not set for sandbox | Revised 2026-11-28 (Layer 11): sandbox verdict adds `inconclusive`; `detail` holds `patch_hash`, `base_commit`, environment hash, run ID, counts per test set, reproduction before and after, simulated traffic, inconclusive reason, skipped critical tests, step durations, exit reason. Full report stays in the artifact. No new table. | Explicit decision (Layer 11). |
 | A7 F7: signed approval vs "merge is the approval" (open) | Closed 2026-11-28 (Layer 11): option A, signed approval then merge. | Explicit decision (Layer 11). |
 | A7 `POST /v1/actions/{id}/decisions`: password re-entry or recent SSO login; `Decision.password` | Revised 2026-11-28 (Layer 11): a valid session is enough; `password` field removed. | Explicit decision (Layer 11). |
+| `model_call`, `budget_entry`: one input token count; `prices`: input and output. | Adds `cache_read_tokens`, `cache_write_tokens`, kinds `tokens_cache_read` and `tokens_cache_write`, cache prices, `limits.code_mode`. No new table. | Explicit decision (2026-12-01, A9 and A10 prompt caching and code mode). |
 
 ## Where Claude and ChatGPT disagreed
 

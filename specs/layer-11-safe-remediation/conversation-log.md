@@ -104,6 +104,7 @@ Every answer is provisional until the team validates it.
 | A8 8.4: verify inconclusive → `not_recovered` at once. | Inconclusive extends the watch once, then `not_recovered`. | Explicit decision (2026-12-01). Applied to A8. |
 | A2 open item: MCP write tools. | Read-only MCP for agents; writes in executor adapters only. | Consistent. A2 item closed. |
 | A7 `patch`: `unique(action_id)`. | Kept. A revision or a candidate is a new `action` and `patch` row for the same `diagnosis_id`. | Consistent. |
+| A11 11.3 (2026-12-01): the sandbox runs patches and tests. | Investigator scripts (code mode, A9) are not patches; they run in Monty in the worker. Row added to 11.3. | Consistent (2026-12-01). |
 
 ## Where Claude and ChatGPT disagreed
 (ChatGPT pass pending.)

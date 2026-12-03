@@ -241,6 +241,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>Changes to the sandbox</td><td>The sandbox template and limits are platform code and settings. No patch or model output can change them. The executor service and image are not in the customer repository.</td><td>Q11.34</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Trusted tests changed by the patch</td><td>Tests, test configuration and lockfiles are on the denied list. They are exported from <code>base_commit</code> and are read-only to the test user.</td><td>Q11.42</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Forged test results</td><td>Residual risk: test code shares the pytest process. Limited by simulated traffic observed from outside the app, a policy check on app code that imports or patches <code>pytest</code> or changes <code>sys.modules</code>, and human review.</td><td>Q11.43</td><td><span class="L D">Decision</span> risk accepted for V1</td></tr>
+<tr><td>Investigator scripts (code mode)</td><td>Not patches. They run in Pydantic Monty in the worker and call only read functions (A9 9.4, A5 SC-27). They never run in the sandbox and never change the customer repository.</td><td>Q11.13</td><td><span class="L F">Fixed requirement</span> A9, A5 SC-27</td></tr>
 <tr><td>Kernel shared between incidents</td><td>Separate user IDs and private folders in one container.</td><td>Q11.16</td><td><span class="L A">Assumption</span> L11-A7</td></tr>
 </table>
 

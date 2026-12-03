@@ -91,6 +91,7 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 | Fix approval record (F7): closed 2026-11-28, option A (signed approval, then merge) | Rinisha | Closed in Layer 11 |
 | Git write credential: closed 2026-11-28 (executor; branch with prefix and PR only, no merge). Still open: fix-approval "no answer" rule in A1 text | Rinisha | Layer 11 |
 | Re-auth to approve dropped (2026-11-28, risk accepted in A5 RR-6): confirm in the A5 walk-through; add MFA or re-entry before real production use | Chirag | A5 walk-through |
+| Prompt caching and code mode (2026-12-01): A10 10.11 append-only history, cache points, cache accounting (L10-A14 cache-read share ≥ 70%); A9 investigator code mode on Pydantic Monty (L9-A7, experimental); A5 AB-22, SC-27 to confirm in the A5 walk-through | Dhanush, Chirag | Layer 12, Layer 13, A5 walk-through |
 | PydanticAI version pin and Temporal spike on incident A (L9-A3) | Dhanush | Layer 13 |
 | Evaluation harness, simulation labels, seeded-fault simulations, final agent targets (L9-A4–A6) | Irfan, Dhanush | Layer 12 |
 | Rebalance load: Dhanush owns L3, L4, L6–L9 (311 Qs); Manish has no layer; Chirag owns L5 | Team | Before Layer 7 |
