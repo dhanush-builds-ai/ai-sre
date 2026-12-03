@@ -72,6 +72,7 @@ Labels (from Layer 2): **Fixed** = fixed requirement (with source), **Decision**
 | A4 FR-11 (Q4.11): review → policy checks → human. | Policy checks run before the review (SC-13): cheap plain code, so a rejected patch uses no reviewer GPU time. All three gates still apply. | Explicit decision *(review R5)*. |
 | A5 SC-17, TB-4, SC-18: sandbox runner collects the results; sandbox destroyed at incident close | Revised 2026-11-28 (Layer 11): one static container, no Docker access, a subprocess per run under its own user ID; the worker collects the report; the incident folder is deleted at incident close. | Explicit decision (Layer 11). Chirag to confirm in the A5 walk-through. |
 | A5 SC-01 figure, approval flowchart, RR-6: password re-entry to approve | Revised 2026-11-28 (Layer 11): no re-entry; a valid session (about 2 h) is enough. RR-6 now accepts that a stolen valid session can approve; no MFA in V1 (dummy application only); revisit before real production use. | Explicit decision (team, Layer 11). Chirag to confirm in the A5 walk-through. |
+| A5 (no code mode): model output is never run outside the sandbox. | AB-22 and SC-27: investigator scripts run in Pydantic Monty in the worker, read functions only, tool-layer checks on each call. SC-25 and SC-26 text aligned with Layer 11 (valid session, no re-entry). | Explicit decision (2026-12-01, A9). Chirag to confirm in the A5 walk-through. |
 
 ## Where Claude and ChatGPT disagreed
 _Pending: ChatGPT pass not done yet (H2)._
