@@ -99,6 +99,7 @@ Restarted from scratch on 2026-11-27. The earlier log and artifact are in git hi
 | A9: critic on a different model. | Reviewer model from a different company (OpenAI GPT). | Consistent; adds L10-A1. |
 | A10 10.11 (2026-11-27): a seen tool result becomes a stub on every request. | The history is append-only; stubs only in the one compaction at 60% of the cap. | Explicit decision (2026-12-01): a rewrite on every request misses the prompt cache every time. |
 | A7 `model_call`, `budget_entry`, `prices`: one input count, input and output prices. | Cache-read and cache-write tokens and prices added. | Explicit decision (2026-12-01). Applied to A7. |
+| A5 SF-3; A9 (2026-12-05): repository instruction files (AGENTS.md, CLAUDE.md) are untrusted data. | The fixer and the critic get the target repository's instruction file in one marked untrusted block, cap 4k tokens, never in the system role (10.11, request order, priority). | Explicit decision (2026-12-05). A10 10.11 and the consistency table updated; A5 SF-3 updated. |
 
 ## Where Claude and ChatGPT disagreed
 

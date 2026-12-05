@@ -88,6 +88,7 @@ Inherited and now owned here: L5-A1 (SSO), L5-A2 (secret store), L5-A7 (webhook 
 |---|---|---|
 | A2 2.7 / Q2.12: incident data must not go to a new external party (for example an external model API). AGENTS.md: self-hosted models only. | The inference gateway can use a cloud model provider (Anthropic or OpenAI-compatible) when enabled by configuration. Off by default. | **Explicit decision (team, 2026-11-14).** A2 2.1, 2.5 and log, A5 (AB-19, SC-24, ST-17) and AGENTS.md updated. V1 still runs self-hosted. |
 | A6 ADR-07, Q6.17, Q6.38: sandbox runner container with the only Docker access | Revised 2026-11-28 (Layer 11): no Docker access anywhere; one static `sandbox` container; the runner is a worker module; the executor holds the Git write token (branch and PR). Figures 1, 3, 4, 6, 7 and the trust table updated. | Explicit decision (Layer 11). |
+| A1 1.3, 1.5, Figure 4 and A4 FR-01, FR-09: the permanent fix starts after recovery. | Revised 2026-12-05: recovery and the fix run at the same time in one incident. Recovery keeps priority over fix work in the queue (6.2 admission list, 6.3 component table, Appendix). | Explicit decision (2026-12-05). A6 updated. |
 
 ## Where Claude and ChatGPT disagreed
 
