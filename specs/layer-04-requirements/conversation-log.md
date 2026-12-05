@@ -44,6 +44,7 @@ Focus: separate what the system does from how well it must do it. Every requirem
 | Review 2026-11-21: A2 changes | C | (this session) | Validation method "Fixture test" renamed "Simulation test" (an incident simulated in the dummy application). NFR-06: USD 10 (cloud) or 20 GPU-minutes (self-hosted), 100 tool calls. FR-01 and FR-15 add the dashboard. QR-03 and QR-07 rationale no longer assume own GPUs. Still 34 requirements. (Dhanush, 2026-11-21) | — | 4.5, 4.6, register, Appendix |
 | Review 2026-11-22: model-call timeout | C | (this session) | QR-03 revised: each model call runs at most the `model_request` timeout (system setting, default 180 s; was 60 s), then 1 retry, then escalate. A large-context call can take 1 to 3 min. | None | QR-03, rationale |
 | FR-13 (revised 2026-12-01) | C | Layer 11 session | Revised in Layer 11: recovered = the alert's own condition clear (the monitor's threshold) for the whole window; the baseline is recorded for the human only. Window = the larger of 10 min and twice the alert's `for`, from `applied`. Open item "Recovery watch period" closed. | None | FR-13 |
+| Review 2026-12-05: recovery and fix run in parallel (brief R1-R5) | C | (this session) | **Decision (Dhanush, 2026-12-05):** the fix phase starts when the diagnosis is accepted and runs with recovery. Queue priority unchanged. FR-01 order, FR-09 trigger, QR-05 rationale and Figure 2 updated. | — | 4.2 (Figure 2), 4.3 (FR-01, FR-09, QR-05), Appendix (Consistency) |
 
 ## Assumptions (all provisional)
 

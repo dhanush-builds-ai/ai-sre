@@ -261,7 +261,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>Model budget per incident</td><td>Set by experiment. Run the simulated failures. Measure the model calls, tokens, money, and GPU time. Set the cap at the measured baseline plus a buffer.</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Cap during the experiments</td><td>A provisional hard cap applies, so a runaway loop cannot use up the money or the GPUs.</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Concurrent incidents</td><td>3 at the start. The number is configurable. Extra incidents wait in a queue. The queue order is: highest severity first, then the oldest.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Time limit, phase 1 (propose the revert)</td><td>Shorter than the investigation limit, because recovery comes first. Provisional start: 5 minutes. Tuned by the experiments.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Time limit, phase 1 (propose the revert)</td><td>Shorter than the investigation limit, because recovery is time-critical. Provisional start: 5 minutes. Tuned by the experiments.</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Time limit, full investigation</td><td>20 minutes (provisional; upper end of 15 to 20). Human approval waits, sandbox tests, and applying the fix are not counted.</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Step limit</td><td>100 tool calls for each investigation (provisional default; tuned by the experiments).</td><td><span class="L D">Decision</span> <span class="qs">review M7; revised 2026-11-21</span></td></tr>
 <tr><td>Cost limit</td><td>Cloud provider (default): USD 10 for each incident. Self-hosted models: 20 GPU-minutes for each incident. Both are provisional; the experiments tune them.</td><td><span class="L D">Decision</span> <span class="qs">review M7; revised 2026-11-21</span></td></tr>
@@ -310,7 +310,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>L2-A8: the models are good enough</td><td>The agent design (Layer 9) must change, for example to a narrower agent or more fixed workflows. Or the admin selects a stronger model by configuration (2.5).</td></tr>
 <tr><td>L2-A10: the GPUs have enough capacity (self-hosted only)</td><td>Concurrency, queueing, and latency.</td></tr>
 <tr><td>L2-A14: USD 10 is enough for one incident</td><td>The cost limit, or the choice of cloud models.</td></tr>
-<tr><td>L2-A2: the pipeline can redeploy an earlier version</td><td>The full recovery-first flow.</td></tr>
+<tr><td>L2-A2: the pipeline can redeploy an earlier version</td><td>The full recovery flow. The fix track runs at the same time.</td></tr>
 <tr><td>B1: the sandbox can reproduce the problem</td><td>The fix phase.</td></tr>
 <tr><td>L2-A4: MCP servers exist</td><td>The integration layer.</td></tr>
 <tr><td>An approver answers at 2 AM</td><td>Time to recover and the approval design.</td></tr>
@@ -411,6 +411,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>A non-production copy proves a fix (B1).</td><td>The copy is a per-incident Docker sandbox that runs the dummy application.</td><td>Refinement. No conflict.</td></tr>
 <tr><td>Loop limits for time, steps, and cost (B3).</td><td>Provisional values: phase 1 5 minutes, investigation 20 minutes, 100 tool calls, USD 10 (cloud) or 20 GPU-minutes (self-hosted).</td><td>Provisional values; tune by experiment.</td></tr>
 <tr><td>Cost per incident is an outcome measure (1.6).</td><td>Cost is money per incident with a cloud provider, and GPU time per incident with self-hosted models.</td><td>Explicit decision.</td></tr>
+<tr><td>Recovery comes first. The permanent fix starts after recovery (1.3, 1.5).</td><td>Recovery and the fix track run at the same time. The fix track starts when the diagnosis is accepted. Queue priority for recovery work is unchanged.</td><td><span class="L D">Decision</span> Explicit decision (2026-12-05).</td></tr>
 <tr><td>Secrets are never read (E8).</td><td>Config changes are read from Git diff or the config store, without secret values. Platform credentials are never shown to a model.</td><td>Consistent.</td></tr>
 <tr><td>The baseline comes from past incidents, or a timed manual run (C1).</td><td>V1 has no real incident data.</td><td>Explicit decision: use a timed manual run on the dummy application.</td></tr>
 </table>
