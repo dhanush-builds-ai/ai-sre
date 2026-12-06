@@ -2,6 +2,8 @@
 
 An AI Site Reliability Engineer: from an incident alert to a verified recovery. We build it layer by layer, following the *AI SRE Engineering Worksheet* (13 layers, 13 artifacts).
 
+Open [index.html](index.html) to browse all published artifacts in one page.
+
 ## Layout
 
 Each layer has its own folder under `specs/`:
