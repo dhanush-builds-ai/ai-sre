@@ -1,6 +1,6 @@
 # Layer 10 · Inference Engineering and Knowledge Retrieval — Conversation Log
 
-Built from: Artifacts 2 and 9. Owner: Dhanush (from Irfan, 2026-11-27).
+Built from: Artifacts 2 and 9. Owner: Dhanush.
 Focus: run models reliably (sections A–C) and give them the right information (sections D–E). The two designs stay separate.
 Restarted from scratch on 2026-11-27. The earlier log and artifact are in git history. Every answer is provisional until the team validates it.
 

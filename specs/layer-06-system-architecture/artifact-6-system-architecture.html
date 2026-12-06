@@ -64,7 +64,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <p class="sub">Building an AI SRE &middot; Layer 6: System Architecture &middot; <b>Built from.</b> Artifacts 4 and 5 (and the standing decisions of Artifacts 1 and 2).</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (owner, from Manish), Chirag, Manish, Rinisha, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Decisions come from <code>conversation-log.md</code>. Focus of this layer: derive the architecture from responsibilities. Parts A and B of the log named components by responsibility. Part C then selected a technology for each component. Labels:
 <span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
@@ -114,7 +114,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <rect x="20" y="346" width="540" height="44" rx="6" class="box"/><text x="290" y="373">Telemetry: OpenTelemetry, Prometheus, Grafana for operators only (ADR-10)</text>
 <path d="M575,348 V386 A277.5,6 0 0 0 1130,386 V348" class="fx"/><ellipse cx="852.5" cy="348" rx="277.5" ry="6" class="fx"/><text x="852" y="373">Artifact volume: logs, diffs, test output (pointer and hash in the DB)</text>
 <rect x="20" y="434" width="540" height="64" rx="6" class="bad" stroke-dasharray="6 4"/><text x="290" y="460">Kubernetes; Kafka, Redis, Celery, RQ; a vector database;</text><text x="290" y="480">one service for each module (microservices)</text>
-<rect x="580" y="434" width="550" height="64" rx="6" class="box"/><text x="855" y="460">Dhanush: L7 data, L8 workflows, L9 agent, L12-A telemetry</text><text x="855" y="480">Irfan: L10 inference &middot; Rinisha: L11 remediation &middot; Chirag: L5 security</text>
+<rect x="580" y="434" width="550" height="64" rx="6" class="box"/><text x="855" y="460">Owner of every module: Dhanush</text><text x="855" y="480">L5 security reviews every module</text>
 </g>
 <g class="ln">
 <path d="M160,77 H180" marker-end="url(#c0)"/>
@@ -436,10 +436,10 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 </g>
 <g class="sm"><text x="905" y="330" font-weight="600">Owner of each module</text>
 <text x="905" y="350" class="lbl">L = layer that designs it</text>
-<text x="905" y="370">L7, L8, L9, L12-A: Dhanush</text>
-<text x="905" y="388">L10: Irfan</text>
-<text x="905" y="406">L11: Rinisha</text>
-<text x="905" y="424">L5: Chirag reviews the</text>
+<text x="905" y="370">All modules: Dhanush</text>
+<text x="905" y="388">L7 to L12 design them</text>
+<text x="905" y="406">(sole owner)</text>
+<text x="905" y="424">L5 controls cover the</text>
 <text x="905" y="440">security of every module</text></g>
 </svg>
 </div>
@@ -532,16 +532,16 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <!-- ============ 6.6 ============ -->
 <h2><span class="sec">6.6</span>Component ownership</h2>
 <p class="qs">Answers: Q6.9 to Q6.22</p>
-<p>The owner designs the component in the layer named and approves changes to it. The rule is the same as for assumptions: the owner is the person who works the layer that designs it.</p>
+<p>The owner designs the component in the layer named and approves changes to it. The rule is the same as for assumptions: the owner is Dhanush, the sole owner of the project.</p>
 <table>
 <tr><th>Component</th><th>Process</th><th>Owner</th><th>Designed in</th></tr>
 <tr><td>Intake, identity and access, configuration, incident store, ownership directory, artifact store, audit log</td><td>API; shared</td><td>Dhanush</td><td>Layer 7 (data, APIs, events)</td></tr>
 <tr><td>Workflow orchestrator, admission loop, notifier</td><td>Worker</td><td>Dhanush</td><td>Layer 8 (workflows)</td></tr>
 <tr><td>Evidence collector, diagnoser, critic, escalation rules in the policy gate</td><td>Worker</td><td>Dhanush</td><td>Layer 9 (agent)</td></tr>
-<tr><td>Inference gateway, knowledge retriever</td><td>Worker</td><td>Irfan</td><td>Layer 10 (inference, retrieval)</td></tr>
-<tr><td>Approval gate, executor, sandbox runner, sandbox, verifier, patch rules in the policy gate</td><td>API, executor, sandbox, worker</td><td>Rinisha</td><td>Layer 11 (safe remediation)</td></tr>
+<tr><td>Inference gateway, knowledge retriever</td><td>Worker</td><td>Dhanush</td><td>Layer 10 (inference, retrieval)</td></tr>
+<tr><td>Approval gate, executor, sandbox runner, sandbox, verifier, patch rules in the policy gate</td><td>API, executor, sandbox, worker</td><td>Dhanush</td><td>Layer 11 (safe remediation)</td></tr>
 <tr><td>Platform telemetry</td><td>All</td><td>Dhanush</td><td>Layer 12-A (self-observability)</td></tr>
-<tr><td>Security controls on all components</td><td>All</td><td>Chirag</td><td>Layer 5 (reviews each design)</td></tr>
+<tr><td>Security controls on all components</td><td>All</td><td>Dhanush</td><td>Layer 5 (reviews each design)</td></tr>
 </table>
 
 <!-- ============ 6.7 ============ -->
@@ -680,7 +680,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <table>
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
 <tr><td>L6-A1</td><td>Temporal, with its state in PostgreSQL, runs reliably at V1 load (3 running incidents, queue of 20) on one host</td><td>Dhanush</td><td>Layer 8 (workflow fault tests)</td></tr>
-<tr><td>L6-A2</td><td>An OpenAI-compatible inference server can serve the chosen open-weight main and reviewer models</td><td>Irfan</td><td>Layer 10 (model choice)</td></tr>
+<tr><td>L6-A2</td><td>An OpenAI-compatible inference server can serve the chosen open-weight main and reviewer models</td><td>Dhanush</td><td>Layer 10 (model choice)</td></tr>
 <tr><td>L6-A3</td><td>A filesystem volume is enough for the artifact store in V1 (size and retention)</td><td>Dhanush</td><td>Layer 7 (retention), Layer 12 (capacity)</td></tr>
 <tr><td>L5-A1</td><td>Where a company chooses single sign-on, its OIDC provider works with the CLI and the API (revised in Layer 7: own login is the default)</td><td>Dhanush</td><td>Layer 7 (API design); before Layer 13</td></tr>
 <tr><td>L5-A2</td><td>A secret store that meets A5 SC-23 exists or can be run for V1</td><td>Dhanush</td><td>Layer 6 selection made (Vault or existing); validate before Layer 13</td></tr>
@@ -718,9 +718,9 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Data model, interfaces, grouping key, per-source timeouts, retention</td><td>Dhanush</td><td>Layer 7</td></tr>
 <tr><td>Workflow design, recovery priority over fix work inside Temporal, notifier path</td><td>Dhanush</td><td>Layer 8</td></tr>
-<tr><td>Model names, inference server, GPU sizing, retrieval method</td><td>Irfan</td><td>Layer 10</td></tr>
-<tr><td>Approval channel, executor design</td><td>Rinisha</td><td>Layer 11</td></tr>
-<tr><td>Confirm A5 additions AB-19, SC-24, ST-17</td><td>Chirag</td><td>A5 walk-through</td></tr>
+<tr><td>Model names, inference server, GPU sizing, retrieval method</td><td>Dhanush</td><td>Layer 10</td></tr>
+<tr><td>Approval channel, executor design</td><td>Dhanush</td><td>Layer 11</td></tr>
+<tr><td>Confirm A5 additions AB-19, SC-24, ST-17</td><td>Dhanush</td><td>A5 review</td></tr>
 </table>
 <h3>Where Claude and ChatGPT disagreed</h3>
 <p><b>Pending:</b> the ChatGPT pass is not done yet (review finding H2). Claude advised against Celery or RQ (Q6.26); the team agreed.</p>

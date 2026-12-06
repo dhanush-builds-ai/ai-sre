@@ -93,7 +93,7 @@ pre code{border:0;padding:0;background:none}
 <p class="sub">Building an AI SRE &middot; Layer 12: Reliability and Evaluation &middot; <b>Built from.</b> Artifacts 3, 4, 10 and 11.</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (owner; sole contributor from 2026-12-06)</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Focus of this layer: every claim about reliability, safety or quality needs a measurement, a denominator and a reproducible procedure. Labels:
 <span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
@@ -589,7 +589,7 @@ pre code{border:0;padding:0;background:none}
 <h3>Conflicts with earlier artifacts (explicit decisions)</h3>
 <table>
 <tr><th>Earlier artifact says</th><th>Layer 12 decides</th><th>Status</th></tr>
-<tr><td>Work split: five owners.</td><td>One owner: Dhanush, from 2026-12-06. Earlier layers keep their recorded owners.</td><td><b>Explicit decision.</b> Applied to the work split and the progress tracker.</td></tr>
+<tr><td>Work split: five owners.</td><td>One owner: Dhanush, the sole owner of every layer and all code.</td><td><b>Explicit decision.</b> Applied to the work split and the progress tracker.</td></tr>
 <tr><td>A6 ADR-10: OpenTelemetry, Prometheus and Grafana.</td><td>Add Langfuse for model calls, tokens and cost, self-hosted and redacted.</td><td><b>Explicit decision.</b> This artifact adds it; the A6 update follows.</td></tr>
 <tr><td>A4 NFR-05, A8 8.4/8.5, A9 and A10 10.7: whole-incident limit 60 min.</td><td>90 min, because the worst recovery path is 62 min.</td><td><b>Explicit decision.</b> Applied to A4, A8, A9 and A10.</td></tr>
 <tr><td>A4 QR-05, A8 8.6 and A11 11.6: backup approver after 10 or 15 min for every approval.</td><td>A fix approval asks again at 2 h and adds the backup approver. A recovery approval is unchanged.</td><td><b>Explicit decision.</b> Applied to A4, A8 and A11.</td></tr>

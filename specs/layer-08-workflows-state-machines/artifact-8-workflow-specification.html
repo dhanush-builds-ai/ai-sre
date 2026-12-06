@@ -93,7 +93,7 @@ pre code{border:0;padding:0;background:none}
 <p class="sub">Building an AI SRE &middot; Layer 8: Distributed Workflows and State Machines &middot; <b>Built from.</b> Artifacts 6 and 7 (and the requirements of Artifact 4).</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (owner), Chirag, Manish, Rinisha, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Decisions come from <code>conversation-log.md</code>. Focus of this layer: long-running work must survive failure, and every state and transition must be explicit. Labels:
 <span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
@@ -692,8 +692,8 @@ pre code{border:0;padding:0;background:none}
 <table>
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
 <tr><td>L8-A1</td><td>An incident workflow and one child per action stay well under Temporal's history limits (about 50 MB or 51,200 events) when activities return IDs and hashes only</td><td>Dhanush</td><td>Layer 12-B load test: largest history size and event count</td></tr>
-<tr><td>L8-A2</td><td>The limit for an unknown production outcome (pipeline run timeout + 2 min; config restore 2 min) is long enough to see a real result</td><td>Rinisha</td><td>Layer 11 executor design; fault test with a slow pipeline</td></tr>
-<tr><td>L8-A3</td><td>The timeout and attempt values in section 8.5 fit V1 sources, models and the sandbox</td><td>Rinisha</td><td>Layer 12-B: measured on the dummy application</td></tr>
+<tr><td>L8-A2</td><td>The limit for an unknown production outcome (pipeline run timeout + 2 min; config restore 2 min) is long enough to see a real result</td><td>Dhanush</td><td>Layer 11 executor design; fault test with a slow pipeline</td></tr>
+<tr><td>L8-A3</td><td>The timeout and attempt values in section 8.5 fit V1 sources, models and the sandbox</td><td>Dhanush</td><td>Layer 12-B: measured on the dummy application</td></tr>
 <tr><td>L8-A4</td><td>Pausing a fix child for a new SEV1 (<code>pause_fix</code>, <code>resume_fix</code>; no state change) frees a slot without losing work, because every fix step is safe to rerun</td><td>Dhanush</td><td>Layer 12-B: fault test with four incidents and a SEV1</td></tr>
 <tr><td>L8-A5</td><td>A code run of 60 s and a sandbox hard cap of 120 s for each run fit V1 tests and the investigator scripts</td><td>Dhanush (Layer 8 owner)</td><td>When tested: Layer 12-B on the dummy application</td></tr>
 <tr><td>L6-A1</td><td>Temporal, with its state in PostgreSQL, runs reliably at V1 load on one host</td><td>Dhanush</td><td>Layer 12-B workflow fault tests</td></tr>
@@ -725,9 +725,9 @@ pre code{border:0;padding:0;background:none}
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Evidence threshold detail for <code>diagnosed</code>; fixer retry loop after a failed sandbox run</td><td>Dhanush</td><td>Closed in Artifact 9 (sections 9.7, 9.9)</td></tr>
-<tr><td>Executor dispatch details; fix merge detection; unknown-outcome limit (L8-A2)</td><td>Rinisha</td><td>Closed in Layer 11 (2026-12-01): three executor operations, key lookups per target; limit kept at <code>deploy_wait</code> + 2 min, lookup every 1 min</td></tr>
-<tr><td>Timeout values (L8-A3); history size (L8-A1); queued-age and schedule-to-start alert routing</td><td>Rinisha, Dhanush</td><td>Layer 12-A, 12-B</td></tr>
-<tr><td>Replay test histories</td><td>Irfan</td><td>Layer 12-D</td></tr>
+<tr><td>Executor dispatch details; fix merge detection; unknown-outcome limit (L8-A2)</td><td>Dhanush</td><td>Closed in Layer 11 (2026-12-01): three executor operations, key lookups per target; limit kept at <code>deploy_wait</code> + 2 min, lookup every 1 min</td></tr>
+<tr><td>Timeout values (L8-A3); history size (L8-A1); queued-age and schedule-to-start alert routing</td><td>Dhanush</td><td>Layer 12-A, 12-B</td></tr>
+<tr><td>Replay test histories</td><td>Dhanush</td><td>Layer 12-D</td></tr>
 <tr><td>PostgreSQL backup and restore (shared with Temporal)</td><td>Dhanush</td><td>Layer 12-C</td></tr>
 </table>
 <h3>Where Claude and ChatGPT disagreed</h3>

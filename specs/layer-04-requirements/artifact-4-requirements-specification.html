@@ -54,7 +54,7 @@ svg .ac{fill:var(--muted)}
 <p class="sub">Building an AI SRE &middot; Layer 4: Functional and Non-Functional Requirements &middot; <b>Built from.</b> Artifacts 1, 2 and 3.</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (owner, from Chirag), Chirag, Manish, Rinisha, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Decisions come from <code>conversation-log.md</code>. The worksheet says: every requirement must carry each of the seven fields below. Sections 4.1 to 4.7 define the fields. The <b>requirements register</b> after them holds all 34 requirements with all seven fields. A value marked <span class="pv">provisional</span> is not measured yet. The Q2.16 experiments on the dummy application will set it.</p>
 
@@ -322,7 +322,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>QR-02</td><td>1 s</td><td>A small part of the 30 s acknowledgement budget (NFR-04).</td></tr>
 <tr><td>QR-03</td><td>180 s default, 1 retry; a system setting (revised 2026-11-22)</td><td>A large-context call to a reasoning model can take 1 to 3 minutes, so 60 s was too short. Slower than the setting means degraded, and NFR-12 says escalate.</td></tr>
 <tr><td>QR-04</td><td>3 attempts</td><td>Feeding back the parse error usually fixes the format. More attempts waste the budget.</td></tr>
-<tr><td>QR-05</td><td>30 min / 24 h; 10 / 15 min</td><td>The evidence for a revert goes stale fast. A fix does not block recovery, so its approval can wait longer. The platform asks the backup approver for a recovery sooner than the human path in Artifact 3 (SEV1: 10 min). A fix review can take hours, so a fix asks again at 2 h. Final values in Layer 11 (Rinisha).</td></tr>
+<tr><td>QR-05</td><td>30 min / 24 h; 10 / 15 min</td><td>The evidence for a revert goes stale fast. A fix does not block recovery, so its approval can wait longer. The platform asks the backup approver for a recovery sooner than the human path in Artifact 3 (SEV1: 10 min). A fix review can take hours, so a fix asks again at 2 h. Final values in Layer 11.</td></tr>
 <tr><td>QR-06</td><td>300k / 64k / 50k</td><td>Measure first, then add a buffer (Artifact 2, Q2.16). Output default set by the team to 64k. The call cap stops one large log from filling the context.</td></tr>
 <tr><td>QR-07</td><td>3 active, queue 20</td><td>Fits the cost limit and the rate limits of the cloud providers. With self-hosted models, it must fit the GPU capacity (L2-A10). Overflow to humans keeps the platform additive and safe.</td></tr>
 </table>
@@ -330,20 +330,20 @@ svg .ac{fill:var(--muted)}
 <h3>Assumptions (all provisional)</h3>
 <table>
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
-<tr><td>L4-A1</td><td>A set of simulated incidents large enough to measure top-1 accuracy (at least 20 incidents) can be built in the dummy application</td><td>Irfan</td><td>Layer 12</td></tr>
+<tr><td>L4-A1</td><td>A set of simulated incidents large enough to measure top-1 accuracy (at least 20 incidents) can be built in the dummy application</td><td>Dhanush</td><td>Layer 12</td></tr>
 <tr><td>L4-A2</td><td>The five milestones MS1 to MS5 are the right build order</td><td>Team</td><td>Layer 13</td></tr>
-<tr><td>L4-A3</td><td>Every provisional value in the register can be measured on the dummy application</td><td>Irfan</td><td>Q2.16 experiments</td></tr>
+<tr><td>L4-A3</td><td>Every provisional value in the register can be measured on the dummy application</td><td>Dhanush</td><td>Q2.16 experiments</td></tr>
 </table>
 
 <h3>Open items</h3>
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
-<tr><td>Recovery watch period (FR-13; A1 C4)</td><td>Rinisha</td><td>Closed in Layer 11 (2026-12-01): the larger of 10 min and twice the alert's <code>for</code>, from <code>applied</code></td></tr>
+<tr><td>Recovery watch period (FR-13; A1 C4)</td><td>Dhanush</td><td>Closed in Layer 11 (2026-12-01): the larger of 10 min and twice the alert's <code>for</code>, from <code>applied</code></td></tr>
 <tr><td>Exact alert-grouping key and time window (FR-02)</td><td>Dhanush</td><td>Layer 7</td></tr>
 <tr><td>Timeout for each evidence source (FR-04)</td><td>Dhanush</td><td>Layer 7</td></tr>
 <tr><td>Name of the platform team on-call rota for the fallback owner (FR-03)</td><td>Dhanush</td><td>Layer 11</td></tr>
 <tr><td>Seeded-conflict simulation (FR-07)</td><td>Dhanush</td><td>Layer 12</td></tr>
-<tr><td>Final budget and token values from experiments (NFR-06, QR-06)</td><td>Irfan</td><td>Layer 10</td></tr>
+<tr><td>Final budget and token values from experiments (NFR-06, QR-06)</td><td>Dhanush</td><td>Layer 10</td></tr>
 <tr><td>Notification path that does not need the database (NFR-03)</td><td>Dhanush</td><td>Layer 6</td></tr>
 </table>
 
