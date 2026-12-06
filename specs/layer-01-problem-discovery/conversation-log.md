@@ -15,6 +15,8 @@ Focus rule: people, behaviour, outcomes. No technology/vendor names.
 | Review 2026-11-21: demonstration data (Q1.21) | C | (this session) | **Decision (Dhanush):** the demonstration, the tests and the baseline run use a dummy application with simulated failures. No real incident data. Layer 1 still names no technology. | — | 1.6, Appendix |
 | Review 2026-12-05: recovery and fix run in parallel (brief R1-R5) | C | (this session) | **Decision (Dhanush, 2026-12-05):** recovery and the permanent fix start at the same time. The fix track starts when the diagnosis is accepted. Not-a-change causes with a code fix also get a fix track. Approval warns when recovery is not verified. | — | 1.3, 1.4, 1.5, 1.6, 1.7, Appendix |
 | Should config-only fixes get a fix track? | C | (this session) | **Decision (Dhanush, 2026-12-05):** the fix track includes config files in the repository that a platform admin lists (none by default). Same sandbox, approval and PR path. No new production write: the fixer never writes the config store. | — | 1.3, 1.5 |
+| Review 2026-12-06: consistency fixes, decided by Dhanush | C | (this session) | **Decision (Dhanush, 2026-12-06):** a merged fix stays when errors return (no automatic undo; a human can ask for a revert). A rejected, declined or failed-proof fix escalates with the fix as a recommendation, not close. Figure 7 end state is "Resolved" (A8 end states: resolved, cancelled). Stop signal stops all new actions; a production write already applying finishes first. "No allow list" renamed "No pre-approved change list". | — | 1.3, 1.5, Fig 7, Appendix |
+| 2026-12-06 owner decisions, approved by Dhanush: self-recovered incident (E7 closed) | C | (this session) | **Decision (Dhanush, 2026-12-06):** no new state. If the monitor shows recovery before any production write, the incident goes to `resolved` with reason `self_recovered` (from investigating or diagnosed, not queued), event `incident.resolved`, no human approval. If a write is already applying, the normal verification path applies. No watch period. Incident B (`orders` instead of `payments`) needs no A1 change: A1 names no dependency. | None | 1.3, 1.5, Appendix |
 
 ### Decisions A
 
@@ -76,22 +78,22 @@ Focus rule: people, behaviour, outcomes. No technology/vendor names.
 
 ### Decisions D
 
-- **Q1.20 End-to-end sequence:** Same as the confirmed demo sequence (alert → owner → evidence → hypothesis + confidence → fix proven in non-production copy → fresh-context review → human approval → apply → watch same signals → summary + audit trail). *(Failure branches, confirmed:)* (a) Evidence insufficient → state so, hand to human with what was checked. (b) Fix fails non-production proof or review → no apply; report and escalate. (c) Errors persist after apply → use undo path, escalate. (d) Loop limit hit → escalate.
+- **Q1.20 End-to-end sequence:** Same as the confirmed demo sequence (alert → owner → evidence → hypothesis + confidence → fix proven in non-production copy → fresh-context review → human approval → apply → watch same signals → summary + audit trail). *(Failure branches, confirmed:)* (a) Evidence insufficient → state so, hand to human with what was checked. (b) Fix fails non-production proof or review → no apply; report and escalate. (c) Errors persist after apply → escalate (revert only; superseded 2026-12-06 for a merged fix: it stays). (d) Loop limit hit → escalate.
 - **Q1.21 Preserving information:** A provenance record for every resource accessed and what was fetched, kept in a separate store so everything is traceable and auditable. *(Confirmed: one record per incident; entries are append-only; kept after the incident closes; sensitive values are never stored in it — consistent with the secrets prohibition.)*
-- **Q1.22 Human checkpoints:** Approval of any fix; confirming severity; any write change; any irreversible change; any deletion. **Team decision: no allow list in V1.** Every production change goes through human approval, every time.
+- **Q1.22 Human checkpoints:** Approval of any fix; confirming severity; any write change; any irreversible change; any deletion. **Team decision: no pre-approved change list in V1.** Every production change goes through human approval, every time.
 
 ### Open unknowns / assumptions D (all provisional)
 
 | # | Item | Type | Owner | Validate when |
 |---|---|---|---|---|
-| D1 | **Decided:** allow list removed. Every production change needs human approval | Decision | Team | Revisit after V1 if approval fatigue appears |
+| D1 | **Decided:** pre-approved change list removed. Every production change needs human approval | Decision | Team | Revisit after V1 if approval fatigue appears |
 | D3 | Retention period for incident records | Unknown | TBD | Layer 2/7 |
 
 ### Decisions R (review of Artifact 1)
 
 - **Contradictions fixed:** deletion and irreversible changes are prohibited in V1 (checkpoint rows removed). "Act outside the affected service" means a write; reading related services is allowed. Problem statement no longer promises "no risk"; it says no change without approval, and every change has an undo path.
 - **Recovery first:** V1 restores service before root cause by reverting the most recent change to the last known-good version, with approval.
-- **Permanent fix in V1 (team decision, revised):** after recovery, the platform proposes a permanent fix, proves it in a non-production copy, a different model reviews it, and the platform applies it only after human approval, then verifies the same signals again. If the fix fails proof or review, cannot be reproduced, or is declined, the service stays on the reverted version and the incident closes with the fix as a recommendation. If errors return after the fix, the fix is undone and the incident escalates.
+- **Permanent fix in V1 (team decision, revised):** after recovery, the platform proposes a permanent fix, proves it in a non-production copy, a different model reviews it, and the platform applies it only after human approval, then verifies the same signals again. If the fix fails proof or review, cannot be reproduced, or is declined, the service stays on the reverted version and the incident escalates with the fix as a recommendation (superseded 2026-12-06: was "closes"). If errors return after the fix, the merged fix stays and the incident escalates (superseded 2026-12-06: was "the fix is undone").
 - **Non-production reproduction** is not required for a revert (optional check only). It is required to prove a permanent fix.
 - **Approval timeout:** if the approver does not answer in a set time, the backup approver is asked. Silence is never approval.
 - **Severity** comes first from the alert; human confirms in parallel; it does not block.
@@ -101,7 +103,7 @@ Focus rule: people, behaviour, outcomes. No technology/vendor names.
 - **E3 decision policies (researched):** Type 1 / Type 2 decisions (one-way / two-way door) decide how careful an action must be: Type 2 (reversible) actions such as a revert need approval; Type 1 (irreversible) actions are prohibited in V1. System 1 / System 2 thinking decides escalation: fast fixed rules first, then a rubric with context and guidance; a gate (low score, new kind of incident, conflicting evidence) sends the incident to a human.
 - **E5 takeover:** a human can stop the platform or take over at any step.
 - **E6:** related alerts are grouped into one incident.
-- **E7:** a self-recovered incident is marked "recovered without action", watched, and still gets a root-cause report.
+- **E7:** a self-recovered incident is marked "recovered without action", watched, and still gets a root-cause report. (superseded 2026-12-06)
 - **E8 (confirmed):** platform never reads secret values (name + changed/unchanged via fingerprint only); secrets and personal data removed before evidence is stored, shown, or sent to a model; record keeps source location + cleaned extract.
 - **E9:** the approver can be the author of the change.
 - **E10:** the platform listens for alert events and does not depend on any channel; findings go to the alert's channel and the incident record.
@@ -117,7 +119,7 @@ Focus rule: people, behaviour, outcomes. No technology/vendor names.
 | E3 | Exact escalation rules, rubric content, and gate limits. The method for the System 2 gate is chosen in Layer 9/10 (Layer 1 names no technology; candidate notes moved to `specs/layer-09-agent-architecture/prep-notes.md`) | Unknown | Dhanush (with Irfan for model choice) | Layer 9 / Layer 10 |
 | E4 | "Normal level" for the recovery check; low-traffic handling | Unknown | Rinisha | Layer 11 |
 | E6 | Alert-grouping rule | Unknown | Dhanush | Layer 7 |
-| E7 | Watch period for a self-recovered incident | Unknown | Dhanush | Layer 8 |
+| E7 | Watch period for a self-recovered incident (superseded 2026-12-06: closed, see review row) | Closed | Dhanush | Layer 8 |
 | E8 | Secrets and personal data handling: check against threats | Decision | Chirag | Layer 5 |
 | E11 | Wrong-change rate and escalation rate: set targets | Decision | Irfan | Layer 12 |
 | F1 | Approval timeout values and backup approver order | Unknown | Rinisha | Layer 11 |

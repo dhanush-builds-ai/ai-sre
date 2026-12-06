@@ -2,6 +2,8 @@
 
 Team: Chirag, Manish, Dhanush, Rinisha, Irfan.
 
+**Update 2026-12-06:** Dhanush is the only contributor now. He owns all remaining work (L12 all sections, L13). The owner columns below record who owned each layer when it was built.
+
 **Whole team:** L1 (Problem Discovery), L2 (Scope and Constraints) first, and L13 (Implementation Plan) last.
 **Split among 5:** L3 to L12 (10 layers, 542 questions).
 
@@ -61,10 +63,10 @@ Why this grouping:
 | L12 section | Qs | Owner |
 |---|---|---|
 | A Self-observability | 20 | Dhanush (also merges L12 and checks it against A3 and A4) |
-| B Operational reliability | 13 | Rinisha |
+| B Operational reliability | 13 | Dhanush (was Rinisha) |
 | C Backup and disaster recovery | 16 | Dhanush |
-| D Evaluation engineering | 21 | Irfan |
-| E Controlled experimentation | 13 | Irfan |
+| D Evaluation engineering | 21 | Dhanush (was Irfan) |
+| E Controlled experimentation | 13 | Dhanush (was Irfan) |
 
 ## 4. Order of work
 

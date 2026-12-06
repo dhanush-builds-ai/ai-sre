@@ -280,7 +280,7 @@ svg .ac{fill:var(--muted)}
 <path d="M590,45 H606" marker-end="url(#a2b)"/>
 <path d="M688,45 H704" marker-end="url(#a2b)"/>
 </g>
-<text x="8" y="242" class="lbl">Starts when the diagnosis is accepted, in parallel with recovery. If the human declines the fix, the incident closes with the fix as a recommendation only.</text>
+<text x="8" y="242" class="lbl">Starts when the diagnosis is accepted, in parallel with recovery. If the human declines the fix, the incident goes to a human with the fix as a recommendation only.</text>
 </svg>
 </div>
 <p class="cap">Figure 4. Swimlane diagram, phase 2: permanent fix. The fix is proven, reviewed, and approved before it is applied.</p>
@@ -305,7 +305,7 @@ svg .ac{fill:var(--muted)}
 <li>A human approves the fix. The fix must have an undo path.</li>
 <li>The platform applies the fix.</li>
 <li>The platform watches the same signals again for the set period.</li>
-<li>The platform closes the incident. It writes a report with the root cause, the fix, and the full audit trail.</li>
+<li>The platform marks the incident resolved. It writes a report with the root cause, the fix, and the full audit trail.</li>
 </ol>
 
 <h3>When something goes wrong</h3>
@@ -316,12 +316,12 @@ svg .ac{fill:var(--muted)}
 <tr><td>The review rejects the proposal</td><td>Does not apply the revert. Reports why. Escalates to a human.</td></tr>
 <tr><td>The approver and the backup approver do not answer in the set time</td><td>Does not apply the revert. Escalates.</td></tr>
 <tr><td>Errors continue after the revert</td><td>Reports that the change may not be the only cause (the revert can be incomplete, or the configuration may not have reloaded). Keeps the undo path ready. Escalates to a human.</td></tr>
-<tr><td>The incident recovers by itself during the investigation</td><td>Marks the incident "recovered without action". Watches the signals for the set period. Finishes the root-cause report.</td></tr>
-<tr><td>The fix fails in the non-production copy, the copy cannot reproduce the problem, or the review rejects the fix</td><td>Does not apply the fix. The service stays on the reverted version. Closes the incident with the fix as a recommendation. Tells the owner.</td></tr>
-<tr><td>The human declines the fix</td><td>Does not apply the fix. Closes the incident with the fix as a recommendation.</td></tr>
-<tr><td>Errors return after the fix is applied</td><td>Uses the undo path of the fix (back to the recovered state). Escalates to a human.</td></tr>
+<tr><td>The incident recovers by itself during the investigation</td><td>Sees the recovery before any production write. Moves the incident to "Resolved" with the reason "self_recovered". No human approval is needed. Finishes the root-cause report. If a production write is already applying, the normal verification applies.</td></tr>
+<tr><td>The fix fails in the non-production copy, the copy cannot reproduce the problem, or the review rejects the fix</td><td>Does not apply the fix. The service stays on the reverted version. Escalates to a human with the fix as a recommendation. Tells the owner.</td></tr>
+<tr><td>The human declines the fix</td><td>Does not apply the fix. The service stays on the reverted version. Escalates to a human with the fix as a recommendation.</td></tr>
+<tr><td>Errors return after the fix is applied</td><td>Keeps the merged fix. Does not undo it by itself. Escalates to a human with the evidence. A human can ask for a revert.</td></tr>
 <tr><td>The investigation reaches its limit of time, steps, or cost</td><td>Stops. Escalates to a human.</td></tr>
-<tr><td>A human stops the platform or takes over</td><td>Stops all actions at once. Hands over the incident record.</td></tr>
+<tr><td>A human stops the platform or takes over</td><td>Stops all new actions at once. A production change that is already being applied finishes and is verified, then the incident goes to a human. Hands over the incident record.</td></tr>
 </table>
 
 <h3>How information is kept during the incident</h3>
@@ -448,8 +448,8 @@ svg .ac{fill:var(--muted)}
 <g class="ln">
 <path d="M16,82 H28" marker-end="url(#a4)"/>
 <path d="M150,82 H178" marker-end="url(#a4)"/><path d="M300,82 H328" marker-end="url(#a4)"/><path d="M450,82 H478" marker-end="url(#a4)"/><path d="M600,82 H628" marker-end="url(#a4)"/><path d="M750,82 H778" marker-end="url(#a4)"/></g>
-<path class="okln" d="M240,60 C240,14 690,14 690,58" marker-end="url(#a4g)"/>
-<text x="465" y="16" class="lbl" text-anchor="middle">recovers by itself: mark &quot;recovered without action&quot;</text>
+<path class="okln" d="M240,60 C240,14 840,14 840,58" marker-end="url(#a4g)"/>
+<text x="540" y="16" class="lbl" text-anchor="middle">recovers by itself before any write (self_recovered)</text>
 <g fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4">
 <path d="M240,104 L460,232" marker-end="url(#a4b)"/>
 <path d="M390,104 L480,208" marker-end="url(#a4b)"/>
@@ -462,13 +462,13 @@ svg .ac{fill:var(--muted)}
 <text x="548" y="150">rejected or</text><text x="548" y="163">no answer</text>
 <text x="660" y="190">errors persist</text>
 </g>
-<text x="14" y="276" class="lbl">Solid = normal path. Red dashed = escalation. Green dashed = self-recovery.</text><text x="14" y="292" class="lbl">A human can stop the platform in any state. The incident then goes to "Escalated".</text>
+<text x="14" y="276" class="lbl">Solid = normal path. Red dashed = escalation. Green dashed = self-recovery.</text><text x="14" y="292" class="lbl">A human can stop the platform in any state. Cancel ends it "Cancelled"; take over ends it "Escalated".</text>
 </svg>
 </div>
 <p class="cap">Figure 6. State diagram of an incident, phase 1: recovery. The fix track (Figure 7) starts in parallel when the diagnosis is accepted. Every red path ends with a human.</p>
 
 <div class="fig">
-<svg viewBox="0 -80 1000 380" role="img" aria-label="State diagram of the permanent fix phase">
+<svg viewBox="0 20 1000 280" role="img" aria-label="State diagram of the permanent fix phase">
 <defs><marker id="a6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker><marker id="a6b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/></marker></defs>
 <g text-anchor="middle" class="md">
 <rect x="30" y="60" width="120" height="44" rx="10" class="box"/><text x="90" y="78">Diagnosis</text><text x="90" y="94">accepted</text>
@@ -476,32 +476,27 @@ svg .ac{fill:var(--muted)}
 <rect x="330" y="60" width="120" height="44" rx="10" class="uc"/><text x="390" y="78">Fix proven</text><text x="390" y="94">(non-production)</text>
 <rect x="480" y="60" width="120" height="44" rx="10" class="hum"/><text x="540" y="78">Awaiting</text><text x="540" y="94">fix approval</text>
 <rect x="630" y="60" width="120" height="44" rx="10" class="uc"/><text x="690" y="78">Fix applied,</text><text x="690" y="94">monitoring</text>
-<rect x="780" y="60" width="120" height="44" rx="10" class="box"/><text x="840" y="78">Closed</text><text x="840" y="94" class="lbl">(report)</text>
+<rect x="780" y="60" width="120" height="44" rx="10" class="okb"/><text x="840" y="78">Resolved</text><text x="840" y="94" class="lbl">(report)</text>
 <rect x="460" y="210" width="160" height="44" rx="10" class="bad"/><text x="540" y="228">Escalated to human</text><text x="540" y="244" class="lbl">(recovery unaffected)</text>
 </g>
 <g class="ln">
 <path d="M150,82 H178" marker-end="url(#a6)"/><path d="M300,82 H328" marker-end="url(#a6)"/><path d="M450,82 H478" marker-end="url(#a6)"/><path d="M600,82 H628" marker-end="url(#a6)"/><path d="M750,82 H778" marker-end="url(#a6)"/>
 </g>
-<path class="dash" d="M540,60 C540,10 840,10 840,58" marker-end="url(#a6)"/>
-<path class="dash" d="M390,60 C390,-35 862,-35 862,58" marker-end="url(#a6)"/>
-<path class="dash" d="M240,60 C240,-90 885,-90 885,58" marker-end="url(#a6)"/>
-<text style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="800" y="54" class="lbl" text-anchor="end">human declines: close, fix as recommendation</text>
-<text style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="560" y="-20" class="lbl" text-anchor="middle">review rejects: close, fix as recommendation</text>
-<text style="paint-order:stroke;stroke:var(--card);stroke-width:4px" x="480" y="-62" class="lbl" text-anchor="middle">proof fails or cannot reproduce: close, fix as recommendation</text>
 <g fill="none" stroke="var(--bad)" stroke-width="1.5" stroke-dasharray="5 4">
 <path d="M240,104 L460,232" marker-end="url(#a6b)"/>
 <path d="M540,104 V208" marker-end="url(#a6b)"/>
 <path d="M690,104 L620,232" marker-end="url(#a6b)"/>
+<path d="M390,104 L490,210" marker-end="url(#a6b)"/>
 </g>
 <g class="lbl">
 <g text-anchor="end"><text x="292" y="150">limit hit (time,</text><text x="292" y="163">steps or cost)</text></g>
-<text x="548" y="150">no answer</text>
-<text x="660" y="190">errors return:</text><text x="660" y="203">undo the fix</text>
+<text x="548" y="150">no answer or</text><text x="548" y="163">fix declined</text><text x="446" y="130">proof fails or</text><text x="446" y="143">review rejects</text>
+<text x="660" y="190">errors return:</text><text x="660" y="203">fix stays</text>
 </g>
-<text x="14" y="284" class="lbl">Solid = normal path. Red dashed = escalation. Grey dashed = closed, fix as recommendation. A human can stop the platform in any state.</text>
+<text x="14" y="284" class="lbl">Solid = normal path. Red dashed = escalation. The fix stays merged if errors return. A human can stop the platform in any state.</text>
 </svg>
 </div>
-<p class="cap">Figure 7. State diagram, phase 2: permanent fix. The track starts when the diagnosis is accepted, in parallel with recovery. A failed proof, a rejection, or a decline closes the incident with the fix as a recommendation. No answer or returning errors escalates. The service stays on the recovered version.</p>
+<p class="cap">Figure 7. State diagram, phase 2: permanent fix. The track starts when the diagnosis is accepted, in parallel with recovery. A failed proof, a rejection, a decline, no answer, or returning errors escalates to a human. A rejected or declined fix stays a recommendation. A merged fix stays when errors return. A human can ask for a revert. The service stays on the recovered version.</p>
 
 <h3>Human checkpoints (V1)</h3>
 <table>
@@ -513,7 +508,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>Stop the platform or take over, at any step</td><td>Humans always keep control.</td></tr>
 <tr><td>Receive an escalation</td><td>The platform cannot continue by itself.</td></tr>
 </table>
-<div class="note"><b>Decision.</b> V1 has no allow list. A human approves <b>every</b> production change, <b>every</b> time. The approver is the on-call engineer or the service owner. The approver can be the author of the change. Rationale: at 2 AM the author is often the only person on call; the other controls still apply (a review by a different model, policy checks, an undo path, and the audit trail). The threat model (Layer 5, Chirag) checks if self-approval must be forbidden for SEV1.</div>
+<div class="note"><b>Decision.</b> V1 has no pre-approved change list. A human approves <b>every</b> production change, <b>every</b> time. The approver is the on-call engineer or the service owner. The approver can be the author of the change. Rationale: at 2 AM the author is often the only person on call; the other controls still apply (a review by a different model, policy checks, an undo path, and the audit trail). The threat model (Layer 5, Chirag) checks if self-approval must be forbidden for SEV1.</div>
 
 <h3>How the platform decides (decision policies)</h3>
 <p>The platform uses two known decision policies. One sets how careful an action must be. The other sets how deep the reasoning must be.</p>
@@ -547,7 +542,7 @@ svg .ac{fill:var(--muted)}
 <g class="lbl"><text x="306" y="68">no rule</text><text x="551" y="68">yes</text><text x="223" y="160">escalation rule</text><text x="458" y="142">low score, new kind,</text><text x="458" y="155">or conflict</text><text x="778" y="142">review rejects</text><text x="913" y="142">declines or</text><text x="913" y="155">no answer</text><text x="635" y="117" text-anchor="middle">Type 1 (cannot undo):</text><text x="635" y="130" text-anchor="middle">not allowed in V1</text></g>
 </svg>
 </div>
-<p class="cap">Figure 8. Escalation decision flow. Fast rules first (System 1), then a rubric (System 2). Only a Type 2 action is proposed. A revert that is rejected, declined, or not answered also escalates. The same flow applies to a permanent fix, except that a failed proof, a rejection, or a decline of the fix closes the incident with the fix as a recommendation (Figure 7).</p>
+<p class="cap">Figure 8. Escalation decision flow. Fast rules first (System 1), then a rubric (System 2). Only a Type 2 action is proposed. A revert that is rejected, declined, or not answered also escalates. The same flow applies to a permanent fix, except that a rejected or declined fix stays a recommendation and the service stays recovered (Figure 7).</p>
 
 <h3>What gives engineers trust</h3>
 <ul>
@@ -659,7 +654,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>E3</td><td>The exact escalation rules, the rubric content, and the gate limits (decision policies chosen: Type 1/2 and System 1/2)</td><td>Unknown</td><td>Dhanush</td><td>Layer 9 (evidence-based reasoning)</td></tr>
 <tr><td>E4</td><td>The "normal level" for the recovery check, and how low traffic is handled</td><td>Unknown</td><td>Rinisha</td><td>Layer 11</td></tr>
 <tr><td>E6</td><td>The rule that groups related alerts into one incident</td><td>Unknown</td><td>Dhanush</td><td>Layer 7 (events)</td></tr>
-<tr><td>E7</td><td>How long the platform watches a self-recovered incident</td><td>Unknown</td><td>Dhanush</td><td>Layer 8 (state machine)</td></tr>
+<tr><td>E7</td><td>How the platform handles a self-recovered incident. Closed 2026-12-06: no new state and no watch period. The incident goes to "Resolved" with the reason "self_recovered"</td><td>Closed (decision)</td><td>Dhanush</td><td>Layer 8 (state machine)</td></tr>
 <tr><td>E8</td><td>Handling of secrets and personal data in evidence (section 1.3). Decided; check it against the threats</td><td>Decision</td><td>Chirag</td><td>Layer 5 (threat model)</td></tr>
 <tr><td>E11</td><td>Safety measures: wrong-change rate and escalation rate. Decided; set targets</td><td>Decision</td><td>Irfan</td><td>Layer 12</td></tr>
 <tr><td>F1</td><td>Approval timeout values, and the backup approver order</td><td>Unknown</td><td>Rinisha</td><td>Layer 11 (human approval)</td></tr>
@@ -678,7 +673,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>If the approver does not answer in a set time, the backup approver is asked. Silence is never approval.</td><td>1.3, 1.5</td></tr>
 <tr><td>The platform listens for alert events. It does not depend on one channel.</td><td>1.3, 1.5</td></tr>
 <tr><td>Related alerts are grouped into one incident.</td><td>1.3, 1.4</td></tr>
-<tr><td>A self-recovered incident is marked "recovered without action".</td><td>1.3, 1.5</td></tr>
+<tr><td>A self-recovered incident goes to "Resolved" with the reason "self_recovered". No human approval is needed (Dhanush, 2026-12-06).</td><td>1.3, 1.5</td></tr>
 <tr><td>A human can stop the platform or take over at any step.</td><td>1.4, 1.5</td></tr>
 <tr><td>Decision policies: Type 1 / Type 2 (reversibility) sets how careful an action must be. System 1 / System 2 (fast rules, then a rubric) sets when to escalate.</td><td>1.5</td></tr>
 <tr><td>The platform never reads secret values. Secrets and personal data are removed from evidence.</td><td>1.3</td></tr>
@@ -686,7 +681,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>The loop has limits for time, steps, and cost. At the limit, the platform escalates.</td><td>1.3, 1.5</td></tr>
 <tr><td>Deletion and irreversible changes are not allowed in V1.</td><td>1.7</td></tr>
 <tr><td>"Act outside the affected service" means a write. Reading related services is allowed.</td><td>1.5, 1.7</td></tr>
-<tr><td>No allow list in V1. Every production change needs human approval.</td><td>1.5, 1.7</td></tr>
+<tr><td>No pre-approved change list in V1. Every production change needs human approval.</td><td>1.5, 1.7</td></tr>
 <tr><td>Recovery is verified with the original alert signals against the normal level.</td><td>1.6</td></tr>
 <tr><td>A failure with no change to revert (for example, out of memory or a network fault) gets a diagnosis, a recommended action, and an escalation. V1 has no restart, scale, or resize action. A resource increase goes through the permanent-fix path. (Dhanush, 2026-11-21)</td><td>1.3, 1.5, 1.7</td></tr>
 <tr><td>The demonstration, the tests, and the baseline run use a dummy application with simulated failures. They use no real incident data. (Dhanush, 2026-11-21)</td><td>1.6</td></tr>
@@ -697,6 +692,8 @@ svg .ac{fill:var(--muted)}
 <table>
 <tr><th>Old rule</th><th>New rule</th><th>Explicit decision (2026-12-05)</th></tr>
 <tr><td>Recovery comes first. The permanent fix starts after recovery (1.3 Figure 4, 1.5 Figures 6 and 7, UC8).</td><td>Recovery and the fix track run at the same time. The fix track starts when the diagnosis is accepted. The human can approve recovery while the fix is built. The fix track also runs for a cause with no change to revert, if the cause can be corrected in the repository (application code or a listed config file).</td><td><b>Explicit decision.</b> Team decision (Dhanush). Layer 1 and the layers built from it are updated.</td></tr>
+<tr><td>A fix that fails proof, is rejected, or is declined closes the incident with the fix as a recommendation. Figure 7 ends in "Closed". Errors after the fix undo the fix.</td><td>The incident escalates to a human with the fix as a recommendation. Figure 7 ends in "Resolved" for a verified fix. A merged fix stays when errors return. There is no automatic undo. A human can ask for a revert. A stop signal stops all new actions at once, but a production change already being applied finishes first.</td><td><b>Explicit decision.</b> Dhanush, 2026-12-06 (consistency review). "No allow list" is now "No pre-approved change list".</td></tr>
+<tr><td>A self-recovered incident is marked "recovered without action" and watched for a set period (E7 open).</td><td>The monitor shows recovery before any production write: the incident goes to "Resolved" with the reason "self_recovered". Allowed from investigating and diagnosed, not from queued. No new state, no watch period, no human approval. If a write is already applying, the normal verification path applies. E7 is closed.</td><td>Owner decisions, approved by Dhanush 2026-12-06</td></tr>
 </table>
 
 <h3>Where Claude and ChatGPT disagreed</h3>
