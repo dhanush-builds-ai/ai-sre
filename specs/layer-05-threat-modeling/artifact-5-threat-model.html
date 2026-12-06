@@ -64,7 +64,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <p class="sub">Building an AI SRE &middot; Layer 5: Threat Modeling &middot; <b>Built from.</b> Artifacts 3 and 4 (and the standing decisions of Artifacts 1 and 2).</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Chirag (owner), Manish, Dhanush, Rinisha, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Decisions come from <code>conversation-log.md</code>. Focus of this layer: set the trust boundaries before the platform allows any AI-generated action. Every input that the model reads is hostile until shown otherwise. Each security control (section 5.6) has exactly one label. The other sections describe threats, not decisions, so they carry no label:
 <span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
@@ -517,15 +517,15 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <div class="tw"><table class="reg">
 <tr><th>ID</th><th>Residual risk</th><th>Likelihood</th><th>Impact</th><th>Treatment</th><th>Owner</th><th>Q</th></tr>
 <tr><td>RR-1</td><td>Injected text steers the model to a wrong proposal that is still allowed (for example, blame a different recent change).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Accept for V1. The review, the human approval, and the verifier remain. Track injection flags (SC-10). Prompt design in Layer 9.</td><td>Dhanush</td><td>Q5.23</td></tr>
-<tr><td>RR-2</td><td>At 2 AM the approver accepts without reading the evidence (automation bias).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: the approval screen shows contradicting evidence (SC-12). Measure the wrong-change rate (A1 E11).</td><td>Irfan (Layer 12)</td><td>Q5.4</td></tr>
+<tr><td>RR-2</td><td>At 2 AM the approver accepts without reading the evidence (automation bias).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: the approval screen shows contradicting evidence (SC-12). Measure the wrong-change rate (A1 E11).</td><td>Dhanush (Layer 12)</td><td>Q5.4</td></tr>
 <tr><td>RR-3</td><td>Rules-only redaction misses personal data in free text (names, addresses).</td><td><span class="R Rl">Low</span></td><td><span class="R Rm">Medium</span></td><td>Accept for V1: the dummy application holds no real personal data. <b>Revisit trigger:</b> a leak scan finds missed personal data, then add a small self-hosted personal-data model.</td><td>Dhanush (Layer 12)</td><td>Q5.26</td></tr>
-<tr><td>RR-4</td><td>A kernel-level escape from the Docker sandbox.</td><td><span class="R Rl">Low</span></td><td><span class="R Rh">High</span></td><td>Reduce in Layer 11: consider a stronger container runtime.</td><td>Rinisha</td><td>Q5.25</td></tr>
-<tr><td>RR-5</td><td>The author of the faulty change approves its revert alone.</td><td><span class="R Rl">Low</span></td><td><span class="R Rl">Low</span></td><td>Accept: the target version already passed staging and QA (M11).</td><td>Chirag</td><td>Q5.7</td></tr>
+<tr><td>RR-4</td><td>A kernel-level escape from the Docker sandbox.</td><td><span class="R Rl">Low</span></td><td><span class="R Rh">High</span></td><td>Reduce in Layer 11: consider a stronger container runtime.</td><td>Dhanush</td><td>Q5.25</td></tr>
+<tr><td>RR-5</td><td>The author of the faulty change approves its revert alone.</td><td><span class="R Rl">Low</span></td><td><span class="R Rl">Low</span></td><td>Accept: the target version already passed staging and QA (M11).</td><td>Dhanush</td><td>Q5.7</td></tr>
 <tr><td>RR-6</td><td>An attacker takes over an approver account and approves a change.</td><td><span class="R Rl">Low</span></td><td><span class="R Rh">High</span></td><td>Reduce: lockout, short-lived tokens (session about 2 h), approval bound to one action. No password re-entry to approve (team decision, Layer 11, 2026-11-28): a stolen valid session can approve. <b>No MFA in V1</b> (team decision, Layer 7): accepted because V1 runs only on the dummy application. Revisit trigger: add MFA before any real production use.</td><td>Dhanush</td><td>Q5.21</td></tr>
-<tr><td>RR-7</td><td>The reviewer model shares the main model's blind spots (A1 1.5 limitation).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rl">Low</span></td><td>Accept: the human approval and the verifier remain. Model choice in Layer 10.</td><td>Irfan</td><td>Q5.4</td></tr>
+<tr><td>RR-7</td><td>The reviewer model shares the main model's blind spots (A1 1.5 limitation).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rl">Low</span></td><td>Accept: the human approval and the verifier remain. Model choice in Layer 10.</td><td>Dhanush</td><td>Q5.4</td></tr>
 <tr><td>RR-8</td><td>The ownership list or the on-call schedule is old, so the wrong person can approve.</td><td><span class="R Rm">Medium</span></td><td><span class="R Rl">Low</span></td><td>Accept and watch: L5-A5.</td><td>Dhanush</td><td>Q5.7</td></tr>
 <tr><td>RR-9</td><td>A compromised integration steals a read-only token.</td><td><span class="R Rl">Low</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: short-lived tokens, one account for each integration, read-only.</td><td>Dhanush (Layer 6)</td><td>Q5.12</td></tr>
-<tr><td>RR-10</td><td>The approved cloud providers keep or log the redacted prompts. One platform admin can change a model provider without a second approval (AB-19, accepted 2026-12-06).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: redaction before every call (SC-09); egress allow list, secret store and audit event for each provider change (SC-24); the organization checks the provider&rsquo;s data-retention terms when it approves the provider. Revisit trigger: the organization does not accept the terms, then the admin enables self-hosted models. Also revisit the single-admin change if a provider change is ever abused.</td><td>Chirag</td><td>Q5.16</td></tr>
+<tr><td>RR-10</td><td>The approved cloud providers keep or log the redacted prompts. One platform admin can change a model provider without a second approval (AB-19, accepted 2026-12-06).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: redaction before every call (SC-09); egress allow list, secret store and audit event for each provider change (SC-24); the organization checks the provider&rsquo;s data-retention terms when it approves the provider. Revisit trigger: the organization does not accept the terms, then the admin enables self-hosted models. Also revisit the single-admin change if a provider change is ever abused.</td><td>Dhanush</td><td>Q5.16</td></tr>
 </table></div>
 
 <!-- ============ 5.8 ============ -->
@@ -577,10 +577,10 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
 <tr><td>L5-A1</td><td>Where a company chooses single sign-on, its OIDC provider works with the CLI (device-code flow) and the API</td><td>Dhanush</td><td>Layer 7 (API design); before Layer 13</td></tr>
 <tr><td>L5-A2</td><td>A secret store that meets SC-23 exists or can be run for V1</td><td>Dhanush</td><td>Layer 6</td></tr>
-<tr><td>L5-A3</td><td>The Git host supports branch protection with a required human review, code owners, and dismissal of stale approvals</td><td>Rinisha</td><td>Layer 11</td></tr>
+<tr><td>L5-A3</td><td>The Git host supports branch protection with a required human review, code owners, and dismissal of stale approvals</td><td>Dhanush</td><td>Layer 11</td></tr>
 <tr><td>L5-A4</td><td>The pipeline and the config store let the platform look up a run or a version by an ID or key</td><td>Dhanush</td><td>Layer 6 / Layer 7</td></tr>
 <tr><td>L5-A5</td><td>The ownership list and the on-call schedule are current enough to decide approval rights at the time of approval</td><td>Dhanush</td><td>Dummy application, Layer 11</td></tr>
-<tr><td>L5-A6</td><td>A hardened Docker container is enough isolation for AI-generated code on the dummy application in V1</td><td>Rinisha</td><td>Layer 11 (sandbox design)</td></tr>
+<tr><td>L5-A6</td><td>A hardened Docker container is enough isolation for AI-generated code on the dummy application in V1</td><td>Dhanush</td><td>Layer 11 (sandbox design)</td></tr>
 <tr><td>L5-A7</td><td>Each V1 alert source can sign its webhooks or send a per-source secret token</td><td>Dhanush</td><td>Layer 6 (technology selection)</td></tr>
 </table>
 
@@ -597,8 +597,8 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Prompt format: system role, untrusted-data blocks (SC-10)</td><td>Dhanush</td><td>Layer 9</td></tr>
-<tr><td>Executor design, reconcile queries, policy rule list, branch protection settings (SC-13 to SC-16, SC-20)</td><td>Rinisha</td><td>Layer 11</td></tr>
-<tr><td>Who counts as "author" when several commits ship together (SC-04)</td><td>Rinisha</td><td>Layer 11</td></tr>
+<tr><td>Executor design, reconcile queries, policy rule list, branch protection settings (SC-13 to SC-16, SC-20)</td><td>Dhanush</td><td>Layer 11</td></tr>
+<tr><td>Who counts as "author" when several commits ship together (SC-04)</td><td>Dhanush</td><td>Layer 11</td></tr>
 <tr><td>Single sign-on product, secret store product, signing key storage, egress rules</td><td>Dhanush</td><td>Layer 6</td></tr>
 <tr><td>Output schemas, role data, the dependency list for SC-05</td><td>Dhanush</td><td>Layer 7</td></tr>
 <tr><td>Redaction pattern list and seeded test data for ST-12</td><td>Dhanush</td><td>Layer 12</td></tr>

@@ -4,9 +4,9 @@ Guidance for any coding agent (Claude Code, Codex, Cursor, ChatGPT, and others) 
 
 ## What this repo is
 
-A **design-spec repository** for an AI SRE (incident alert → diagnosis → approved, verified recovery). There is no application code, build, lint or test yet. The work is producing 13 layered specification artifacts that follow the *AI SRE Engineering Worksheet* (a PDF that is **not** in the repo — each layer owner attaches it from a local path). Implementation is planned in Layer 13.
+A **design-spec repository** for an AI SRE (incident alert → diagnosis → approved, verified recovery). There is no application code, build, lint or test yet. The work is producing 13 layered specification artifacts that follow the *AI SRE Engineering Worksheet* (a PDF that is **not** in the repo — the owner attaches it from a local path). Implementation is planned in Layer 13.
 
-Team: Chirag, Manish, Dhanush, Rinisha, Irfan. Layer owners and dependency order are in `specs/work-split.md`; the prompt a layer owner uses to drive a session is `specs/starter-prompt.md` — read it before working on any layer, it defines the working method.
+Owner: **Dhanush**. This is Dhanush's own project, not a team project: he owns every layer, every spec and all code, and merges every PR. Dependency order is in `specs/work-split.md`; the prompt used to drive a session is `specs/starter-prompt.md` — read it before working on any layer, it defines the working method.
 
 ## Layout and flow
 
@@ -24,7 +24,7 @@ specs/layer-NN-<name>/
 
 1. Go one lettered worksheet section at a time (A, B, C…): list its questions, take the team's answers, then clarify, challenge assumptions and point out gaps. Keep it V1-simple; defer anything belonging to a later layer by naming that layer.
 2. After each section, append rows to `conversation-log.md`: `Questions | Agent | Conversation link | Decision reached | Open unknowns and owner | Artifact section`. Agent is `C` (Claude), `G` (ChatGPT), or both, as the worksheet says. Keep the "Where Claude and ChatGPT disagreed" section.
-3. Every assumption is **provisional**, with an ID (`L<N>-A<k>`), an owner, and a validation condition. From Layer 2 on, every item carries exactly one label: **Fixed requirement** (with source), **Decision** (with rationale), or **Assumption**.
+3. Every assumption is **provisional**, with an ID (`L<N>-A<k>`), an owner (Dhanush), and a validation condition. From Layer 2 on, every item carries exactly one label: **Fixed requirement** (with source), **Decision** (with rationale), or **Assumption**.
 4. When all sections are done, build the artifact HTML.
 
 ## Artifact HTML rules
@@ -60,4 +60,4 @@ var o=[];for(var i=10;i<15;i++)o.push(ObjC.unwrap(d.pageAtIndex(i).string));o.jo
 
 ## Git
 
-Contributors without write access work from a fork. Remotes: `upstream` = `dhanush-builds-ai/ai-sre` (team repo), `origin` = the contributor's fork. Work on a branch, sync with `git fetch upstream && git rebase upstream/main`, and open a PR with `gh pr create --repo dhanush-builds-ai/ai-sre --base main`. When a layer's artifact is done and merged, tell the next layer's owner.
+Contributors without write access work from a fork. Remotes: `upstream` = `dhanush-builds-ai/ai-sre` (team repo), `origin` = the contributor's fork. Work on a branch, sync with `git fetch upstream && git rebase upstream/main`, and open a PR with `gh pr create --repo dhanush-builds-ai/ai-sre --base main`.

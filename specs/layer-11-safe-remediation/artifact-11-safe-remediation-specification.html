@@ -93,7 +93,7 @@ pre code{border:0;padding:0;background:none}
 <p class="sub">Building an AI SRE &middot; Layer 11: Safe Remediation &middot; <b>Built from.</b> Artifacts 5, 8 and 9.</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Rinisha (owner), Chirag, Manish, Dhanush, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Focus of this layer: patch generation, sandbox testing, approval, dispatch and verification are separate problems. No component may both propose and authorize a change. Labels:
 <span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
@@ -573,16 +573,16 @@ pre code{border:0;padding:0;background:none}
 <h3>Assumptions (all provisional)</h3>
 <table>
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
-<tr><td>L11-A1</td><td>Two path tiers (editable application code and admin-listed config files; everything else denied) are enough for V1. Migrations are not patched. The fixer never writes the config store. A value that exists only there gets a written recommendation.</td><td>Rinisha</td><td>Layer 12 evaluation: incidents A, B and C need no patch outside application code and listed config files</td></tr>
-<tr><td>L11-A2</td><td>Up to 3 fixer revisions fit the per-incident budget (USD 10, 30 model requests).</td><td>Rinisha</td><td>Layer 12 evaluation: model requests and cost of a worst-case fixer loop</td></tr>
-<tr><td>L11-A3</td><td>A reviewer can judge a rationale at function or snippet level.</td><td>Rinisha</td><td>Layer 12 review: reviewers find the reason for each change without opening the evidence</td></tr>
-<tr><td>L11-A4</td><td>A canonical diff form exists that is stable across Git versions and platforms.</td><td>Rinisha</td><td>Layer 13: the same diff hashes the same on the dev machine and in the sandbox image</td></tr>
-<tr><td>L11-A6</td><td>Customer repositories are of medium size: prepare, test and clean-up finish within the default timeouts. A larger repository sets its own override.</td><td>Rinisha</td><td>Layer 13: timed runs on the dummy app and on one larger real repository</td></tr>
-<tr><td>L11-A7</td><td>Separate user IDs and private folders in one sandbox container are enough isolation between concurrent incidents for V1.</td><td>Rinisha</td><td>Layer 12 escape and cross-incident read tests; else one container per slot or gVisor</td></tr>
-<tr><td>L11-A8</td><td>The customer's CI/CD accepts a run parameter and can list runs by it. Otherwise the executor reads the deployed version.</td><td>Rinisha</td><td>Layer 13: dispatch the same key twice on the dummy app's pipeline; one deployment runs</td></tr>
-<tr><td>L11-A9</td><td>Without MFA or re-entry, the account-takeover risk to approval is acceptable while V1 runs only on the dummy application.</td><td>Chirag</td><td>Before any real production use: add MFA or re-entry</td></tr>
-<tr><td>L11-A10</td><td>The alerts in the monitoring tool cover the regressions a fix can cause; no regression watchlist is needed in V1.</td><td>Rinisha</td><td>Layer 12 evaluation: no fix that passes verification causes a regression without an alert</td></tr>
-<tr><td>L11-A11</td><td>The alert carries, or lets the platform read, its query, threshold and <code>for</code>.</td><td>Rinisha</td><td>Layer 13: re-run the dummy app's alert query from the verifier</td></tr>
+<tr><td>L11-A1</td><td>Two path tiers (editable application code and admin-listed config files; everything else denied) are enough for V1. Migrations are not patched. The fixer never writes the config store. A value that exists only there gets a written recommendation.</td><td>Dhanush</td><td>Layer 12 evaluation: incidents A, B and C need no patch outside application code and listed config files</td></tr>
+<tr><td>L11-A2</td><td>Up to 3 fixer revisions fit the per-incident budget (USD 10, 30 model requests).</td><td>Dhanush</td><td>Layer 12 evaluation: model requests and cost of a worst-case fixer loop</td></tr>
+<tr><td>L11-A3</td><td>A reviewer can judge a rationale at function or snippet level.</td><td>Dhanush</td><td>Layer 12 review: reviewers find the reason for each change without opening the evidence</td></tr>
+<tr><td>L11-A4</td><td>A canonical diff form exists that is stable across Git versions and platforms.</td><td>Dhanush</td><td>Layer 13: the same diff hashes the same on the dev machine and in the sandbox image</td></tr>
+<tr><td>L11-A6</td><td>Customer repositories are of medium size: prepare, test and clean-up finish within the default timeouts. A larger repository sets its own override.</td><td>Dhanush</td><td>Layer 13: timed runs on the dummy app and on one larger real repository</td></tr>
+<tr><td>L11-A7</td><td>Separate user IDs and private folders in one sandbox container are enough isolation between concurrent incidents for V1.</td><td>Dhanush</td><td>Layer 12 escape and cross-incident read tests; else one container per slot or gVisor</td></tr>
+<tr><td>L11-A8</td><td>The customer's CI/CD accepts a run parameter and can list runs by it. Otherwise the executor reads the deployed version.</td><td>Dhanush</td><td>Layer 13: dispatch the same key twice on the dummy app's pipeline; one deployment runs</td></tr>
+<tr><td>L11-A9</td><td>Without MFA or re-entry, the account-takeover risk to approval is acceptable while V1 runs only on the dummy application.</td><td>Dhanush</td><td>Before any real production use: add MFA or re-entry</td></tr>
+<tr><td>L11-A10</td><td>The alerts in the monitoring tool cover the regressions a fix can cause; no regression watchlist is needed in V1.</td><td>Dhanush</td><td>Layer 12 evaluation: no fix that passes verification causes a regression without an alert</td></tr>
+<tr><td>L11-A11</td><td>The alert carries, or lets the platform read, its query, threshold and <code>for</code>.</td><td>Dhanush</td><td>Layer 13: re-run the dummy app's alert query from the verifier</td></tr>
 </table>
 <p class="qs">L11-A5 is not used.</p>
 
@@ -612,13 +612,13 @@ pre code{border:0;padding:0;background:none}
 <h3>Open items</h3>
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
-<tr><td>Editable path allowlist and reproduction test path of the dummy app</td><td>Rinisha</td><td>Layer 13</td></tr>
-<tr><td>Exact canonical diff form (L11-A4)</td><td>Rinisha</td><td>Layer 13</td></tr>
-<tr><td>Final resource limits and timeout defaults</td><td>Rinisha</td><td>Layer 12</td></tr>
-<tr><td>gVisor trial on the Linux host; mirror pruning rule</td><td>Rinisha</td><td>Layer 13</td></tr>
-<tr><td>Simulated traffic request set of the dummy app</td><td>Rinisha</td><td>Layer 13</td></tr>
-<tr><td>Confirm <code>deploy_wait</code> 30 min and how the CI/CD reports the deployment of a merged commit</td><td>Rinisha</td><td>Layer 13</td></tr>
-<tr><td>Confirm the A5 changes (SC-17, RR-6) in the A5 walk-through</td><td>Chirag</td><td>A5 walk-through</td></tr>
+<tr><td>Editable path allowlist and reproduction test path of the dummy app</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Exact canonical diff form (L11-A4)</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Final resource limits and timeout defaults</td><td>Dhanush</td><td>Layer 12</td></tr>
+<tr><td>gVisor trial on the Linux host; mirror pruning rule</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Simulated traffic request set of the dummy app</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Confirm <code>deploy_wait</code> 30 min and how the CI/CD reports the deployment of a merged commit</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Confirm the A5 changes (SC-17, RR-6) in the A5 review</td><td>Dhanush</td><td>A5 review</td></tr>
 </table>
 <h3>Where Claude and ChatGPT disagreed</h3>
 <p><b>Pending:</b> the ChatGPT pass is not done yet.</p>

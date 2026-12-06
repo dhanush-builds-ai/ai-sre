@@ -8,5 +8,5 @@ Owner: Dhanush. Layer 9 cannot start until A3, A7 and A8 exist. These notes only
 - Input: incident text + a schema of typed questions (escalate?, reason, evidence strength, revert safe?) with cross-question rules. Output: one rule-consistent answer set with probabilities.
 - Use as **one gate signal next to the fixed rules**, never the only decider; unsure or schema-invalid output = escalate.
 - Limits: vendor's own benchmark (~60% on unseen tasks); no evidence spans for classification; probabilities not proven calibrated; needs validation on our fixtures.
-- Model choice and hosting with Irfan (Layer 10).
+- Model choice and hosting in Layer 10.
 - Source: https://fastino.ai/blog/gliner-2-5-decide-open-weight-decision-model

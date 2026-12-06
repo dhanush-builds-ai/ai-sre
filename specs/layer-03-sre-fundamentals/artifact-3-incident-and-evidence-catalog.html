@@ -52,7 +52,7 @@ svg .ac{fill:var(--muted)}
 <p class="sub">Building an AI SRE &middot; Layer 3: SRE Fundamentals &middot; <b>Built from.</b> Artifacts 1 and 2.</p>
 <table>
 <tr><th>Team</th><td>&nbsp;</td><th>Breakout room</th><td>&nbsp;</td></tr>
-<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (owner), Chirag, Manish, Rinisha, Irfan</td></tr>
+<tr><th>Date</th><td>&nbsp;</td><th>Members</th><td>Dhanush (sole owner)</td></tr>
 </table>
 <p class="qs">Decisions come from <code>conversation-log.md</code>. This layer describes how software fails and how engineers investigate it. It does not design the platform. Every section is completed for each of the three incidents:
 <span class="ia">A</span> configuration regression, <span class="ib">B</span> code regression, <span class="ic">C</span> insufficient evidence.</p>
@@ -474,8 +474,8 @@ svg .ac{fill:var(--muted)}
 <tr><th>ID</th><th>Assumption</th><th>Owner</th><th>Validate when</th></tr>
 <tr><td>L3-A1</td><td>The reference app is a Python web app behind a load balancer and reverse proxy, with a database</td><td>Dhanush</td><td>When the dummy application is built</td></tr>
 <tr><td>L3-A2</td><td>Rough SLO and severity values (section 3.1)</td><td>Dhanush</td><td>Layer 4 (quantified requirements); tune on the simulated failures</td></tr>
-<tr><td>L3-A3</td><td>Rough escalation path and times (Figure 6)</td><td>Rinisha</td><td>Layer 11</td></tr>
-<tr><td>L3-A4</td><td>Incidents A, B, and C, simulated in the dummy application, are realistic enough for V1</td><td>Irfan</td><td>Layer 12</td></tr>
+<tr><td>L3-A3</td><td>Rough escalation path and times (Figure 6)</td><td>Dhanush</td><td>Layer 11</td></tr>
+<tr><td>L3-A4</td><td>Incidents A, B, and C, simulated in the dummy application, are realistic enough for V1</td><td>Dhanush</td><td>Layer 12</td></tr>
 </table>
 
 <h3>Open items</h3>
@@ -483,7 +483,7 @@ svg .ac{fill:var(--muted)}
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Is every deployment field (section 3.6) recorded today, and where?</td><td>Dhanush</td><td>Layer 7</td></tr>
 <tr><td>Is every config change recorded with a time and a version?</td><td>Dhanush</td><td>Layer 6 / 7</td></tr>
-<tr><td>Does a deployment of the reference app include database migrations? (affects rollback safety)</td><td>Rinisha</td><td>Layer 11</td></tr>
+<tr><td>Does a deployment of the reference app include database migrations? (affects rollback safety)</td><td>Dhanush</td><td>Layer 11</td></tr>
 <tr><td>The exact escalation rubric</td><td>Dhanush</td><td>Layer 9</td></tr>
 </table>
 
@@ -500,8 +500,8 @@ svg .ac{fill:var(--muted)}
 <table>
 <tr><th>Earlier artifact says</th><th>Artifact 3 adds</th><th>Status</th></tr>
 <tr><td>A1: route to the owning team and on-call; the change author is evidence only.</td><td>Kept in every incident (section 3.2, 3.6).</td><td>Consistent. The team answer to Q3.8 described QA practice before deployment; the A1 rule stays.</td></tr>
-<tr><td>A1: recovery first, by reverting the recent change.</td><td>Incident A's change is a <b>config</b> change. Config can change without a deployment.</td><td><b>Finding forwarded as a constraint</b> to Layer 4 and Layer 11 (Rinisha): a revert must also cover restoring a config version. Artifact 2 now has this action (review H1).</td></tr>
-<tr><td>A1: Type 1 (cannot be undone) actions are not allowed.</td><td>A rollback after a database migration may not be safe.</td><td><b>Finding forwarded as a constraint</b> to Layer 4 and Layer 11 (Rinisha): a rollback across a database migration can be a Type 1 action, so it must be escalated, not proposed.</td></tr>
+<tr><td>A1: recovery first, by reverting the recent change.</td><td>Incident A's change is a <b>config</b> change. Config can change without a deployment.</td><td><b>Finding forwarded as a constraint</b> to Layer 4 and Layer 11: a revert must also cover restoring a config version. Artifact 2 now has this action (review H1).</td></tr>
+<tr><td>A1: Type 1 (cannot be undone) actions are not allowed.</td><td>A rollback after a database migration may not be safe.</td><td><b>Finding forwarded as a constraint</b> to Layer 4 and Layer 11: a rollback across a database migration can be a Type 1 action, so it must be escalated, not proposed.</td></tr>
 <tr><td>A1: initial severity comes from the alert.</td><td>Rough SEV levels and thresholds (L3-A2).</td><td>Consistent.</td></tr>
 <tr><td>A2: Python only; distributed systems supported; traces in scope.</td><td>All three incidents are Python services; <code>orders</code> is a downstream service; traces are used in A and B.</td><td>Consistent.</td></tr>
 <tr><td>A2 (revised 2026-11-21): a dummy application with simulated failures.</td><td>The dummy application has the services <code>shop-api</code> and <code>orders</code>. Incidents A, B, and C are the simulated failures (L3-A4).</td><td>Consistent.</td></tr>
