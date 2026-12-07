@@ -22,12 +22,6 @@
 <div class="covcta"><a class="btn" href="part-01.html">Read Part 1 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a><a class="btn alt" href="app/#incident">Open the console mockup</a><a class="btn alt" href="https://github.com/dhanush-builds-ai/ai-sre">Source on GitHub</a></div>
 </div></header>
 <main class="wrap doc">
-
-
-
-
-
-</main>
 <section><h2><span class="sn">1</span>Console mockup</h2>
 <p>The mockup plays the reference scenario in the operator console. It follows the event model, the state machine and the approval rules of the spec. Select any event to see what happened and what it caused.</p>
 <div class="shot"><div class="chrome"><i></i><i></i><i></i><span>ai-sre console · INC-0042</span></div>
@@ -46,5 +40,6 @@
 <section><h2><span class="sn">5</span>Design constants</h2>
 <p>These values are provisional system settings. A platform admin changes them, and each change writes an audit event.</p>
 <table class="spec"><thead><tr><th>Constant</th><th>Value</th><th>Note</th><th>Parts</th></tr></thead><tbody><tr><td>Concurrent incidents</td><td class="val">3</td><td class="d">More wait in a queue of 20, by severity then arrival</td><td class="refs"><a href="part-07.html">07</a></td></tr><tr><td>Model budget per incident</td><td class="val">USD 10</td><td class="d">Or 20 GPU-minutes with self-hosted models</td><td class="refs"><a href="part-02.html">02</a> <a href="part-07.html">07</a></td></tr><tr><td>Tool calls / model requests</td><td class="val">100 / 30</td><td class="d">A rejected tool call counts</td><td class="refs"><a href="part-09.html">09</a></td></tr><tr><td>Input tokens per incident</td><td class="val">300k</td><td class="d">Plus 64k output tokens</td><td class="refs"><a href="part-10.html">10</a></td></tr><tr><td>Investigation / incident time</td><td class="val">20 min / 90 min</td><td class="d">Time that waits for a human does not count</td><td class="refs"><a href="part-08.html">08</a></td></tr><tr><td>Cancel and take-over</td><td class="val">≤ 10 s</td><td class="d">A write already applying finishes and is verified first</td><td class="refs"><a href="part-08.html">08</a></td></tr><tr><td>Approval valid after decision</td><td class="val">30 min / 24 h</td><td class="d">Recovery / fix · single use</td><td class="refs"><a href="part-11.html">11</a></td></tr><tr><td>Fix revisions</td><td class="val">3</td><td class="d">Then the incident escalates to a human</td><td class="refs"><a href="part-09.html">09</a> <a href="part-11.html">11</a></td></tr></tbody></table></section>
+</main>
 <footer class="foot"><div class="wrap"><span>AI SRE Blueprint · 13 parts · 107 diagrams</span><span><a href="part-01.html">Part 1</a> · <a href="app/">Console mockup</a> · <a href="https://github.com/dhanush-builds-ai/ai-sre">GitHub</a></span></div></footer>
 <div class="lb" hidden></div><script src="assets/site.js"></script></body></html>
