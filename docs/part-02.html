@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 2. Scope and Constraints Document - AI SRE Blueprint</title><meta name="description" content="V1 scope: Python only, one tenant, a dummy app, and hard budgets.">
+<meta property="og:type" content="website"><meta property="og:title" content="Part 2. Scope and Constraints Document - AI SRE Blueprint"><meta property="og:description" content="V1 scope: Python only, one tenant, a dummy app, and hard budgets.">
+<meta property="og:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png"><meta property="og:url" content="https://dhanush-builds-ai.github.io/ai-sre/part-02.html">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Part 2. Scope and Constraints Document - AI SRE Blueprint"><meta name="twitter:description" content="V1 scope: Python only, one tenant, a dummy app, and hard budgets."><meta name="twitter:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme')||'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/spec.css"><link rel="stylesheet" href="assets/site.css"></head>
+<body><header class="top"><button class="navbtn" aria-label="Menu">&#9776;</button>
+<a class="brand" href="index.html"><span class="logo">&#9672;</span> AI SRE Blueprint</a>
+<span class="sp"></span><a class="gh" href="https://github.com/dhanush-builds-ai/ai-sre">GitHub</a><button class="theme" aria-label="Toggle dark mode">&#9680;</button></header><div class="shell"><nav class="side"><div class="lbl">Parts</div><a href="part-01.html"><b>01</b> Product Requirements Document</a><a href="part-02.html" class=cur><b>02</b> Scope and Constraints Document</a><a href="part-03.html"><b>03</b> Incident and Evidence Catalog</a><a href="part-04.html"><b>04</b> Requirements Specification</a><a href="part-05.html"><b>05</b> Threat Model</a><a href="part-06.html"><b>06</b> System Architecture Document</a><a href="part-07.html"><b>07</b> Data and Interface Specification</a><a href="part-08.html"><b>08</b> Workflow Specification</a><a href="part-09.html"><b>09</b> Agent Design Specification</a><a href="part-10.html"><b>10</b> Inference and Retrieval Specification</a><a href="part-11.html"><b>11</b> Safe Remediation Specification</a><a href="part-12.html"><b>12</b> Reliability and Evaluation Specification</a><a href="part-13.html"><b>13</b> Complete Implementation Plan</a><div class="lbl">On this page</div><div class="toc"><a href="#p2-s1">2.1 Supported environments</a><a href="#p2-s2">2.2 Supported application types</a><a href="#p2-s3">2.3 Deployment boundaries</a><a href="#p2-s4">2.4 Budget constraints</a><a href="#p2-s5">2.5 Provider assumptions</a><a href="#p2-s6">2.6 Explicit non-goals</a><a href="#p2-s7">2.7 Unresolved dependencies</a></div></nav>
+<main><header class="cover"><div class="pn">02</div><div><div class="kick">Part 2 of 13</div><h1>Scope and Constraints Document</h1><p>V1 scope: Python only, one tenant, a dummy app, and hard budgets.</p></div></header>
+
+
+<p class="sub">Building an AI SRE &middot; Layer 2: Scope and Constraints &middot; <b>Built from.</b> Artifact 1 (Product Requirements Document).</p>
+<p class="qs">Every item has one label:
+<span class="L F">Fixed requirement</span> cannot change in V1, and has a source.
+<span class="L D">Decision</span> was chosen by the team, and has a rationale.
+<span class="L A">Assumption</span> is provisional, and has an owner and a validation condition.</p>
+
+<!-- ============ 2.1 ============ -->
+<h2 id="p2-s1"><span class="sec">2.1</span>Supported environments</h2>
+<div class="fig">
+<svg viewBox="0 0 1000 467" role="img" aria-label="V1 scope at a glance: what is in scope, the provisional limits, what is not in V1, and the fixed rules">
+<rect x="10" y="10" width="316" height="309" rx="8" class="box"/><rect x="10" y="10" width="316" height="34" rx="8" class="okb"/>
+<rect x="342" y="10" width="316" height="309" rx="8" class="box"/><rect x="342" y="10" width="316" height="34" rx="8" class="uc"/>
+<rect x="674" y="10" width="316" height="309" rx="8" class="box"/><rect x="674" y="10" width="316" height="34" rx="8" class="bad"/>
+<g class="md" font-weight="600"><text x="24" y="32">In V1 scope (2.1, 2.2, 2.3, 2.5)</text><text x="356" y="32">V1 limits, provisional (2.4)</text><text x="688" y="32">Not in V1 (2.6)</text></g>
+<g class="md"><text x="24" y="70">One organization, one on-call schedule</text><text x="24" y="93">Python apps: one service to microservices</text><text x="24" y="116">Dummy app with simulated failures</text><text x="24" y="139">CLI, HTTP API, and a web dashboard</text><text x="24" y="162">Docker, modular monolith, PostgreSQL</text><text x="24" y="185">Anthropic main + OpenAI reviewer</text><text x="24" y="208">Self-hosted on own GPUs: by config only</text><text x="24" y="231">Integrations: monitoring, Git, CI/CD, config</text><text x="24" y="254">Tools can be internal or approved hosted</text><text x="356" y="70">3 concurrent incidents (configurable)</text><text x="356" y="93">Queue of 20: highest severity, then oldest</text><text x="356" y="116">Recovery (phase 1) pre-empts fix work</text><text x="356" y="139">Phase 1, propose the revert: 5 min</text><text x="356" y="162">Full investigation: 20 min</text><text x="356" y="185">Steps: 100 tool calls, 30 model requests</text><text x="356" y="208">Cost: USD 10 (cloud) or 20 GPU-min (own)</text><text x="356" y="231">Not counted: approval waits, sandbox, apply</text><text x="356" y="254">Whole incident: 90 min (no human waits)</text><text x="356" y="277" font-weight="600">Limit reached: stop and escalate</text><text x="356" y="300">A new SEV1 pauses a running fix job</text><text x="688" y="70">Multi-tenancy</text><text x="688" y="93">Languages other than Python</text><text x="688" y="116">Real incident data</text><text x="688" y="139">Automatic fallback between providers</text><text x="688" y="162">Kubernetes</text><text x="688" y="185">Microservices for the platform</text><text x="688" y="208">A custom or fine-tuned model</text><text x="688" y="231">A model provider that is not approved</text><text x="688" y="254">A CPU fallback for the models</text></g>
+<rect x="10" y="335" width="980" height="122" rx="8" class="hum"/>
+<text x="24" y="357" class="md" font-weight="600">Fixed rules for every incident (2.1, 2.3, 2.5)</text>
+<g class="md">
+<text x="24" y="380">1. The agent has no production access and no production credentials.</text>
+<text x="24" y="401">2. Every write passes checks and human approval. The checks run outside the agent.</text>
+<text x="24" y="422">3. Recovery = redeploy the last known-good artifact, or restore the previous config version.</text>
+<text x="24" y="443">4. A fix = branch + pull request. Only a human merges it.</text>
+<text x="600" y="380">5. Incident data goes only to approved parties.</text>
+<text x="600" y="401">6. Only approved model providers are used.</text>
+<text x="600" y="422">7. Inference down: halt and escalate.</text>
+<text x="600" y="443">8. Open items: 10 of 16 dependencies (2.7).</text>
+</g>
+</svg>
+</div>
+<p class="cap">Figure 1. V1 scope at a glance. Green = in scope. Blue = provisional limits that the experiments tune. Red = not in V1. Yellow = fixed rules that apply to every incident.</p>
+
+
+<table>
+<tr><th>Item</th><th>V1 scope</th><th>Label</th></tr>
+<tr><td>Organizations</td><td>One engineering organization. One ownership list and one on-call schedule.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Infrastructure</td><td>Cloud and private infrastructure are both supported. The demo runs on <b>internal (private) infrastructure</b>.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>How the platform reaches infrastructure</td><td>Only through the existing CI/CD pipeline, or by restoring a config version in the config store (both after approval). The platform never touches infrastructure directly. So the type of infrastructure does not change the platform.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Data location</td><td>Incident data must not go to an external party that the organization has not approved. A platform admin approves the model provider when they configure it (see "Model hosting"). With self-hosted models, no incident data leaves the organization.</td><td><span class="L F">Fixed requirement</span> <span class="qs">source: team rule, Layer 6 (2026-11-14)</span></td></tr>
+<tr><td>Default model providers</td><td>Two approved cloud model providers: Anthropic for the main model, OpenAI for the reviewer model.</td><td><span class="L D">Decision</span> <span class="qs">rationale: owner decision 2026-12-06 (one provider on 2026-11-21)</span></td></tr>
+<tr><td>OpenAI for incident data</td><td>Open. The approval of OpenAI for incident data is not confirmed yet.</td><td><span class="L A">Assumption</span> L10-A1. <span class="qs">Owner: Dhanush. Validate: the admin confirms the approval before the reviewer model is enabled (Layer 10).</span></td></tr>
+<tr><td>Hosted tools</td><td>Tools that the organization already uses and approved can be internal <b>or hosted</b> (monitoring, Git, CI/CD, error tracker, chat, the approved Python package index). The platform reaches a hosted tool through allow-listed inbound and outbound network rules. Nothing else in the platform changes. The data is already in that tool by the organization&rsquo;s choice.</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<div class="fig">
+<svg viewBox="0 0 1000 650" role="img" aria-label="Context diagram with the trust boundary">
+<defs><marker id="p2-c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker><marker id="p2-c1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/></marker></defs>
+<rect x="15" y="30" width="893" height="585" rx="12" class="bound"/>
+<text x="30" y="52" class="md" font-weight="600" fill="var(--fix)">Trust boundary: no incident data to a party that the organization has not approved</text>
+<g text-anchor="middle" class="md">
+<rect x="30" y="75" width="180" height="55" rx="6" class="hum"/><text x="120" y="98">Engineers, approver</text><text x="120" y="115" class="lbl">CLI, API, dashboard; chat: notify</text>
+<rect x="30" y="240" width="180" height="60" rx="6" class="box"/><text x="120" y="264">Monitoring</text><text x="120" y="281" class="lbl">logs, metrics, traces</text>
+<rect x="30" y="450" width="180" height="112" rx="6" class="box"/><text x="120" y="474">Sandbox</text><text x="120" y="491" class="lbl">static Docker service</text><text x="120" y="507" class="lbl">dummy app, simulated failures</text><text x="120" y="523" class="lbl">no network route to prod</text><text x="120" y="539" class="lbl">no prod credentials</text><text x="120" y="555" class="lbl">incident folder deleted at close</text>
+<rect x="320" y="240" width="240" height="90" rx="8" class="uc"/><text x="440" y="268" font-weight="600">AI SRE platform</text><text x="440" y="286" class="lbl">modular monolith, Docker</text><text x="440" y="302" class="lbl">no production credentials</text><text x="440" y="318" class="lbl">its own credentials: secret store</text>
+<rect x="320" y="450" width="240" height="80" rx="6" class="uc"/><text x="440" y="470">Inference gateway (2.5)</text><text x="440" y="487" class="lbl">default: 2 approved cloud providers</text><text x="440" y="503" class="lbl">by config: self-hosted, existing GPUs</text><text x="440" y="519" class="lbl">reviewer model differs from main</text>
+<rect x="660" y="75" width="160" height="50" rx="6" class="box"/><text x="740" y="104">Git repositories</text>
+<rect x="660" y="185" width="160" height="50" rx="6" class="box"/><text x="740" y="214">CI/CD pipeline</text>
+<rect x="660" y="300" width="160" height="50" rx="6" class="box"/><text x="740" y="329">Config store</text>
+<rect x="660" y="450" width="160" height="60" rx="6" class="okb"/><text x="740" y="474">Production services</text><text x="740" y="491" class="lbl">Python, can be distributed</text>
+<rect x="915" y="450" width="80" height="65" rx="6" class="uc"/><text x="955" y="472">Cloud</text><text x="955" y="488">model APIs</text><text x="955" y="505" class="lbl">approved</text>
+</g>
+<g class="ln">
+<path d="M212,102 H380 V238" marker-start="url(#p2-c1)" marker-end="url(#p2-c1)"/>
+<path d="M210,258 H318" marker-end="url(#p2-c1)"/>
+<path d="M320,284 H212" marker-end="url(#p2-c1)"/>
+<path d="M520,240 V100 H658" marker-end="url(#p2-c1)"/>
+<path d="M545,240 V210 H658" marker-end="url(#p2-c1)"/>
+<path d="M560,318 H658" marker-end="url(#p2-c1)"/>
+<path d="M820,210 H850 V480 H822" marker-end="url(#p2-c1)"/>
+<path d="M740,350 V448" marker-end="url(#p2-c1)"/>
+<path d="M320,320 H270 V480 H212" marker-end="url(#p2-c1)"/>
+<path d="M440,330 V448" marker-end="url(#p2-c1)"/>
+</g>
+<path class="badln" d="M555,330 L658,462" marker-end="url(#p2-c1b)"/>
+<path class="ln" d="M440,530 V548 H955 V517" marker-end="url(#p2-c1)"/>
+<g class="lbl">
+<text x="226" y="95">findings, approval, takeover</text>
+<text x="222" y="251">alert webhook</text>
+<text x="222" y="299">read (API, MCP)</text>
+<text x="512" y="170" text-anchor="end">read; branch + PR</text>
+<text x="568" y="203">run the pipeline</text>
+<text x="570" y="310">read; restore</text>
+<text x="858" y="345">deploys</text>
+<text x="748" y="405">config</text>
+<text x="278" y="400">prove the fix</text>
+<text x="448" y="395">model calls</text>
+<text x="604" y="372" fill="var(--bad)">no direct access</text>
+<text x="600" y="541">default: redacted calls, 2 approved providers</text><text x="450" y="566">set by one admin config change (audited), key in secret store,</text><text x="450" y="581">host on allow list, redaction before every call</text>
+</g>
+</svg>
+</div>
+<p class="cap">Figure 2. Context diagram. The tools can be internal, or hosted tools that the organization already approved (reached through allow-listed network rules). Writes reach production only through the CI/CD pipeline or a config-store version restore, after approval (Figure 4). Red dashed = not allowed. The cloud model APIs are outside the boundary: they are approved external parties. By default the gateway sends redacted model calls to two cloud providers that the organization approved: Anthropic for the main model and OpenAI for the reviewer model. Self-hosted models on the existing GPUs are an option by configuration (2.5).</p>
+
+<h3>Integrations</h3>
+<table>
+<tr><th>System</th><th>How the platform connects</th><th>Access</th><th>Label</th></tr>
+<tr><td>Monitoring (logs, metrics, traces)</td><td>Webhook: the monitoring system pushes alert events to the platform listener. API and MCP: the agent pulls more data during the investigation.</td><td>Read only</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Git repositories</td><td>MCP and API. A mapping links each service to its repository.</td><td>Read. Executor writes: a branch and a pull request, after checks and approval.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>CI/CD pipeline</td><td>MCP and API. A mapping links each repository to its pipeline. The platform reads the deployment history.</td><td>Read. Executor writes: run the pipeline, after checks and approval.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Config store</td><td>API or MCP. A configuration change is found by Git diff <b>or</b> in the config store.</td><td>Read the change history. Never read secret values. Executor writes: restore a previous config version, after checks and approval.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Platform credentials</td><td>Kept in a secret store. Least privilege. Never shown to a model.</td><td>&mdash;</td><td><span class="L D">Decision</span></td></tr>
+</table>
+
+<!-- ============ 2.2 ============ -->
+<h2 id="p2-s2"><span class="sec">2.2</span>Supported application types</h2>
+<table>
+<tr><th>Item</th><th>V1 scope</th><th>Label</th></tr>
+<tr><td>Language</td><td><b>Python only.</b></td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Architecture of the target applications</td><td>Single services, distributed systems, and microservices. The platform must follow a request across services, so <b>traces</b> are in scope.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Data for build and test</td><td><b>A dummy application with simulated failures.</b> The team builds a small Python web application and injects failures into it (for example, a bad config value in a deployment). No real incident data in V1.</td><td><span class="L D">Decision</span> <span class="qs">revised 2026-11-21</span></td></tr>
+<tr><td>Reference scenario</td><td>A Python web application. A deployment changes a configuration value. The application returns HTTP 500 errors.</td><td><span class="L F">Fixed requirement</span></td></tr>
+</table>
+<p>The dummy application has three effects. The baseline comes from a timed manual run on the dummy application (Artifact 1, C1). The simulated failures must cover incidents A, B, and C from Layer 3. The sandbox runs the same dummy application.</p>
+
+<div class="fig">
+<svg viewBox="0 0 1000 220" role="img" aria-label="Supported application types: Python only, a dummy application with simulated failures, and the sandbox">
+<defs><marker id="p2-g3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="md">
+<rect x="20" y="40" width="210" height="88" rx="6" class="uc"/><text x="125" y="70" font-weight="600">Python only</text><text x="125" y="92" class="lbl">Other languages: not in V1 (2.6)</text>
+<rect x="270" y="40" width="210" height="88" rx="6" class="box"/><text x="375" y="70" font-weight="600">Dummy web application</text><text x="375" y="92" class="lbl">Built by the team</text><text x="375" y="110" class="lbl">No real incident data</text>
+<rect x="520" y="40" width="210" height="88" rx="6" class="hum"/><text x="625" y="70" font-weight="600">Simulated failures</text><text x="625" y="92" class="lbl">Config value changed by a deploy</text><text x="625" y="110" class="lbl">App returns HTTP 500 errors</text>
+<rect x="770" y="40" width="210" height="88" rx="6" class="box"/><text x="875" y="70" font-weight="600">Sandbox</text><text x="875" y="92" class="lbl">Runs the same dummy app</text><text x="875" y="110" class="lbl">No route to production</text>
+</g>
+<g class="ln"><path d="M230,84 H268" marker-end="url(#p2-g3)"/><path d="M480,84 H518" marker-end="url(#p2-g3)"/><path d="M730,84 H768" marker-end="url(#p2-g3)"/></g>
+<rect x="20" y="158" width="960" height="44" rx="6" class="okb"/>
+<text x="500" y="185" text-anchor="middle" class="md">Baseline: a timed manual run on the dummy app (A1 C1). Failures cover incidents A, B and C (Layer 3).</text>
+</svg>
+</div>
+<p class="cap">Figure 3. Supported application types. Python only. The dummy application runs in the sandbox. The simulated failures cover incidents A, B and C. No real incident data is used.</p>
+
+<!-- ============ 2.3 ============ -->
+<h2 id="p2-s3"><span class="sec">2.3</span>Deployment boundaries</h2>
+<table>
+<tr><th>Item</th><th>V1 scope</th><th>Label</th></tr>
+<tr><td>User interface</td><td>A CLI, an HTTP API, and a web dashboard. The dashboard is a client of the same HTTP API. It uses the same login and the same permissions as the CLI.</td><td><span class="L D">Decision</span> <span class="qs">revised 2026-11-21</span></td></tr>
+<tr><td>Platform deployment</td><td>Docker only. No Kubernetes. Scale later when the load needs it.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Platform structure</td><td>A modular monolith in one repository, with clear module boundaries. A module can be deployed on its own later if its load needs it.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Production access</td><td>The agent has <b>no access</b> to the production environment and holds <b>no production credentials</b>.</td><td><span class="L D">Decision</span> <span class="qs">matches the approval rule in Artifact 1</span></td></tr>
+<tr><td>Write path</td><td>The agent has read tools only. It can request a write, but code outside the agent executes it, and <b>every write goes through checks and human approval</b>. The checks are enforced outside the agent. A revert is one of two actions: (1) redeploy the last known-good artifact through the pipeline, or (2) restore the previous config version in the config store (undo: restore the newer version). A fix is a branch and a pull request that the pipeline deploys. Nothing is pushed directly to the main branch or to production.</td><td><span class="L F">Fixed requirement</span> <span class="qs">source: Artifact 1 (1.5)</span></td></tr>
+<tr><td>Emergency revert path</td><td>A revert redeploys an artifact that already passed staging and QA. It goes straight to production after human approval, with no new staging or QA run. A config restore is the same. A permanent fix takes the normal path: sandbox proof, pull request, staging, QA, production. The phase 1 limit covers only proposing the revert, not the deploy time.</td><td><span class="L D">Decision</span> <span class="qs">review M1</span></td></tr>
+<tr><td>Fix merge</td><td>The platform opens the pull request. The human approver approves it in the platform (a signed approval bound to the pull request head commit), then merges it. The merged commit must equal the approved commit (Layer 11). Branch protection on the main branch needs one human review. The platform can never merge. Detail: Layer 11.</td><td><span class="L D">Decision</span> <span class="qs">review M2</span></td></tr>
+<tr><td>Sandbox</td><td>One static Docker Compose service, <code>sandbox</code>, with a folder for each incident. It has no Docker access. It runs the dummy application with simulated failures only. It has no network route and no credentials to production. The incident folder is deleted when the incident closes.</td><td><span class="L D">Decision</span> <span class="qs">owner decision 2026-12-06</span></td></tr>
+<tr><td>Cancel and take-over</td><td>Cancel and take-over stop the incident within 10 s. A production write that is already applying finishes and is verified. Then the incident escalates.</td><td><span class="L D">Decision</span> <span class="qs">source: owner decision 2026-12-06</span></td></tr>
+</table>
+
+<div class="fig">
+<svg viewBox="0 0 1000 645" role="img" aria-label="Sequence diagram of the write path with the revert, config restore and fix paths">
+<defs><marker id="p2-s1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="md"><rect x="9" y="15" width="112" height="36" rx="6" class="uc"/><text x="65" y="38">Agent</text><rect x="134" y="15" width="112" height="36" rx="6" class="box"/><text x="190" y="38">Approval gate</text><rect x="259" y="15" width="112" height="36" rx="6" class="uc"/><text x="315" y="38">Reviewer model</text><rect x="384" y="15" width="112" height="36" rx="6" class="hum"/><text x="440" y="38">Human approver</text><rect x="509" y="15" width="112" height="36" rx="6" class="box"/><text x="565" y="38">Git</text><rect x="634" y="15" width="112" height="36" rx="6" class="box"/><text x="690" y="38">CI/CD pipeline</text><rect x="759" y="15" width="112" height="36" rx="6" class="box"/><text x="815" y="38">Config store</text><rect x="884" y="15" width="112" height="36" rx="6" class="okb"/><text x="940" y="38">Production</text></g>
+<g class="life"><path d="M65,51 V314"/><path d="M190,51 V574"/><path d="M315,51 V574"/><path d="M440,51 V574"/><path d="M565,51 V574"/><path d="M690,51 V574"/><path d="M815,51 V574"/><path d="M940,51 V574"/></g>
+<g class="ln">
+<path d="M65,85 H188" marker-end="url(#p2-s1)"/>
+<path d="M190,115 H313" marker-end="url(#p2-s1)"/>
+<path d="M190,180 C230,180 230,205 192,205" marker-end="url(#p2-s1)"/>
+<path d="M190,235 H438" marker-end="url(#p2-s1)"/>
+</g>
+<g class="dash"><path d="M315,145 H192" marker-end="url(#p2-s1)"/><path d="M440,262 H192" marker-end="url(#p2-s1)"/></g>
+<g class="lbl">
+<text x="72" y="78">1 request a write</text>
+<text x="198" y="108">2 policy checks: scope, undo path, limits</text>
+<text x="198" y="138">3 pass / reject</text>
+<text x="198" y="160">reject: report why; a revert escalates</text>
+<text x="238" y="197">4 review by a different model</text>
+<text x="198" y="228">5 ask for approval</text>
+<text x="198" y="255">6 approve / reject / expired</text>
+<text x="198" y="278">reject: the write stops; a revert escalates</text>
+<text x="198" y="293">expired: ask the backup approver; a revert then escalates</text>
+</g>
+<g transform="translate(0,44)">
+<rect x="10" y="272" width="980" height="258" rx="4" fill="none" stroke="var(--muted)" stroke-width="1.2"/>
+<path d="M10,345 H990 M10,410 H990" class="dash"/>
+<g class="md" font-weight="600"><text x="18" y="292">alt: revert</text><text x="18" y="365">alt: config</text><text x="18" y="430">alt: fix</text></g>
+<g class="lbl"><text x="18" y="307">emergency path</text><text x="18" y="380">restore</text><text x="18" y="445">normal path,</text><text x="18" y="458">after sandbox</text><text x="18" y="471">proof</text></g>
+<g class="ln">
+<path d="M190,300 H688" marker-end="url(#p2-s1)"/>
+<path d="M690,325 H938" marker-end="url(#p2-s1)"/>
+<path d="M190,370 H813" marker-end="url(#p2-s1)"/>
+<path d="M815,395 H938" marker-end="url(#p2-s1)"/>
+<path d="M190,435 H563" marker-end="url(#p2-s1)"/>
+<path d="M440,465 H563" marker-end="url(#p2-s1)"/>
+<path d="M565,490 H688" marker-end="url(#p2-s1)"/>
+<path d="M690,515 H938" marker-end="url(#p2-s1)"/>
+</g>
+<g class="lbl">
+<text x="198" y="293">7a redeploy the last known-good artifact</text>
+<text x="698" y="318">8a deploy, no new staging or QA</text>
+<text x="198" y="363">7b restore the previous config version</text>
+<text x="823" y="388">8b config applied</text>
+<text x="198" y="428">7c open a branch + pull request</text>
+<text x="448" y="447">8c approve head,</text><text x="448" y="460">commit, then merge</text>
+<text x="573" y="483">9c merge starts it</text>
+<text x="698" y="508">10c staging, QA, production</text>
+</g>
+</g>
+<text x="10" y="599" class="lbl">The agent never talks to production. Writes go only through the approval gate and the executor.</text><text x="10" y="615" class="lbl">The agent has no production credentials. If any step fails, the write stops. A revert or config write escalates the incident.</text><text x="10" y="631" class="lbl">A fix that is rejected or expired while recovery is open changes no incident state (A8 8.4).</text>
+</svg>
+</div>
+<p class="cap">Figure 4. Sequence diagram of the write path. Every write passes policy checks, a review by a different model, and human approval. A revert or a config restore goes straight to production, because the artifact or version already passed staging and QA. A fix goes through a pull request that only the human approver merges, then through staging and QA.</p>
+
+<!-- ============ 2.4 ============ -->
+<h2 id="p2-s4"><span class="sec">2.4</span>Budget constraints</h2>
+<table>
+<tr><th>Item</th><th>V1 limit</th><th>Label</th></tr>
+<tr><td>Infrastructure</td><td>No new infrastructure spend. By default, V1 pays two cloud model providers for each call. Self-hosted models (by configuration) use GPUs that the organization already has.</td><td><span class="L D">Decision</span> <span class="qs">revised 2026-11-21 and 2026-12-06</span></td></tr>
+<tr><td>GPUs</td><td>When self-hosted models are enabled, the GPUs are reserved for the platform. They are not shared with other teams.</td><td><span class="L A">Assumption</span> L2-A12</td></tr>
+<tr><td>Model budget per incident</td><td>Set by experiment. Run the simulated failures. Measure the model calls, tokens, money, and GPU time. Set the cap at the measured baseline plus a buffer.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Cap during the experiments</td><td>A provisional hard cap applies: USD 10 (cloud) or 20 GPU-minutes (self-hosted) for each incident. A runaway loop cannot use up the money or the GPUs.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Code run time limit</td><td>60 seconds for each code run in code mode. The sandbox kills a run (the whole process group) at a hard cap of 120 seconds. Both are provisional; the settings keys are in Artifact 7 (<code>code_run_timeout_seconds</code>, <code>sandbox_hard_cap_seconds</code>).</td><td><span class="L A">Assumption</span> L2-A15</td></tr>
+<tr><td>Concurrent incidents</td><td>3 at the start. The number is configurable. The queue holds 20 incidents. When the queue is full, the incident goes to a human. The queue order is: highest severity first, then the oldest.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Time limit, phase 1 (propose the revert)</td><td>Shorter than the investigation limit, because recovery is time-critical. Provisional start: 5 minutes. Tuned by the experiments.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Time limit, full investigation</td><td>20 minutes (provisional; upper end of 15 to 20). Human approval waits, sandbox tests, and applying the fix are not counted.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Step limit</td><td>100 tool calls for each investigation (provisional default; tuned by the experiments).</td><td><span class="L D">Decision</span> <span class="qs">revised 2026-11-21</span></td></tr>
+<tr><td>Model request limit</td><td>30 model requests for each incident (provisional default; tuned by the experiments).</td><td><span class="L D">Decision</span> <span class="qs">added 2026-12-06</span></td></tr>
+<tr><td>Cost limit</td><td>Cloud providers (default): USD 10 for each incident, both providers together. Self-hosted models: 20 GPU-minutes for each incident. Both are provisional; the experiments tune them.</td><td><span class="L D">Decision</span> <span class="qs">revised 2026-11-21</span></td></tr>
+<tr><td>Recovery first in the queue</td><td>Recovery work (phase 1) pre-empts fix-phase work. A new SEV1 takes the slot of a running fix-phase job. That job pauses and goes back to the queue.</td><td><span class="L D">Decision</span> <span class="qs">rationale: recovery comes first; decision 2026-12-05</span></td></tr>
+<tr><td>Time limit, whole incident</td><td>90 minutes for each incident. Time in a human wait does not count. The fix phase runs under this limit. At the limit, the incident escalates.</td><td><span class="L D">Decision</span> Layer 12, 2026-12-06</td></tr>
+</table>
+
+<div class="fig">
+<svg viewBox="0 0 1000 312" role="img" aria-label="Limits for each incident on a time scale: phase 1 at 5 minutes, investigation at 20 minutes, whole incident at 90 minutes, with budget, code run and concurrency limits">
+<rect x="60" y="136" width="49" height="28" class="uc"/>
+<rect x="109" y="136" width="147" height="28" class="box"/>
+<rect x="256" y="136" width="684" height="28" class="hum"/>
+<text x="182" y="155" text-anchor="middle" class="lbl">Investigation</text>
+<text x="598" y="155" text-anchor="middle" class="md">Fix phase, under the whole-incident limit</text>
+<g class="ln"><path d="M60,128 V172 M109,128 V172 M256,128 V172 M940,128 V172"/></g>
+<g class="md"><text x="60" y="118">0 min: incident starts</text><text x="256" y="118">20 min: investigation limit</text><text x="940" y="118" text-anchor="end" font-weight="600">90 min: whole-incident limit</text><text x="60" y="192">5 min: phase 1 limit (propose the revert)</text></g>
+<text x="256" y="210" class="lbl">Human waits and sandbox tests are not counted in the 20 min limit.</text>
+<rect x="20" y="226" width="300" height="74" rx="6" class="box"/>
+<text x="36" y="248" class="md" font-weight="600">Budget per incident</text>
+<text x="36" y="268" class="lbl">USD 10 cloud, or 20 GPU-min self-hosted</text>
+<text x="36" y="286" class="lbl">100 tool calls, 30 model requests</text>
+<rect x="340" y="226" width="300" height="74" rx="6" class="box"/>
+<text x="356" y="248" class="md" font-weight="600">Code run and concurrency</text>
+<text x="356" y="268" class="lbl">Code run: 60 s; sandbox hard cap 120 s</text>
+<text x="356" y="286" class="lbl">3 concurrent incidents; queue of 20</text>
+<rect x="660" y="226" width="320" height="74" rx="6" class="hum"/>
+<text x="676" y="248" class="md" font-weight="600">At each limit</text>
+<text x="676" y="268" class="lbl">The step stops and the incident escalates</text>
+<text x="676" y="286" class="lbl">Recovery work pre-empts fix work</text>
+</svg>
+</div>
+<p class="cap">Figure 5. Limits for each incident. The values are provisional and the experiments tune them. The timeline is to scale.</p>
+
+<!-- ============ 2.5 ============ -->
+<h2 id="p2-s5"><span class="sec">2.5</span>Provider assumptions</h2>
+<table>
+<tr><th>Item</th><th>V1 position</th><th>Label</th></tr>
+<tr><td>Model hosting</td><td><b>Default: two cloud model providers</b>: Anthropic for the main model (investigator, diagnoser, fixer) and OpenAI for the reviewer model (critic). Any provider that the PydanticAI model clients support can be enabled, A10 10.1. Self-hosted open-weight models on our own GPUs are an option <b>by configuration only</b>: enable or disable, endpoint, key name, model names. No code change. Rules: (1) only a platform admin sets or changes a provider, through a configuration change that writes an audit event; one admin is enough, and a second admin is not needed (decision D2, 2026-12-06; accepted risk AB-19 in Artifact 5); setting a cloud provider is the organization approval of that provider; (2) the API key is kept in the secret store, and the configuration holds only its name; (3) the provider host is added to the outbound allow list; (4) redaction runs before every model call; (5) no automatic fallback from one provider to another; (6) the reviewer model must differ from the investigator, diagnoser and fixer models (the API returns 409), or the platform does not start.</td><td><span class="L D">Decision</span> <span class="qs">revised on 2026-11-21: cloud is the default, self-hosted by configuration; revised on 2026-12-06: two cloud providers (D1), one admin (D2). Earlier: Layer 6, 2026-11-14</span></td></tr>
+<tr><td>Models</td><td>One main model for the agent (Anthropic by default). A <b>different</b> model for the reviewer (OpenAI by default) (Artifact 1). V1 has no embedding model (A10 10.9).</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Custom model</td><td>No custom model. We do not have enough data or past incidents to learn from. General models plus retrieval (RAG) are good enough. Revisit when we have enough learned incidents.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Model interface</td><td>All model access goes through one model interface. A change of model is then a configuration change.</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Model quality</td><td>The cloud models are good enough for multi-step tool use, for both the agent and the reviewer. Self-hosted models must give the same results on the simulated failures before an admin enables them.</td><td><span class="L A">Assumption</span> L2-A8</td></tr>
+<tr><td>Availability</td><td>The cloud provider gives the availability of its service. Self-hosted model servers run with high availability (more than one copy).</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Monitoring, Git, CI/CD tools</td><td>They push alerts by webhook and expose data by API or MCP. MCP servers exist, or we can write them.</td><td><span class="L A">Assumption</span> L2-A3, L2-A4</td></tr>
+</table>
+
+<h3>When the model service is not available</h3>
+<div class="fig">
+<svg viewBox="0 0 1000 255" role="img" aria-label="Flowchart for an inference failure">
+<defs><marker id="p2-f1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker><marker id="p2-f1b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--bad)"/></marker></defs>
+<g text-anchor="middle" class="md">
+<rect x="20" y="60" width="150" height="50" rx="6" class="box"/><text x="95" y="82">Incident needs</text><text x="95" y="98">a model call</text>
+<polygon points="330,30 450,85 330,140 210,85" class="uc"/><text x="330" y="80">Main and reviewer</text><text x="330" y="96">model available?</text>
+<rect x="590" y="60" width="200" height="50" rx="6" class="okb"/><text x="690" y="81">Continue the incident</text><text x="690" y="98" class="lbl">only the configured providers</text>
+<rect x="240" y="180" width="180" height="60" rx="6" class="hum"/><text x="330" y="202" font-weight="600">Halt and escalate</text><text x="330" y="218" class="lbl">to a human, with the alert</text><text x="330" y="232" class="lbl">and the evidence so far</text>
+<rect x="20" y="180" width="180" height="60" rx="6" class="bad"/><text x="110" y="205">CPU fallback</text><text x="110" y="222" class="lbl">not allowed (2.6)</text>
+<rect x="460" y="180" width="200" height="60" rx="6" class="bad"/><text x="560" y="205">Automatic provider fallback</text><text x="560" y="222" class="lbl">not allowed (2.6)</text>
+</g>
+<g class="ln"><path d="M170,85 H208" marker-end="url(#p2-f1)"/><path d="M450,85 H588" marker-end="url(#p2-f1)"/><path d="M330,140 V178" marker-end="url(#p2-f1)"/></g>
+<path class="badln" d="M330,160 H110 V178" marker-end="url(#p2-f1b)"/><path class="badln" d="M330,160 H560 V178" marker-end="url(#p2-f1b)"/>
+<g class="lbl"><text x="500" y="78">yes</text><text x="338" y="154">no</text></g>
+</svg>
+</div>
+<p class="cap">Figure 6. Flowchart for an inference failure. Escalation is plain system logic. It does not need a model. Red dashed = paths that V1 does not allow.</p>
+
+<h3>Assumptions that can change the architecture</h3>
+<table>
+<tr><th>Assumption</th><th>What breaks if it is false</th></tr>
+<tr><td>The data rule (it can become stricter and forbid hosted tools and cloud models too)</td><td>All integrations must be internal. The admin enables self-hosted models (2.5), and L2-A10 then applies.</td></tr>
+<tr><td>L2-A8: the models are good enough</td><td>The agent design (Layer 9) must change, for example to a narrower agent or more fixed workflows. Or the admin selects a stronger model by configuration (2.5).</td></tr>
+<tr><td>L2-A10: the GPUs have enough capacity (self-hosted only)</td><td>Concurrency, queueing, and latency.</td></tr>
+<tr><td>L2-A14: USD 10 is enough for one incident</td><td>The cost limit, or the choice of cloud models.</td></tr>
+<tr><td>L2-A2: the pipeline can redeploy an earlier version</td><td>The full recovery flow. The fix track runs at the same time.</td></tr>
+<tr><td>A1 B1: the sandbox can reproduce the problem</td><td>The fix phase.</td></tr>
+<tr><td>L2-A4: MCP servers exist</td><td>The integration layer.</td></tr>
+<tr><td>L2-A16: an approver answers at 2 AM</td><td>Time to recover and the approval design.</td></tr>
+</table>
+
+<!-- ============ 2.6 ============ -->
+<h2 id="p2-s6"><span class="sec">2.6</span>Explicit non-goals</h2>
+<div class="no"><ol>
+<li><span class="L D">Decision</span> <b>Multi-tenancy.</b> It adds tenant isolation, full data isolation, per-tenant access control, more workload and model cost, rate limits, noisy-neighbour problems, queueing, and priority service for premium users. V1 serves one organization.</li>
+<li><span class="L D">Decision</span> <b>Languages other than Python.</b></li>
+<li><span class="L D">Decision</span> <b>Real incident data.</b> V1 uses a dummy application with simulated failures only.</li>
+<li><span class="L D">Decision</span> <b>Kubernetes.</b> V1 uses Docker.</li>
+<li><span class="L D">Decision</span> <b>Microservices for the platform.</b> V1 is a modular monolith.</li>
+<li><span class="L D">Decision</span> <b>A custom or fine-tuned model.</b></li>
+<li><span class="L D">Decision</span> <b>Automatic fallback from one model provider to another</b>, and any model provider that the organization has not approved.</li>
+<li><span class="L D">Decision</span> <b>A CPU fallback for the main or reviewer model.</b> The platform escalates instead.</li>
+</ol></div>
+
+<div class="fig">
+<svg viewBox="0 0 1000 240" role="img" aria-label="Map of the explicit non-goals grouped by platform, data, models and languages">
+<g text-anchor="middle" class="md">
+<rect x="20" y="20" width="230" height="40" rx="6" class="bad"/><text x="135" y="45" font-weight="600">Platform</text>
+<rect x="260" y="20" width="230" height="40" rx="6" class="bad"/><text x="375" y="45" font-weight="600">Data</text>
+<rect x="500" y="20" width="230" height="40" rx="6" class="bad"/><text x="615" y="45" font-weight="600">Models</text>
+<rect x="740" y="20" width="230" height="40" rx="6" class="bad"/><text x="855" y="45" font-weight="600">Languages</text>
+<rect x="20" y="72" width="230" height="28" rx="6" class="box"/><text x="135" y="91">Multi-tenancy</text>
+<rect x="20" y="108" width="230" height="28" rx="6" class="box"/><text x="135" y="127">Kubernetes</text>
+<rect x="20" y="144" width="230" height="28" rx="6" class="box"/><text x="135" y="163">Platform microservices</text>
+<rect x="260" y="72" width="230" height="28" rx="6" class="box"/><text x="375" y="91">Real incident data</text>
+<rect x="500" y="72" width="230" height="28" rx="6" class="box"/><text x="615" y="91">Custom or fine-tuned model</text>
+<rect x="500" y="108" width="230" height="28" rx="6" class="box"/><text x="615" y="127">Automatic provider fallback</text>
+<rect x="500" y="144" width="230" height="28" rx="6" class="box"/><text x="615" y="163">CPU fallback for models</text>
+<rect x="500" y="180" width="230" height="28" rx="6" class="box"/><text x="615" y="199">Unapproved model provider</text>
+<rect x="740" y="72" width="230" height="28" rx="6" class="box"/><text x="855" y="91">Languages other than Python</text>
+</g>
+<text x="20" y="232" class="lbl">Red = not in V1.</text>
+</svg>
+</div>
+<p class="cap">Figure 7. Explicit non-goals by group. Each item is a Decision with a log rationale. Red = not in V1.</p>
+
+<!-- ============ 2.7 ============ -->
+<h2 id="p2-s7"><span class="sec">2.7</span>Unresolved dependencies</h2>
+<h3>How we record decisions and assumptions</h3>
+<ul>
+<li>Every item has one label: Fixed requirement, Decision, or Assumption.</li>
+<li><b>Humans only</b> validate architecture assumptions. The AI does not, because these decisions are critical.</li>
+<li>A decision record links to the assumptions it depends on. If an assumption fails, the decision is opened again.</li>
+<li>Records move to ADR files (one file for each decision) later. Each record has: decision, rationale, label, owner, status, validation condition, and revisit trigger.</li>
+</ul>
+<table>
+<tr><th>Example</th><th>Content</th></tr>
+<tr><td><span class="L D">Decision</span></td><td>Use PostgreSQL for incident data. Rationale: industry standard, proven at large volume, supports many data types (from a literature review).</td></tr>
+<tr><td><span class="L A">Assumption</span> it depends on</td><td>V1 data volume fits one PostgreSQL instance. Owner: Dhanush. Validate: measure data for each incident in the experiments.</td></tr>
+<tr><td>If the assumption fails</td><td>The decision is opened again.</td></tr>
+</table>
+
+<div class="fig">
+<svg viewBox="0 0 1000 250" role="img" aria-label="Decision and assumption record: a decision depends on assumptions that a human validates; a failed assumption reopens the decision">
+<defs><marker id="p2-g8" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="20" y="60" width="200" height="80" rx="6" class="uc"/><text x="120" y="88" text-anchor="middle" class="md" font-weight="600">Decision</text><text x="120" y="108" text-anchor="middle" class="lbl">Label, rationale, owner,</text><text x="120" y="124" text-anchor="middle" class="lbl">status, revisit trigger</text>
+<rect x="270" y="60" width="200" height="80" rx="6" class="box"/><text x="370" y="88" text-anchor="middle" class="md" font-weight="600">Assumption</text><text x="370" y="108" text-anchor="middle" class="lbl">Owner and validation</text><text x="370" y="124" text-anchor="middle" class="lbl">condition, linked to the decision</text>
+<rect x="520" y="60" width="200" height="80" rx="6" class="hum"/><text x="620" y="88" text-anchor="middle" class="md" font-weight="600">Human validation</text><text x="620" y="108" text-anchor="middle" class="lbl">Humans only</text><text x="620" y="124" text-anchor="middle" class="lbl">The AI does not validate</text>
+<rect x="770" y="40" width="200" height="56" rx="6" class="okb"/><text x="870" y="64" text-anchor="middle" class="md" font-weight="600">Holds: decision stands</text><text x="870" y="84" text-anchor="middle" class="lbl">Record kept as it is</text>
+<rect x="770" y="150" width="200" height="56" rx="6" class="bad"/><text x="870" y="174" text-anchor="middle" class="md" font-weight="600">Fails: decision reopened</text><text x="870" y="194" text-anchor="middle" class="lbl">Record reopened</text>
+<g class="ln"><path d="M220,100 H268" marker-end="url(#p2-g8)"/><path d="M470,100 H518" marker-end="url(#p2-g8)"/><path d="M720,100 H745 V68 H768" marker-end="url(#p2-g8)"/><path d="M720,100 H745 V178 H768" marker-end="url(#p2-g8)"/></g>
+<text x="20" y="232" class="lbl">Open dependencies: the table lists 16 rows. 6 are closed and 10 are open. Each open row names its layer.</text>
+</svg>
+</div>
+<p class="cap">Figure 8. Decision and assumption record. A decision links to the assumptions it depends on. Humans validate them. A failed assumption reopens the decision.</p>
+
+<h3>Open dependencies</h3>
+<table>
+<tr><th>Dependency</th><th>Owner</th><th>Resolve in</th></tr>
+<tr><td>Which monitoring, trace, and config store tools are used or simulated for V1</td><td>Dhanush</td><td>Closed in Layer 6: OpenTelemetry, Prometheus, Grafana (A6 ADR-10)</td></tr>
+<tr><td>Exact internal setup for the demo</td><td>Dhanush</td><td>Layer 6</td></tr>
+<tr><td>Where the platform credentials are stored (secret store)</td><td>Dhanush</td><td>Closed in Layer 5: the platform secret store (A5 SC-23)</td></tr>
+<tr><td>How MCP write tools are blocked until approval (enforcement outside the agent)</td><td>Dhanush</td><td>Closed in Layer 11: agents get read-only MCP tools; writes exist only in the executor's adapters</td></tr>
+<tr><td>Where the 2 AM approval happens (chat action, API, or CLI)</td><td>Dhanush</td><td>Closed in Layer 11: the dashboard, the CLI and the API. Chat is a notification only.</td></tr>
+<tr><td>Which models (main and reviewer) for the cloud default and for the self-hosted option, and GPU sizing</td><td>Dhanush</td><td>Layer 10</td></tr>
+<tr><td>High-availability design for the model servers</td><td>Dhanush</td><td>Layer 10</td></tr>
+<tr><td>Buffer size, provisional cap, and the phase 1 and fix-phase time limits</td><td>Dhanush</td><td>Layer 10, Layer 8 (from the experiments)</td></tr>
+<tr><td>Platform module boundaries</td><td>Dhanush</td><td>Closed in Layer 6: 18 components (A6)</td></tr>
+<tr><td>Trigger to move to an orchestrator or to split a module</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Which Python web framework the dummy application uses</td><td>Dhanush</td><td>Layer 3</td></tr>
+<tr><td>Dashboard pages and web technology</td><td>Dhanush</td><td>Layer 6, Layer 13</td></tr>
+<tr><td>Sandbox design</td><td>Dhanush</td><td>Closed in Layer 11: one static Docker Compose service, a folder for each incident</td></tr>
+<tr><td>Queue order details and pre-emption</td><td>Dhanush</td><td>Layer 8</td></tr>
+<tr><td>Trigger to revisit a custom model</td><td>Dhanush</td><td>Layer 10</td></tr>
+<tr><td>When ADR files start and where they live</td><td>Team</td><td>Layer 13</td></tr>
+</table>
+
+<!-- ============ Acceptance ============ -->
+<div class="pager"><a class="prev" href="part-01.html"><small>Previous</small>Part 1. Product Requirements Document</a><a class="next" href="part-03.html"><small>Next</small>Part 3. Incident and Evidence Catalog</a></div></main></div>
+<div class="lb" hidden></div><script src="assets/site.js"></script></body></html>
