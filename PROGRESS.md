@@ -75,36 +75,24 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 
 | Item | Owner | Due |
 |---|---|---|
-| Is every deployment and config change recorded with time and version, and where? | Dhanush | Layer 6/7 |
-| Exact escalation rubric and gate limits (A1 E3) | Dhanush | Closed in L9 log Q9.38 (2026-11-16) |
-| Exact pinned model IDs (Claude Opus main, OpenAI GPT reviewer); OpenAI approved for incident data (L10-A1); provider monthly spend caps (L10-A7); max output tokens and temperature per role | Dhanush | Layer 13 |
-| Must a new or changed model pass the Layer 12 evaluation before it goes live? Closed in Layer 12 (Q12.83): yes, the promotion gate (safety gates, then no worse than baseline). Injection detector method (A9): still open | Dhanush | Layer 13 |
-| How live model text reaches the dashboard (A7 SSE) | Dhanush | M2 (A13 R13-15) |
-| `watch_period` closed in Layer 11 (2026-12-01): the larger of 10 min and twice the alert's `for`, from `applied`; verify only the incident's alert, no regression watchlist in V1 (L11-A10). Still open: confirm `deploy_wait` 30 min and how the existing CI/CD reports the deployment of a merged commit | Dhanush | Layer 13 |
-| Confirm the write-once `approval` row (one row from request to decision) and single use by the partial unique index meet A5 SC-14 and SC-19 | Dhanush | A5 review |
-| Confirm the 2026-11-21 A5 changes: SC-24 (cloud default), SC-26, AB-21, ST-20, RR-10 (provider keeps prompts) | Dhanush | A5 review |
-| Confirm the dashboard technology (A6 ADR-11: server-rendered pages, htmx, SSE) and list the dashboard pages | Dhanush | Layer 13 |
-| Build the dummy application (`shop-api`, `orders`) and the failure simulations for incidents A, B, C | Dhanush | Before the Q2.16 experiments |
-| Approval channel, timeouts, write-tool enforcement, sandbox design: closed in Layer 11 sections B to E (2026-12-01) | Dhanush | Closed |
+| Fill "Reviewed by" and "Date" on A1–A13 | Dhanush | Before submission |
 | Run the ChatGPT pass on A1–A3 decisions and record disagreements (H2) | Dhanush | Before submission |
-| Fill "Reviewed by" and "Date" on A1–A3 | Dhanush | Before submission |
-| Single sign-on, secret store, signing key storage, egress rules (A5 SC-01, SC-06, SC-08, SC-14) | Dhanush | Layer 6 |
-| Executor, reconcile, patch policy rules, branch protection, "author" for multi-commit deploys (A5 SC-04, SC-13 to SC-16, SC-20) | Dhanush | Layer 11 |
-| Point A1 1.2 / 1.5 self-approval text to the A5 M11 decision (SC-04) | Dhanush | Before submission |
-| Review of A5 decisions (work-split rule 4; review R8) | Dhanush | Before Layer 11 |
-| Confirm A5 changes from Layers 6 and 7: AB-19, AB-20, SC-01, SC-04, SC-24, SC-25, AST-11, TA-8, RR-6, ST-17, ST-18, ST-19 | Dhanush | A5 review |
-| Fix approval record (F7): closed 2026-11-28, option A (signed approval, then merge) | Dhanush | Closed in Layer 11 |
-| Git write credential: closed 2026-11-28 (executor; branch with prefix and PR only, no merge). Still open: fix-approval "no answer" rule in A1 text | Dhanush | Layer 11 |
-| Re-auth to approve dropped (2026-11-28, risk accepted in A5 RR-6): confirm in the A5 review; add MFA or re-entry before real production use | Dhanush | A5 review |
-| Prompt caching and code mode (2026-12-01): A10 10.11 append-only history, cache points, cache accounting (L10-A14 cache-read share ≥ 70%); A9 investigator code mode on Pydantic Monty (L9-A7, experimental); A5 AB-22, SC-27 to confirm in the A5 review | Dhanush | Layer 12, Layer 13, A5 review |
-| PydanticAI version pin and Temporal spike on incident A (L9-A3) | Dhanush | M0 (A13 R13-03) |
-| Evaluation harness, simulation labels, seeded-fault simulations, final agent targets (L9-A4–A6): closed in Layer 12 sections D and E (20-case frozen set, human-approved answer key and runbook labels, relative gate). Fixed targets (A1 C2) after the first 20 simulation runs (L12-A1) | Dhanush | After 20 simulation runs |
-| A6 ADR-10: add Langfuse (self-hosted, redacted data only, view only) as decided in Layer 12 (Q12.8, L12-A3) | Dhanush | Before Layer 13 |
+| A1 text: point 1.2 / 1.5 self-approval to the A5 SC-04 decision; add the fix-approval "no answer" rule | Dhanush | Before submission |
+| A6 ADR-10: add Langfuse (self-hosted, redacted data only, view only) as decided in Layer 12 (Q12.8, L12-A3) | Dhanush | Before submission |
 | Check the A12 12.1 metric names against the metrics catalog approved on 2026-12-06 (only its outline was saved in the log) | Dhanush | Before submission |
+| Smaller spec fixes from the final verification: alert dedupe key when `external_alert_id` is null; alert grouping window and per-source timeouts (L07-10); `resolve` field name (`resolution` in A8 vs `reason` in A7); A8 §8.10 resend rule (R4-08, R4-09) | Dhanush | Before submission |
+| Chrome print preview of all artifacts (figures changed in the final verification) | Dhanush | Before submission |
+| A5 review: write-once `approval` row and partial unique index vs SC-14, SC-19; 2026-11-21 changes (SC-24, SC-26, AB-21, ST-20, RR-10); Layer 6 and 7 changes (AB-19, AB-20, SC-01, SC-04, SC-24, SC-25, AST-11, TA-8, RR-6, ST-17 to ST-19); AB-22, SC-27; who counts as "author" of a multi-commit deploy (SC-20); re-auth to approve dropped (RR-6): add MFA or re-entry before real production use | Dhanush | Before M0 |
+| Review A13 Sections D and E (decided by Claude on delegation) and the no-unit-test experiment (L13-A14, check at end of M2) | Dhanush | Before M0 |
+| M0 entry checks: Python 3.13 support (L13-A6), testbed branch protection on the free plan (L13-A11) | Dhanush | Before M0 |
+| PydanticAI version pin and Temporal spike on incident A (L9-A3) | Dhanush | M0 (A13 R13-03) |
+| Update AGENTS.md "Layout" when platform code joins the repository; add the "stop and ask" rule (A13 13.12) | Dhanush | M0 |
+| Build the testbed: `shop-api` and the fault A script (A13 T0.1); `orders` with its own pipeline (T2.6); faults for incidents B and C | Dhanush | M0, M2 |
+| Pick the development OIDC provider for the Compose stack (D3: SSO is built in M1, A13 T1.8) | Dhanush | M1 |
+| M2 entry checks: OpenAI approved for incident data (L10-A1); pinned model IDs (Claude main, OpenAI critic); provider monthly spend caps (L10-A7); max output tokens and temperature per role | Dhanush | Before M2 |
+| Injection detector method (A9) | Dhanush | M2 |
+| How live model text reaches the dashboard (A7 SSE) | Dhanush | M2 (A13 R13-15) |
+| Confirm `deploy_wait` (30 min) and how the pipeline reports the deploy of a merged commit (A13 R13-06) | Dhanush | Before M3 |
+| Fixed targets (A1 C2) after the first 20 simulation runs (L12-A1) | Dhanush | After 20 simulation runs |
 | Backup, restore, retention and reconciliation after restore (A12 section C, skipped for V1) | Dhanush | After V1 |
 | Shadow execution and canary rollout (A12 Q12.79–Q12.81, not in V1) | Dhanush | After V1 |
-| A13 milestone entry checks: Python 3.13 support (L13-A6), testbed branch protection (L13-A11) before M0; OpenAI approval, pinned IDs, spend caps before M2; `deploy_wait` before M3 (A13 13.11) | Dhanush | M0, M2, M3 |
-| Review A13 Sections D and E (decided by Claude on delegation) and the no-unit-test experiment (L13-A14, check at end of M2) | Dhanush | Before M0 |
-| Update AGENTS.md "Layout" when platform code joins the repository; add the "stop and ask" rule (A13 13.12) | Dhanush | M0 |
-| Pick the development OIDC provider for the Compose stack (D3: SSO is built in M1, A13 T1.8) | Dhanush | M1 |
-| Smaller open items from the final verification: alert dedupe key when `external_alert_id` is null; alert grouping window and per-source timeouts (L07-10); `resolve` field name (`resolution` vs `reason`); A8 §8.10 resend rule (R4-08, R4-09) | Dhanush | M1 |
