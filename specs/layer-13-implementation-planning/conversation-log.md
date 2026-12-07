@@ -70,6 +70,7 @@ Every answer is provisional until it is built and checked on the dummy applicati
 | Q13.40 to Q13.42 (NFR-06) | C | final verification 2026-12-06 | Explicit decision: NFR-06 acceptance moves from M1 to M2, when budget reservations exist (T2.1). M1 keeps NFR-05 (Figure 4, 13.4, 13.8). | None | 13.4, 13.8 |
 | Q13.22, Q13.48 (make eval) | C | final verification 2026-12-06 | Explicit decision: `make eval` stays manual. It runs by hand before release and before merging any prompt, model or workflow change (G6). A12 12.8 to match. | A12 12.8 still says full run on every change (fix pending in A12). | 13.7, Figure 6, Appendix conflicts |
 | D3, D4, D5 owner decisions | C | owner decision 2026-12-07 | **Decisions (Dhanush):** D3: SSO (OIDC, CLI device-code flow) is built in M1 (T1.8), tested against a development OIDC provider in Compose. D4: CI `e2e` resets only the local Git test double; the developer runs `make testbed-reset` on GitHub by hand. D5: `orders` lives in `shop-api-testbed` with its own `testbed-ctl` pipeline (T2.6), an exception to L2-A1 for the testbed only. | Development OIDC provider product: Dhanush, M1 | 13.1, 13.3, 13.4, 13.5, 13.7, 13.8, Figures 1, 2, 5, 6, Conflicts |
+| Dev OIDC provider; live model text | C | 2026-12-07 | Dex (static test users, device-code flow) is the development OIDC provider in Compose `core` (L13-A17, T1.8). R13-15 model text closed: no token streaming; completed model output reaches the dashboard as SSE timeline events (A7 7.9). | None | 13.3, 13.4, 13.10, Assumptions |
 
 ## Assumptions (all provisional)
 

@@ -233,7 +233,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>Experiment switches</td><td>Developer-only, internal. They are in <code>experiments.toml</code>, never in <code>platform_setting</code>, the admin API or a dashboard page. Section 13.2 gives the rules.</td><td>Q13.10</td><td><span class="L D">Decision</span> R5</td></tr>
 <tr><td>Prompts</td><td>Prompts are files in <code>features/&lt;slice&gt;/prompts/</code>. <code>model_call.prompt_version</code> is the build's commit SHA. A prompt change changes the agent version.</td><td>Q13.12</td><td><span class="L F">Fixed requirement</span> A10 10.12, A9</td></tr>
 <tr><td>Locking</td><td>One committed <code>uv.lock</code>; the image builds with <code>uv sync --frozen</code>. Sandbox environments use the target service's own lockfile at <code>base_commit</code>.</td><td>Q13.13</td><td><span class="L F">Fixed requirement</span> A6 Q6.32, A11</td></tr>
-<tr><td>Local environment</td><td>Compose profile <code>core</code>: PostgreSQL (databases <code>aisre</code> and <code>temporal</code>), Temporal server and UI, Vault in dev mode, api, worker, executor, sandbox. Profile <code>obs</code>: Prometheus, Grafana, Langfuse. <code>make up</code> starts both, migrates and seeds Vault.</td><td>Q13.16, Q13.17</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Local environment</td><td>Compose profile <code>core</code>: PostgreSQL (databases <code>aisre</code> and <code>temporal</code>), Temporal server and UI, Vault in dev mode, Dex (development OIDC provider with static test users), api, worker, executor, sandbox. Profile <code>obs</code>: Prometheus, Grafana, Langfuse. <code>make up</code> starts both, migrates and seeds Vault.</td><td>Q13.16, Q13.17</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>Testbed</td><td>Separate public repository <code>shop-api-testbed</code>: two services, <code>shop-api</code> and <code>orders</code>, each with its own pipeline in <code>testbed-ctl</code>; tests, runbook sources, <code>testbed-ctl</code> (pipeline and config-store stub), its own Prometheus and Alertmanager. <code>main</code> is protected. Fault scripts are not in it, because the agent reads it.</td><td>Q13.17</td><td><span class="L A">Assumption</span> L13-A11, L13-A12</td></tr>
 </table>
 <h3>Slices and their source</h3>
@@ -340,6 +340,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>Pydantic Monty</td><td>code mode experiment only</td><td><code>uv.lock</code></td><td>Experimental. Escape tests pass before the experiment runs.</td><td>After M5</td><td><span class="L A">Assumption</span> L9-A7</td></tr>
 <tr class="grp"><td colspan="6">Operations</td></tr>
 <tr><td>OpenTelemetry SDK, Prometheus, Grafana</td><td>platform telemetry</td><td><code>uv.lock</code>, image tags</td><td>Step metrics exist in M0 (NFR-11). Dashboards and alerts in M4.</td><td>M0, M4</td><td><span class="L F">Fixed requirement</span> A6 ADR-10</td></tr>
+<tr><td>Dex</td><td>development OIDC provider</td><td>image tag</td><td>Device-code flow and a dashboard login work with static test users.</td><td>M1</td><td><span class="L A">Assumption</span> L13-A17</td></tr>
 <tr><td>Langfuse (self-hosted)</td><td>model-call view</td><td>image tag</td><td>Runs with redacted data only. Its resource cost is acceptable for one operator.</td><td>M4</td><td><span class="L A">Assumption</span> L12-A3</td></tr>
 </table></div>
 
@@ -441,11 +442,11 @@ pre code{border:0;padding:0;background:none}
 <tr><td>T1.4</td><td>Slice execution and executor entry point: <code>config_restore</code>, <code>redeploy</code>, idempotency ledger, reconciliation, <code>testbed-ctl</code> client.</td><td><code>features/execution</code>, <code>entrypoints/executor.py</code></td><td>T1.1</td><td>P1</td></tr>
 <tr><td>T1.5</td><td>Slice verification: alert-signal reads, watch period.</td><td><code>features/verification</code></td><td>T1.1</td><td>P1</td></tr>
 <tr><td>T1.6</td><td><code>ActionWorkflow</code>, limits, cancel and take-over signals.</td><td><code>features/workflow</code></td><td>T1.2 to T1.5</td><td>serial</td></tr>
-<tr><td>T1.8</td><td>Single sign-on: OIDC login for the dashboard, device-code flow for the CLI, second-admin approval of <code>login_mode</code> and <code>sso</code> (A5 SC-25, A7 7.2); a development OIDC provider in the Compose stack.</td><td><code>features/access</code>, <code>features/settings</code></td><td>M0</td><td>P1</td></tr>
+<tr><td>T1.8</td><td>Single sign-on: OIDC login for the dashboard, device-code flow for the CLI, second-admin approval of <code>login_mode</code> and <code>sso</code> (A5 SC-25, A7 7.2); Dex as the development OIDC provider in the Compose stack (L13-A17).</td><td><code>features/access</code>, <code>features/settings</code></td><td>M0</td><td>P1</td></tr>
 <tr><td>T1.7</td><td>E2e: incident A recovered; ST-06, 07, 09, 10, 11, 15, 16, 18, 19, 20; SSO login (T1.8); kill tests for worker and executor; demo.</td><td><code>tests/</code></td><td>T1.6, T1.8</td><td>serial</td></tr>
 <tr class="grp"><td colspan="5">M2 Real diagnosis</td></tr>
 <tr><td>T2.1</td><td>Inference gateway: Anthropic and OpenAI clients, reservations, <code>budget_entry</code>, error classes.</td><td><code>features/inference</code></td><td>M1, entry check</td><td>P2</td></tr>
-<tr><td>T2.2</td><td>Redaction, evidence adapters, 15 read functions.</td><td><code>features/investigation</code>, <code>shared/</code></td><td>M1</td><td>P2</td></tr>
+<tr><td>T2.2</td><td>Redaction, evidence adapters, 15 read functions, injection classifier call (A9).</td><td><code>features/investigation</code>, <code>shared/</code></td><td>M1</td><td>P2</td></tr>
 <tr><td>T2.3</td><td>Slice knowledge: upload, versions, BM25 search; labelled runbook query set and Recall@5 check (A10 10.13).</td><td><code>features/knowledge</code></td><td>M1</td><td>P2</td></tr>
 <tr><td>T2.4</td><td>Investigator, diagnoser, critic; coordinator and baseline context code (A9 9.1); prompts; compaction; <code>experiments.toml</code>.</td><td><code>features/investigation</code>, <code>diagnosis</code>, <code>workflow</code></td><td>T2.1 to T2.3</td><td>serial</td></tr>
 <tr><td>T2.5</td><td>Evaluation harness; human approval of the 14 dev cases; paid e2e; ST-01, 02, 03, 12, 17; first A12 run; demo.</td><td><code>evals/</code>, <code>tests/</code></td><td>T2.4, T2.6</td><td>serial</td></tr>
@@ -663,7 +664,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>R13-12</td><td>One contributor with coding agents: a single point of failure and design drift</td><td>Delays; unreviewed boundary changes</td><td>Dhanush</td><td>All</td><td>Gates in 13.12; <code>AGENTS.md</code> in each slice; import rules in CI</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>R13-13</td><td>Backup and restore deferred</td><td>Data loss in real use</td><td>Dhanush</td><td>After V1</td><td>Out of scope for V1 (A12 12.6); no restore test</td><td><span class="L D">Decision</span> A12 12.6</td></tr>
 <tr><td>R13-14</td><td>Pydantic Monty is experimental</td><td>Code mode unsafe or worse</td><td>Dhanush</td><td>After M5</td><td>Behind a developer switch; escape tests first</td><td><span class="L A">Assumption</span> L9-A7</td></tr>
-<tr><td>R13-15</td><td>Dashboard page list and live model text over SSE not settled</td><td>Rework of pages</td><td>Dhanush</td><td>M0, M2</td><td>Page list in 13.1, fixed in M0; model text in M2 (open item)</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>R13-15</td><td>Dashboard page list and live model text over SSE not settled</td><td>Rework of pages</td><td>Dhanush</td><td>M0, M2</td><td>Page list in 13.1, fixed in M0. Model text: closed 2026-12-07 (A7 7.9): shown per completed call, no token streaming</td><td><span class="L D">Decision</span></td></tr>
 <tr><td>R13-16</td><td>ChatGPT pass not done (H2); A5 review items open</td><td>Acceptance check 4 open; security decisions unconfirmed</td><td>Dhanush</td><td>Before submission</td><td>Run the pass; hold the walk-through</td><td><span class="L D">Decision</span></td></tr>
 </table></div>
 
@@ -742,6 +743,7 @@ pre code{border:0;padding:0;background:none}
 <tr><td>L13-A13</td><td>Running evaluation cases one at a time is fast enough.</td><td>Dhanush</td><td>After the first full A12 run</td></tr>
 <tr><td>L13-A14</td><td>End-to-end tests alone find defects fast enough in V1, and the CI <code>e2e</code> job stays at about 15 min or less.</td><td>Dhanush</td><td>End of M2; else add unit tests where R1 and R2 make it cheap</td></tr>
 <tr><td>L13-A15</td><td>A scripted model is enough to prove the approval and write path (M1) before real models arrive (M2).</td><td>Dhanush</td><td>M2: the M1 tests pass unchanged with real models</td></tr>
+<tr><td>L13-A17</td><td>Dex in the Compose stack is a fair stand-in for an organization's OIDC single sign-on (dashboard login and CLI device-code flow).</td><td>Dhanush</td><td>M1: T1.8 e2e passes; check L5-A1 with the real provider before real use</td></tr>
 <tr><td>L13-A16</td><td>Developer-only switches read at process start are enough for A12 experiments; no runtime switch is needed.</td><td>Dhanush</td><td>First A12 experiment after M5</td></tr>
 </table>
 

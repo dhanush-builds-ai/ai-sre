@@ -83,6 +83,7 @@ Focus: move from single model calls to a structured agent. The agent reasons and
 | Q9.48 to Q9.53 | C | final verification 2026-12-06 | Only missed escalations gates a release (A12 §12.11). Other A9 targets are V1 targets, reported, not gated. | None | 9.11, Figure 8, Figure 9 |
 | Q9.9, Q9.39 | C | final verification 2026-12-06 | V1 default is the 15 typed tools. Code mode is a developer experiment switch in `experiments.toml` (A13), off in V1. | None | 9.4, Figure 2, Figure 4, Appendix |
 | Q9.4 | C | final verification 2026-12-06 | Hybrid loop stated as assumption L9-A9 (own ID; loop style was citing L9-A5). | Dhanush: Layer 12 evaluation | 9.3, Appendix |
+| Injection detector method | C | 2026-12-07 | **Decision (Dhanush):** a small, fast model (System 1) is the injection classifier, set as `models.injection_classifier`, behind the inference gateway. One request for each tool result, after redaction, before the prompt; structured flag and reason. A flag writes `injection.flagged`, keeps the evidence, shows it to the critic and the human, never blocks. Cost in the incident budget; not counted in the 30 agent requests (bounded by 100 tool calls). A failed call marks the item not checked. | Exact model: Dhanush, M2 (with the other pinned IDs) | Figure (tool layer), 9.2, Open items, Appendix |
 
 ## Assumptions (all provisional)
 

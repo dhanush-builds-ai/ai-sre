@@ -77,19 +77,15 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 |---|---|---|
 | Fill "Reviewed by" and "Date" on A1–A13 | Dhanush | Before submission |
 | Run the ChatGPT pass on A1–A3 decisions and record disagreements (H2) | Dhanush | Before submission |
-| Check the A12 12.1 metric names against the metrics catalog approved on 2026-12-06 (only its outline was saved in the log) | Dhanush | Before submission |
 | Chrome print preview of all artifacts (figures changed in the final verification) | Dhanush | Before submission |
-| A5 review: write-once `approval` row and partial unique index vs SC-14, SC-19; 2026-11-21 changes (SC-24, SC-26, AB-21, ST-20, RR-10); Layer 6 and 7 changes (AB-19, AB-20, SC-01, SC-04, SC-24, SC-25, AST-11, TA-8, RR-6, ST-17 to ST-19); AB-22, SC-27; who counts as "author" of a multi-commit deploy (SC-20); re-auth to approve dropped (RR-6): add MFA or re-entry before real production use | Dhanush | Before M0 |
 | Review A13 Sections D and E (decided by Claude on delegation) and the no-unit-test experiment (L13-A14, check at end of M2) | Dhanush | Before M0 |
 | M0 entry checks: Python 3.13 support (L13-A6), testbed branch protection on the free plan (L13-A11) | Dhanush | Before M0 |
 | PydanticAI version pin and Temporal spike on incident A (L9-A3) | Dhanush | M0 (A13 R13-03) |
 | Update AGENTS.md "Layout" when platform code joins the repository; add the "stop and ask" rule (A13 13.12) | Dhanush | M0 |
 | Build the testbed: `shop-api` and the fault A script (A13 T0.1); `orders` with its own pipeline (T2.6); faults for incidents B and C | Dhanush | M0, M2 |
-| Pick the development OIDC provider for the Compose stack (D3: SSO is built in M1, A13 T1.8) | Dhanush | M1 |
-| M2 entry checks: OpenAI approved for incident data (L10-A1); pinned model IDs (Claude main, OpenAI critic); provider monthly spend caps (L10-A7); max output tokens and temperature per role | Dhanush | Before M2 |
-| Injection detector method (A9) | Dhanush | M2 |
-| How live model text reaches the dashboard (A7 SSE) | Dhanush | M2 (A13 R13-15) |
+| M2 entry checks: OpenAI approved for incident data (L10-A1); pinned model IDs (Claude main, OpenAI critic, small injection-classifier model); provider monthly spend caps (L10-A7); max output tokens and temperature per role | Dhanush | Before M2 |
 | Confirm `deploy_wait` (30 min) and how the pipeline reports the deploy of a merged commit (A13 R13-06) | Dhanush | Before M3 |
 | Fixed targets (A1 C2) after the first 20 simulation runs (L12-A1) | Dhanush | After 20 simulation runs |
 | Backup, restore, retention and reconciliation after restore (A12 section C, skipped for V1) | Dhanush | After V1 |
 | Shadow execution and canary rollout (A12 Q12.79–Q12.81, not in V1) | Dhanush | After V1 |
+| Before any real production use: MFA or re-entry to approve (A5 RR-6) | Dhanush | After V1 |
