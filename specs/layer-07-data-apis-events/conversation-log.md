@@ -86,19 +86,26 @@ Focus: every object the platform and the agent produce must have a defined struc
 | Review 2026-11-22: evidence schema review | C | (this session) | `evidence.trust` removed: all evidence is untrusted (A9 9.4), a constant needs no column. `evidence.window_start` and `window_end` removed: the time window is part of `query`. ERD evidence box updated. | None | 7.2 |
 | Review 2026-12-05: fix base, failing commit, parallel recovery and fix | C | (this session) | Patch `base_commit` = default-branch head when the fixer starts (not the deployed commit). `incident.code_version_at_start` renamed `failing_commit` (deployed commit at open; same value). Diagnosis `fix_in_code` (needs a code evidence ID). Evidence kind `code`. Status `diagnosed`. Event `action.cancelled`. Fix and recovery start together; a stale patch needs a new revision. Explicit decision, Dhanush, 2026-12-05. | Fix revision storage: new action or new patch row, and where the stale result is stored (Dhanush). Approval warning text (UI, Layer 11). | 7.1 ERD, 7.2 schema, 7.3 contracts, 7.4 API, 7.7 outbox, Appendix |
 
+| Escalation reason codes (A8 8.4; A12 scoring) | C | final verification 2026-12-06 | Closed list of escalation reason codes in 7.5; each A8 8.4 row names its code. `check_failed` for a recovery action that ends blocked; `token_cap` for the input cap. | None | 7.5, Appendix |
+| must_escalate and escalation_reason (A12 scoring rule; A9 9.8) | C | final verification 2026-12-06 | `diagnosis.must_escalate` (boolean) and `diagnosis.escalation_reason` (closed list) added to the 7.2 diagnosis row. | A9 schema to match (A9 owner) | 7.2, Appendix |
+| Fallback owner source (A4 FR-03) | C | final verification 2026-12-06 | One source: `team.is_platform_team`, at most one team with the flag. `fallback_team_id` removed from `platform_setting`. | None | 7.2, Appendix |
+| Retention design value (A10 retention; A12 §12.7) | C | final verification 2026-12-06 | Design value 1 year for incidents, events and raw evidence. The retention job is deferred after V1. | Owner confirms before the job is built (Dhanush) | 7.2, Appendix |
+| Readiness check (A12 §12.4) | C | final verification 2026-12-06 | `GET /readyz` checks PostgreSQL only. Temporal is not part of readiness. Paths stay as in 7.4. | None | 7.4, Appendix |
+| code_mode placement (A13 R5) | C | final verification 2026-12-06 | `code_mode` is not a `platform_setting` key; it is a developer-only switch in `experiments.toml`. | None | Appendix |
+
 ## Assumptions (all provisional)
 
 | # | Assumption | Owner | Validate when |
 |---|---|---|---|
 | L7-A1 | Every V1 alert source gives a stable alert identity (an ID or a fingerprint) for duplicate detection | Dhanush | When the V1 monitoring tool is fixed (adapter build) |
-| L7-A2 | One PostgreSQL instance handles the per-stream lock and hash chain at V1 load without slowing intake past p95 30 s | Dhanush | Layer 12 load test |
-| L7-A3 | Retention of 1 year (incidents, events) and 90 days (raw evidence) meets organization policy | Dhanush | Before Layer 13 |
+| L7-A2 | One PostgreSQL instance handles the per-stream lock and hash chain at V1 load without slowing the intake reply past p95 200 ms; acknowledgement stays within p95 30 s | Dhanush | Layer 12 load test |
+| L7-A3 | Retention of 1 year for incidents, events and raw evidence meets organization policy | Dhanush | Before Layer 13 |
 
 ## Conflicts with earlier artifacts (explicit decisions)
 
 | Earlier artifact says | Layer 7 decides | Status |
 |---|---|---|
-| A1 D3: retention unknown | 1 year / 90 days; row delete by a maintenance role (schema review S1) | Closed for V1 (L7-A3) |
+| A1 D3: retention unknown | 1 year; row delete by a maintenance role (schema review S1) | Closed for V1 (L7-A3) |
 | A5 SC-01: SSO with MFA only | One login mode per deployment; own login default; no MFA in V1 (A5 SC-25) | Explicit decision; A5 updated; Dhanush confirms |
 | A5 SC-24 and Q7.18 first draft: config in the repository | Hybrid config (F5): DB + admin API for integrations, models, limits, SSO; second admin for cloud provider and login mode | Explicit decision; A5 updated; Dhanush confirms (second-admin part for model changes superseded 2026-12-06) |
 | A2 2.3: "the merge is the approval" | Signed approval is the record; merge must match (F7) | Open — Dhanush, Layer 11 |
@@ -110,7 +117,10 @@ Focus: every object the platform and the agent produce must have a defined struc
 | A7 (2026-12-04 review ADW-02 to 26) and the 2026-12-06 consistency check | 2026-12-06 consistency fixes, decided by Dhanush: one admin changes `models` and model integrations with an audit event (second admin stays for `login_mode`, `sso`); cancel and take-over signal the workflow, which cancels running activities within 10 s (a write in `applying` finishes first), `cancelling` is not a status; added `patch.patch_hash`, `approval.valid_until`, `approval.status` cancelled, `service.sandbox_test_timeout`, `action.environment`, `model_call.parameters`, `limits.waiting_queue_limit`, allowed values for incident, action and approval status, the one-action-per-target index, event types and payload fields, the CloudEvents mapping, `POST /v1/admin/knowledge/ingest` and `knowledge.ingested`, alert_resolved forwarding, A5 controls carried (SC-02, 09, 10, 25, 26), F1 to F9 defined in the Appendix. Earlier rows that say a second admin approves a model change are superseded 2026-12-06. | Explicit decision (Dhanush, 2026-12-06). |
 | A7 owner decisions (fix sheet 2) | A | n/a | 2026-12-06 owner decisions, approved by Dhanush: (C3) no new state for a self-recovered incident: `resolved` with reason and `resolution` `self_recovered`, event `incident.resolved` added to the catalog; (C4) `platform_setting.limits` keys `code_run_timeout_seconds` 60, `sandbox_hard_cap_seconds` 120, `max_input_tokens` 300000, `max_output_tokens` 64000, `max_fix_revisions` 3 (S2). Assumption L7-A4: the values are provisional; owner: layer owner; validate when tested. | None | Section 7.1 (platform_setting, incident), 7.5, Appendix |
 | A7 follow-up (2026-12-06) | A | n/a | 2026-12-06 follow-up, approved by Dhanush: added `limits.max_input_tokens_per_request` 50000 (A10 10.5; L7-A4 updated; no per-role output key because A10 gives no value); `incident.resolved` reason list reduced to `self_recovered` (A8 8.4); `sandbox_test_timeout` applies per activity attempt, hard cap per run. | None | 7.4, 7.5 |
+| A7 reason and signal lists vs A8 (2026-12-06 check) | C | n/a | Explicit decision, final verification 2026-12-06: reason and signal lists aligned with A8. Added `already_fixed`, `critic_revise_limit`, `recovery_failed` to the escalation reason list; added `POST /v1/actions/{id}/outcome` for signal `record_outcome`. `pause_fix` and `resume_fix` stay workflow-internal. | Open: A8 `resolve(resolution, user_id)` uses field `resolution`; A7 body uses `reason` (owner: Dhanush). | 7.4, 7.5, Appendix |
 
 ## Where Claude and ChatGPT disagreed
 
 ChatGPT pass pending (H2).
+
+2026-12-06 final sweep (S2): `webhook_basic` removed from the `auth_method` literal (A5 SC-02 allows HMAC or a token only). `action.blocked` reason now names a `dispatch_blocked_reason` code (A11 §11.9) or a check outcome code. `artifact.incident_id` may be NULL only for a knowledge artifact (CHECK added). The ERD tooltips mark nullable links as zero or one. Figure 1 has no separate at-a-glance figure (owner Dhanush, recorded in the Appendix). The readiness check (`/readyz`) is aligned with A12 by the A12 change; the alert duplicate key with a NULL `external_alert_id` stays open.
