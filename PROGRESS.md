@@ -77,10 +77,7 @@ Proposed fixes and approval boxes: [specs/reviews/2026-11-13-review-fixes.md](sp
 |---|---|---|
 | Fill "Reviewed by" and "Date" on A1–A13 | Dhanush | Before submission |
 | Run the ChatGPT pass on A1–A3 decisions and record disagreements (H2) | Dhanush | Before submission |
-| A1 text: point 1.2 / 1.5 self-approval to the A5 SC-04 decision; add the fix-approval "no answer" rule | Dhanush | Before submission |
-| A6 ADR-10: add Langfuse (self-hosted, redacted data only, view only) as decided in Layer 12 (Q12.8, L12-A3) | Dhanush | Before submission |
 | Check the A12 12.1 metric names against the metrics catalog approved on 2026-12-06 (only its outline was saved in the log) | Dhanush | Before submission |
-| Smaller spec fixes from the final verification: alert dedupe key when `external_alert_id` is null; alert grouping window and per-source timeouts (L07-10); `resolve` field name (`resolution` in A8 vs `reason` in A7); A8 §8.10 resend rule (R4-08, R4-09) | Dhanush | Before submission |
 | Chrome print preview of all artifacts (figures changed in the final verification) | Dhanush | Before submission |
 | A5 review: write-once `approval` row and partial unique index vs SC-14, SC-19; 2026-11-21 changes (SC-24, SC-26, AB-21, ST-20, RR-10); Layer 6 and 7 changes (AB-19, AB-20, SC-01, SC-04, SC-24, SC-25, AST-11, TA-8, RR-6, ST-17 to ST-19); AB-22, SC-27; who counts as "author" of a multi-commit deploy (SC-20); re-auth to approve dropped (RR-6): add MFA or re-entry before real production use | Dhanush | Before M0 |
 | Review A13 Sections D and E (decided by Claude on delegation) and the no-unit-test experiment (L13-A14, check at end of M2) | Dhanush | Before M0 |

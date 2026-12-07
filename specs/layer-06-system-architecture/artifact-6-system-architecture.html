@@ -111,7 +111,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <rect x="575" y="244" width="170" height="86" rx="6" class="uc"/><text x="660" y="266" font-weight="600">Sandbox</text><text x="660" y="284" class="lbl">no Docker, no route out</text><text x="660" y="300" class="lbl">ADR-07</text><text x="660" y="316" class="lbl">1 copy</text>
 <path d="M770,248 V324 A85.0,8 0 0 0 940,324 V248" class="fx"/><ellipse cx="855.0" cy="248" rx="85.0" ry="8" class="fx"/><text x="855" y="266" font-weight="600">PostgreSQL</text><text x="855" y="284" class="lbl">SQLAlchemy, Alembic</text><text x="855" y="300" class="lbl">ADR-04</text><text x="855" y="316" class="lbl">also holds Temporal state</text>
 <rect x="955" y="244" width="175" height="86" rx="6" class="box"/><text x="1042" y="266" font-weight="600">Temporal server</text><text x="1042" y="284" class="lbl">durable workflows</text><text x="1042" y="300" class="lbl">ADR-03</text><text x="1042" y="316" class="lbl">no Celery, no RQ</text>
-<rect x="20" y="346" width="540" height="44" rx="6" class="box"/><text x="290" y="373">Telemetry: OpenTelemetry, Prometheus, Grafana for operators only (ADR-10)</text>
+<rect x="20" y="346" width="540" height="44" rx="6" class="box"/><text x="290" y="373">Telemetry (operators only): OpenTelemetry, Prometheus, Grafana, Langfuse (ADR-10)</text>
 <path d="M575,348 V386 A277.5,6 0 0 0 1130,386 V348" class="fx"/><ellipse cx="852.5" cy="348" rx="277.5" ry="6" class="fx"/><text x="852" y="373">Artifact volume: logs, diffs, test output (pointer and hash in the DB)</text>
 <rect x="20" y="434" width="540" height="64" rx="6" class="bad" stroke-dasharray="6 4"/><text x="290" y="460">Kubernetes; Kafka, Redis, Celery, RQ; a vector database;</text><text x="290" y="480">one service for each module (microservices)</text>
 <rect x="580" y="434" width="550" height="64" rx="6" class="box"/><text x="855" y="460">Owner of every module: Dhanush</text><text x="855" y="480">L5 security reviews every module</text>
@@ -497,6 +497,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <tr><td>Metrics</td><td>Prometheus</td><td>Accept</td><td>Platform telemetry</td><td>Q6.31</td></tr>
 <tr><td>Dashboard</td><td>Grafana</td><td>Accept, for the platform's operators only. The product dashboard for engineers is ADR-11.</td><td>Platform telemetry</td><td>Q6.31</td></tr>
 <tr><td>Tracing</td><td>OpenTelemetry</td><td>Accept</td><td>Platform telemetry</td><td>Q6.31</td></tr>
+<tr><td>Model-call view</td><td>Langfuse (self-hosted)</td><td>Accept, for the platform's operators only. It receives redacted model spans: calls, tokens and cost. It is a view and sets no limit; <code>budget_entry</code> stays the source of truth (A10 10.8).</td><td>Platform telemetry</td><td>Q6.31; A12 Q12.8 (L12-A3)</td></tr>
 <tr><td>Development environment</td><td>Docker Compose</td><td>Accept</td><td>All processes</td><td>Q6.32</td></tr>
 <tr><td>Dependency management</td><td>uv</td><td>Accept</td><td>All processes</td><td>Q6.32</td></tr>
 </table>
@@ -539,7 +540,7 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <tr><td>ADR-07</td><td>AI-generated code must run in isolation; Docker access is close to root on the host.</td><td>Revised in Layer 11: no container has Docker access. One static, hardened sandbox container runs each test as a subprocess in a per-incident folder (A5 SC-17). The worker prepares the folder and collects the report.</td><td>No path from any container to the Docker host. Concurrent incidents share one container (separate user IDs). gVisor (<code>runtime: runsc</code>) is the upgrade.</td><td>Accepted</td><td>Q6.30, Q6.38</td></tr>
 <tr><td>ADR-08</td><td>Only one component may change production (A5 SC-15).</td><td>A separate executor container, a Temporal worker on its own task queue. It holds the only write credentials.</td><td>A fault in the worker cannot use write credentials.</td><td>Accepted</td><td>Q6.3, Q6.19</td></tr>
 <tr><td>ADR-09</td><td>Runbook retrieval in V1.</td><td>BM25 keyword search in the worker process, in memory (A10 10.9); no vector database.</td><td>No new service. Layer 10 confirmed the method.</td><td>Accepted</td><td>Q6.29</td></tr>
-<tr><td>ADR-10</td><td>Operators must see the platform's health.</td><td>OpenTelemetry, Prometheus, Grafana (operators only). Docker Compose and uv for development.</td><td>Grafana is for operators only. The product dashboard is ADR-11.</td><td>Accepted</td><td>Q6.31, Q6.32</td></tr>
+<tr><td>ADR-10</td><td>Operators must see the platform's health.</td><td>OpenTelemetry, Prometheus, Grafana (operators only). Docker Compose and uv for development. Revised 2026-12-07: Langfuse, self-hosted, for model calls, tokens and cost; redacted data only; a view, not a limit (A12 Q12.8).</td><td>Grafana is for operators only. The product dashboard is ADR-11.</td><td>Accepted</td><td>Q6.31, Q6.32</td></tr>
 <tr><td>ADR-11</td><td>Engineers need a dashboard (A2 2.3, revised 2026-11-21).</td><td>The API process serves server-rendered pages (Jinja2 templates, htmx). The pages call the same HTTP API, with the same login and roles. The live timeline uses SSE (A7 7.9). A settings page lets a platform admin set the model budget and the queue limit (A5 AST-9). Security rules: A5 SC-26.</td><td>One image, one code path, no Node toolchain. A rich client-side UI is not possible without a later change.</td><td>Accepted</td><td>Q6.23</td></tr>
 </table></div>
 
@@ -735,11 +736,12 @@ svg .tb{fill:var(--bad);stroke:none}svg .tbt{fill:var(--bg);font-size:10px;font-
 <tr><td>Sandbox: "no network"</td><td>It runs a temporary PostgreSQL inside itself, has an internal port and no route out.</td></tr>
 <tr><td>Worker network list without the package index</td><td>Approved package index added to the worker route (A11).</td></tr>
 <tr><td>One approved cloud provider by default; second admin for a provider change</td><td>Two providers: Anthropic main, OpenAI critic (D1). One platform admin changes the provider settings and an audit event is written; accepted risk AB-19 (D2).</td></tr>
+<tr><td>ADR-10: OpenTelemetry, Prometheus, Grafana</td><td>Langfuse added for model calls, tokens and cost: self-hosted, redacted data only, a view and not a limit (A12 Q12.8, L12-A3). Explicit decision, 2026-12-07.</td></tr>
 </table>
 <h3>Open items</h3>
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
-<tr><td>Data model, interfaces, retention: closed in A7. Grouping key and per-source timeouts stay open (A7 open item)</td><td>Dhanush</td><td>Layer 7 (closed); owner decision</td></tr>
+<tr><td>Data model, interfaces, retention, grouping key, per-source timeouts: closed in A7</td><td>Dhanush</td><td>Layer 7 (closed 2026-12-07)</td></tr>
 <tr><td>Workflow design, recovery pre-emption inside Temporal, notifier path: closed in A8</td><td>Dhanush</td><td>Layer 8 (closed)</td></tr>
 <tr><td>Retrieval method: closed in A10 (10.9). Model names and GPU sizing: not closed here (see PROGRESS open items)</td><td>Dhanush</td><td>Layer 10 (partly closed)</td></tr>
 <tr><td>Approval channel, executor design: closed in A11</td><td>Dhanush</td><td>Layer 11 (closed)</td></tr>

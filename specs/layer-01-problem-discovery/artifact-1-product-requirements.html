@@ -208,7 +208,7 @@ svg .ac{fill:var(--muted)}
 <tr><th>User</th><th>Need</th><th>Role with the platform</th></tr>
 <tr><td><b>On-call engineer</b> (first person to get the page)</td><td>Restore the service fast. Sleep and focus are protected.</td><td>Reads findings. Confirms severity. Can approve a revert. Can stop the platform or take over at any step (A11 §11.7).</td></tr>
 <tr><td><b>Service owner</b> (team manager of the failed service)</td><td>Know that the incident has an owner and a plan.</td><td>Receives the incident. Can approve a revert.</td></tr>
-<tr><td><b>Approver</b></td><td>Safe production.</td><td>This is <b>either</b> the on-call engineer <b>or</b> the service owner. One of them must approve every production change. The approver can be the author of the change. If the approver does not answer in the set time, the on-call backup level is asked (A11 §11.6).</td></tr>
+<tr><td><b>Approver</b></td><td>Safe production.</td><td>This is <b>either</b> the on-call engineer <b>or</b> the service owner. One of them must approve every production change. The author of the change can approve a revert or a config restore, but not the permanent fix (A5 SC-04). If the approver does not answer in the set time, the on-call backup level is asked (A11 §11.6). For a permanent fix, the backup approver is added to the request; if nobody answers before it expires, the fix stays a recommendation.</td></tr>
 <tr><td><b>Engineering management</b> (stakeholder)</td><td>Proof that the platform is worth the investment.</td><td>Reads the outcome measures (section 1.6).</td></tr>
 </table>
 
@@ -533,7 +533,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>Stop the platform or take over, at any step</td><td>Humans always keep control.</td></tr>
 <tr><td>Receive an escalation</td><td>The platform cannot continue by itself.</td></tr>
 </table>
-<div class="note"><b>Decision.</b> V1 has no pre-approved change list. A human approves <b>every</b> production change, <b>every</b> time. The approver is the on-call engineer or the service owner. The approver can be the author of the change. Rationale: at 2 AM the author is often the only person on call; the other controls still apply (policy checks, a review by a different model, an undo path, and the audit trail). The threat model (Layer 5) checks if self-approval must be forbidden for SEV1.</div>
+<div class="note"><b>Decision.</b> V1 has no pre-approved change list. A human approves <b>every</b> production change, <b>every</b> time. The approver is the on-call engineer or the service owner. The author of the change can approve a revert or a config restore. Rationale: at 2 AM the author is often the only person on call; the other controls still apply (policy checks, a review by a different model, an undo path, and the audit trail). The threat model decided that the author cannot approve the permanent fix (A5 SC-04).</div>
 
 <h3>How the platform decides (decision policies)</h3>
 <p>The platform uses two known decision policies. One sets how careful an action must be. The other sets how deep the reasoning must be.</p>
@@ -697,7 +697,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>B3</td><td>Numbers for the loop limits (time, steps, cost)</td><td>Closed (A2 2.4, provisional)</td><td>Dhanush</td><td>Layer 2 (Q2.16, Q2.18)</td></tr>
 <tr><td>B4</td><td>The undo path for a revert and for a fix, and how the platform knows the last known-good version</td><td>Partly closed (undo: A11 11.13)</td><td>Dhanush</td><td>Layer 11</td></tr>
 <tr><td>A5</td><td>How business impact is measured (users affected, lost income, SLA)</td><td>Unknown</td><td>Dhanush</td><td>Layer 12</td></tr>
-<tr><td>M11</td><td>Must self-approval be forbidden for SEV1? (separation of duties)</td><td>Unknown</td><td>Dhanush</td><td>Layer 5 (threat model)</td></tr>
+<tr><td>M11</td><td>Must self-approval be forbidden for SEV1? (separation of duties)</td><td>Closed: the author can approve a revert or a config restore, not the permanent fix (A5 SC-04)</td><td>Dhanush</td><td>Layer 5 (threat model)</td></tr>
 <tr><td>C1</td><td>Baseline: time to diagnose and recover today (from past incidents, or a timed manual run)</td><td>Unknown</td><td>Dhanush</td><td>Before targets are set</td></tr>
 <tr><td>C2</td><td>Target values for each outcome measure</td><td>Unknown</td><td>Dhanush</td><td>After C1, in Layer 12</td></tr>
 <tr><td>C3</td><td>Who decides that a diagnosis was correct, and against what</td><td>Unknown</td><td>Dhanush</td><td>Layer 12</td></tr>
@@ -719,12 +719,12 @@ svg .ac{fill:var(--muted)}
 <table>
 <tr><th>Decision</th><th>Section</th></tr>
 <tr><td>Route to the owning team and the person on call. Show the change author as evidence only.</td><td>1.2</td></tr>
-<tr><td>The approver is the on-call engineer or the service owner. The approver can be the author of the change.</td><td>1.2, 1.5</td></tr>
+<tr><td>The approver is the on-call engineer or the service owner. The author of the change can approve a revert or a config restore, not the permanent fix (A5 SC-04).</td><td>1.2, 1.5</td></tr>
 <tr><td>Recovery and the permanent fix run at the same time. Recovery revert is not held for the fix. Revert the recent change to the last known-good version.</td><td>1.3, 1.5</td></tr>
 <tr><td>V1 also proposes a permanent fix, in parallel with recovery. It proves the fix in a non-production copy, a different model reviews it, and the human approves it and merges it. The pipeline deploys it.</td><td>1.3, 1.5, 1.6</td></tr>
 <tr><td>A reviewer that uses a different model checks every proposal.</td><td>1.3, 1.5</td></tr>
 <tr><td>The severity check runs in parallel. It does not block the platform.</td><td>1.3, 1.5</td></tr>
-<tr><td>If the approver does not answer in a set time, the backup approver is asked. Silence is never approval.</td><td>1.3, 1.5</td></tr>
+<tr><td>If the approver does not answer in a set time, the backup approver is asked. Silence is never approval. A fix request that nobody answers expires, and the fix stays a recommendation (A11 §11.6).</td><td>1.2, 1.3, 1.5</td></tr>
 <tr><td>The platform listens for alert events. It does not depend on one channel.</td><td>1.3, 1.5</td></tr>
 <tr><td>Related alerts are grouped into one incident.</td><td>1.3, 1.4</td></tr>
 <tr><td>A self-recovered incident goes to "Resolved" with the reason "self_recovered". No human approval is needed (Dhanush, 2026-12-06).</td><td>1.3, 1.5</td></tr>
@@ -753,6 +753,7 @@ svg .ac{fill:var(--muted)}
 <tr><td>Recovery is verified against the normal level from before the incident.</td><td>Recovery is verified when the alert's own condition is clear for the whole watch window. The pre-incident level is shown to the human only.</td><td><b>Explicit decision, final verification 2026-12-06.</b> Matches A4 FR-13 and A11. The normal level is not a gate.</td></tr>
 <tr><td>The service owner is the backup approver. Cancel and take over: on-call engineer only.</td><td>The backup approver is the on-call backup level (A11 §11.6). Cancel and take over: the submitter or the approver (A11 §11.7).</td><td><b>Explicit decision, final verification 2026-12-06.</b> Matches A7, A8 and A11.</td></tr>
 <tr><td>Revert and undo name the same action with different words.</td><td>revert = undo in Artifact 8 and Artifact 11. The glossary line is in section 1.5.</td><td><b>Explicit decision, final verification 2026-12-06.</b> Term alignment only; the meaning does not change.</td></tr>
+<tr><td>The approver can be the author of any change (M11 open). No rule for a fix request that gets no answer.</td><td>The author can approve a revert or a config restore, not the permanent fix (A5 SC-04). A fix request with no answer expires; the fix stays a recommendation (A11 §11.6).</td><td><b>Explicit decision, 2026-12-07.</b> Follows A5 and A11.</td></tr>
 <tr><td>Assumption IDs have no layer prefix (A1, B3, E4 and so on).</td><td>Layer 1 keeps its legacy IDs. Later artifacts cite them as A1 E7, A1 C2 and so on.</td><td><b>Explicit decision, final verification 2026-12-06.</b> Renaming would change many references for no new content.</td></tr>
 </table>
 

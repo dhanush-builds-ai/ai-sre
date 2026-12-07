@@ -55,4 +55,6 @@ Owner answers (Dhanush, 2026-12-07), applied with Appendix and log rows:
 ## Smaller open items
 Alert dedupe key when `external_alert_id` is null (L07-16); alert grouping window and per-source timeouts (L07-10); `resolve` signal field name (`resolution`) vs A7 body field (`reason`); A12 Figure / A8 §8.10 resend wording (R4-08, R4-09); A8 Figure 4 arrows review→blocked and blocked→proposed stated in the caption, not drawn; A7 has no separate at-a-glance figure (exception recorded). Print preview in Chrome was not run for the changed figures; the headless renderer check is clean.
 
+Closed on 2026-12-07: A6 ADR-10 adds Langfuse; A7 drops `grouping_window` (grouping by the open-incident key, no time window), applies `source_read` 30 s to each source, and adds a unique index for alerts with no `external_alert_id`; A8 `resolve(reason, user_id)`; A1 follows A5 SC-04 on self-approval and A11 §11.6 on an unanswered fix request. R4-08 and R4-09 were already fixed.
+
 Working files (findings, rulings, fix reports, regression reports) were kept in the session scratchpad and are not part of the repository.

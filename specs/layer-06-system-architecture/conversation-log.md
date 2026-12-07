@@ -59,6 +59,7 @@ Focus: derive the architecture from responsibilities. Parts A and B must be comp
 | L06-8: secret store trust level | C | final verification 2026-12-06 | Explicit decision, final verification 2026-12-06. The secret store is a container in the trusted core and feeds the executor, as A5 states. | None | 6.7, Figure 6 |
 | L06-9: ADR revision rule | C | final verification 2026-12-06 | Explicit decision, final verification 2026-12-06. A revision keeps the ADR ID and adds a dated revision line. ADR-06 and ADR-07 follow this rule. | None | 6.5 |
 | L06-23: figures per section | C | final verification 2026-12-06 | Explicit decision, final verification 2026-12-06. Sections 6.4, 6.5, 6.6 and 6.8 use tables and no figure. The Appendix records this exception. | None | 6.4, 6.5, 6.6, 6.8, Appendix |
+| ADR-10 Langfuse | C | 2026-12-07 | Langfuse added to ADR-10, the technology table and Figure 1: self-hosted, redacted data only, a view and not a limit (A12 Q12.8). Grouping key and per-source timeouts closed in A7. | Setup effort for one operator (L12-A3): Dhanush, M4 | 6.6, ADR-10, Figure 1, Appendix |
 
 ## Assumptions (all provisional)
 
