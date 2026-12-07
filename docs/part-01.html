@@ -16,10 +16,10 @@
 <main><header class="cover"><div class="kick"><i>Part 01 / 13</i>7 sections · 11 diagrams</div><h1>Product Requirements Document</h1><p>Alerts already work. The unsolved cost is what happens after the alert.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 1: Problem Discovery &middot; <b>Built from.</b> None.</p>
+
 <p class="qs">No technology, tool, or vendor is named in this document. Every assumption is <b>provisional</b>.</p>
 
-<!-- ============ 1.1 ============ -->
+
 <h2 id="p1-s1"><span class="sec">1.1</span>Problem statement</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 474" role="img" aria-label="Overview of the product: people, the two incident phases, the guardrails, the success measures and the non-goals">
@@ -75,20 +75,20 @@
 <text x="10" y="466" class="lbl">Blue = platform work. Yellow = human decision. Green = verified result. Red = escalation or forbidden action. Outline = input or record.</text>
 </svg>
 </div>
-<p class="cap">Figure 1. The product at a glance. The platform starts recovery and a permanent fix at the same time. A human approves every production change.</p>
+<p class="cap">Figure 1. The product at a glance.</p>
 
 <p><b>Alert systems already work.</b> When a service fails, the existing alert system sends a message to people. The message can be an email, a chat message, or a ticket.</p>
 <p><b>The unsolved problem is what happens after the alert.</b> The engineer must restore the service and find the cause by hand. This takes a long time, and the work is tiring.</p>
 
 <h3>What the engineer does today</h3>
 <ol>
-<li>Read the alert. See which rule or limit it broke.</li>
+
 <li>Collect logs.</li>
-<li>Look at recent changes and who made them.</li>
-<li>Look at past incidents and knowledge documents.</li>
-<li>Join all of this information in their head.</li>
-<li>Form a hypothesis about the cause.</li>
-<li>Decide how to restore the service.</li>
+
+
+
+
+
 </ol>
 
 <div class="fig">
@@ -122,12 +122,12 @@
 
 <h3>What information the engineer needs to find the root cause</h3>
 <ul>
-<li>The alert and the rule or limit it broke.</li>
+
 <li>Logs and metrics.</li>
-<li>Recent changes, with the author of each change, and the difference in configuration.</li>
-<li>Past incidents that look the same.</li>
+
+
 <li>Knowledge documents.</li>
-<li>The health of other services that this service depends on.</li>
+
 </ul>
 <p>Today this information is in different places. This is the main reason why diagnosis is slow.</p>
 
@@ -148,7 +148,7 @@
 </ul>
 <div class="note"><b>Problem statement.</b> After an alert, engineers spend too much time collecting scattered evidence by hand, restoring the service, and finding the cause. A wrong diagnosis makes the incident worse. The product must reduce the time to recover and increase the accuracy of the diagnosis. It must make no production change without human approval, and every change must have an undo path.</div>
 
-<!-- ============ 1.2 ============ -->
+
 <h2 id="p1-s2"><span class="sec">1.2</span>Target users</h2>
 <table>
 <tr><th>User</th><th>Need</th><th>Role with the platform</th></tr>
@@ -159,12 +159,6 @@
 </table>
 
 <h3>How the platform finds the right owner</h3>
-<ul>
-<li>The platform keeps a maintained list: <b>service &rarr; owning team &rarr; manager &rarr; team members</b>.</li>
-<li>When an alert arrives, the platform looks up the failed service in this list.</li>
-<li>The platform reads the on-call schedule. It sends the incident to the owning team and to the person on call.</li>
-<li>The author of a recent change is shown <b>as evidence only</b>. The platform does not give the incident to this person.</li>
-</ul>
 <div class="fig">
 <svg viewBox="0 0 1000 156" role="img" aria-label="Owner routing: how the platform finds the owning team and the person on call">
 <defs><marker id="p1-a7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -182,10 +176,10 @@
 <text x="10" y="152" class="lbl">Blue = platform step. Yellow = fallback to a human. Red = no owner in the list.</text>
 </svg>
 </div>
-<p class="cap">Figure 3. Owner routing. The incident goes to the owning team and the person on call. An unmapped service goes to the fallback. The author of a recent change is evidence only.</p>
+<p class="cap">Figure 3. Owner routing.</p>
 <div class="note"><b>Unmapped services.</b> A service can have no owner in the list, or the list can be old. The fallback is the platform team on-call (A4 FR-03).</div>
 
-<!-- ============ 1.3 ============ -->
+
 <h2 id="p1-s3"><span class="sec">1.3</span>User journey</h2>
 <p class="qs">Reference scenario: a deployment changes a configuration value, and the application returns HTTP 500 errors.</p>
 
@@ -224,7 +218,7 @@
 <text x="8" y="306" class="lbl">The fix track starts when the diagnosis is accepted and runs in parallel (Figure 5). Every step writes to the provenance record. A human can stop or take over at any step.</text><text x="8" y="321" class="lbl">Any step can end in "escalate to human" (see Figure 7).</text>
 </svg>
 </div>
-<p class="cap">Figure 4. Swimlane diagram, phase 1: recovery. Step numbers match the journey list below. Yellow = human. Blue = platform. Green = service recovered.</p>
+<p class="cap">Figure 4. Swimlane diagram, phase 1: recovery. Yellow = human. Blue = platform. Green = service recovered.</p>
 
 <div class="fig">
 <svg viewBox="0 0 1100 268" role="img" aria-label="Swimlane diagram of the permanent fix phase">
@@ -251,29 +245,29 @@
 <text x="8" y="242" class="lbl">Starts when the diagnosis is accepted, in parallel with recovery. If the human rejects the fix, the fix stays a recommendation. The incident state changes only when recovery ends.</text><text x="8" y="258" class="lbl">After approval, the human merges the proposed fix. The pipeline deploys it.</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Swimlane diagram, phase 2: permanent fix. The fix is proven, reviewed, and approved before the pipeline deploys it.</p>
+<p class="cap">Figure 5. Swimlane diagram, phase 2: permanent fix.</p>
 
 <h3>The journey in the reference scenario</h3>
 <ol>
-<li>A deployment changes a configuration value. The application starts to return HTTP 500 errors.</li>
-<li>The monitoring system detects the incident and sends an alert. The alert gives the initial severity.</li>
-<li>The platform listens for alert events. It groups related alerts into one incident.</li>
-<li>The platform finds the owner of the service and the person on call.</li>
-<li>The platform collects the alert details, logs, metrics, recent changes (with the configuration difference), past incidents, and knowledge documents.</li>
-<li>In parallel, a human confirms or changes the severity. The platform does not wait for this step.</li>
-<li>The platform finds that the errors started after the recent change. It proposes to <b>revert the change</b> to the last known-good version. It shows the evidence and a confidence level.</li>
-<li>A reviewer that uses a <b>different model</b>, with a new context, reviews the proposal and looks for faults.</li>
-<li>A human approves the revert. If the approver does not answer in a set time, the platform asks the backup approver.</li>
+
+
+
+
+
+
+
+
+
 <li>The platform applies the revert.</li>
-<li>The platform watches the same signals that caused the alert. The alert's own condition must be clear for the whole watch window. The level before the incident is shown to the human only.</li>
-<li>The service is recovered. The fix track may still be running.</li>
-<li>In parallel with the revert, the platform proposes a permanent fix for the root cause. In the reference scenario, this is a correct configuration value. The platform proposes it as a proposed change for human review when the value is in a repository file that the admin lists. It can also propose a code change that validates the value. For a value held only in the config store, it recommends the value to a human.</li>
-<li>The platform proves the fix in a non-production copy of the application.</li>
-<li>The reviewer that uses a different model reviews the fix.</li>
-<li>A human approves the fix. The fix must have an undo path.</li>
-<li>The human merges the proposed fix. The pipeline deploys it.</li>
-<li>The platform watches the same signals again for the watch window.</li>
-<li>The platform marks the incident resolved. It writes a report with the root cause, the fix, and the full audit trail.</li>
+
+
+
+
+
+
+
+
+
 </ol>
 
 <h3>When something goes wrong</h3>
@@ -308,7 +302,7 @@
 <li>The provenance record keeps the location of each source and the cleaned extract. An engineer with the correct access can open the original source.</li>
 </ul>
 
-<!-- ============ 1.4 ============ -->
+
 <h2 id="p1-s4"><span class="sec">1.4</span>Core use cases</h2>
 <div class="fig">
 <svg viewBox="0 0 900 610" role="img" aria-label="Use case diagram">
@@ -356,7 +350,7 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 6. Use case diagram. Monitoring starts UC1. A reviewer that uses a different model takes part in UC4 and UC8. UC2 includes UC3. UC7 extends UC2. Yellow = human decision. Red = escalation.</p>
+<p class="cap">Figure 6. Use case diagram. Yellow = human decision. Red = escalation.</p>
 
 <table>
 <tr><th>ID</th><th>Use case</th><th>Result</th></tr>
@@ -378,7 +372,7 @@
 <tr><td>Group alerts<br>Gather evidence from many sources<br>Join and summarize the evidence<br>Rank hypotheses<br>Propose a revert<br>Propose a permanent fix and prove it in a non-production copy</td><td>Decide to change production<br>Set the business severity<br>Approve or reject the permanent fix<br>Handle new or unclear cases<br>Talk to customers</td></tr>
 </table>
 
-<!-- ============ 1.5 ============ -->
+
 <h2 id="p1-s5"><span class="sec">1.5</span>Product boundaries</h2>
 <h3>Assistant or platform?</h3>
 <table>
@@ -432,7 +426,7 @@
 <text x="14" y="276" class="lbl">Solid = normal path. Red dashed = escalation. Green dashed = self-recovery.</text><text x="14" y="292" class="lbl">A human can stop the platform in any state. A stop ends the incident as "Cancelled". A take over ends it as "Escalated".</text>
 </svg>
 </div>
-<p class="cap">Figure 7. State diagram of an incident, phase 1: recovery. The fix track (Figure 8) starts in parallel when the diagnosis is accepted. Every red path ends with a human.</p>
+<p class="cap">Figure 7. State diagram of an incident, phase 1: recovery.</p>
 
 <div class="fig">
 <svg viewBox="0 20 1000 280" role="img" aria-label="State diagram of the permanent fix phase">
@@ -463,7 +457,7 @@
 <text x="14" y="284" class="lbl">Solid = normal path. Red dashed = fix ends with a recommendation. The fix stays merged if errors return. A human can stop the platform in any state.</text>
 </svg>
 </div>
-<p class="cap">Figure 8. State diagram, phase 2: permanent fix. The track starts when the diagnosis is accepted, in parallel with recovery. A failed proof, a rejection, or an expired approval ends the fix track with a recommendation. While recovery is open, the incident state does not change; it escalates when recovery ends. If errors return after a merged fix, the fix stays merged and the case escalates. A human can ask for a revert. The service stays on the recovered version.</p>
+<p class="cap">Figure 8. State diagram, phase 2: permanent fix.</p>
 
 <h3>Human checkpoints (V1)</h3>
 <table>
@@ -478,7 +472,7 @@
 <div class="note"><b>Decision.</b> V1 has no pre-approved change list. A human approves <b>every</b> production change, <b>every</b> time. The approver is the on-call engineer or the service owner. The approver can be the author of the change. Rationale: at 2 AM the author is often the only person on call; the other controls still apply (policy checks, a review by a different model, an undo path, and the audit trail). The threat model kept this rule; the approval records a reason (A5 SC-04).</div>
 
 <h3>How the platform decides (decision policies)</h3>
-<p>The platform uses two known decision policies. One sets how careful an action must be. The other sets how deep the reasoning must be.</p>
+
 <table>
 <tr><th>Policy</th><th>Question it answers</th><th>Rule in V1</th></tr>
 <tr><td><b>Type 1 / Type 2 decisions</b> (one-way door / two-way door)</td><td>Can the action be undone?</td><td><b>Type 2</b> (can be undone): reading evidence, a revert, and a permanent fix with an undo path. A revert and a fix still need human approval.<br><b>Type 1</b> (cannot be undone): deletion and irreversible changes. Not allowed in V1.</td></tr>
@@ -509,7 +503,7 @@
 <g class="lbl"><text x="306" y="68">no rule</text><text x="551" y="68">yes</text><text x="223" y="160">escalation rule</text><text x="458" y="142">low score, new kind,</text><text x="458" y="155">or conflict</text><text x="778" y="142">review rejects</text><text x="913" y="142">rejects or</text><text x="913" y="155">expires</text><text x="635" y="117" text-anchor="middle">Type 1 (cannot undo):</text><text x="635" y="130" text-anchor="middle">not allowed in V1</text></g>
 </svg>
 </div>
-<p class="cap">Figure 9. Escalation decision flow. Fast rules first (System 1), then a rubric (System 2). Only a Type 2 action is proposed. A revert that is rejected, or whose approval expires, also escalates. The same flow applies to a permanent fix, except that a rejected fix stays a recommendation and the service stays recovered (Figure 8).</p>
+<p class="cap">Figure 9. Escalation decision flow.</p>
 
 <h3>What gives engineers trust</h3>
 <ul>
@@ -521,7 +515,7 @@
 </ul>
 <div class="note"><b>Limitation.</b> A reviewer with a different model reduces shared errors, but it does not remove them. The human approval stays necessary.</div>
 
-<!-- ============ 1.6 ============ -->
+
 <h2 id="p1-s6"><span class="sec">1.6</span>Success definition</h2>
 <h3>Smallest useful product (V1)</h3>
 <p>V1 is useful when the platform can do these things:</p>
@@ -553,7 +547,7 @@
 <text x="10" y="182" class="lbl">Blue = check step. Green = verified result. Red = escalation.</text>
 </svg>
 </div>
-<p class="cap">Figure 10. Recovery check. The alert's own condition must stay clear for the whole watch window. The level before the incident is shown to the human and is not a gate.</p>
+<p class="cap">Figure 10. Recovery check.</p>
 <h3>Outcome measures</h3>
 <table>
 <tr><th>Measure</th><th>Meaning</th><th>Baseline (today)</th><th>Target</th></tr>
@@ -571,18 +565,18 @@
 <p>Use the reference scenario on a dummy application. The dummy application is a small web application that the team builds for the demonstration and for tests. The team simulates each failure in it, for example a deployment with a bad configuration value. No real incident data is used. Show these steps in order: alert, alerts grouped, owner found, evidence shown, hypothesis with confidence, revert proposed, review by a different model, human approval, revert applied, signals watched until healthy. At the same time, show the fix track: root cause found, permanent fix proposed and proven in a non-production copy, fix reviewed, fix approved, fix applied, signals watched again, report and audit trail.</p>
 <p>Then do a second, short run with missing evidence, also simulated in the dummy application. Stakeholders must see the platform say "not enough information" and escalate.</p>
 
-<!-- ============ 1.7 ============ -->
+
 <h2 id="p1-s7"><span class="sec">1.7</span>Explicit non-goals</h2>
 <h3>The platform must never</h3>
 <div class="no"><ol>
-<li>Make a production change or deployment without human approval.</li>
+
 <li>Leak sensitive data or secrets.</li>
-<li>Write to any service other than the affected service. (Reading related services is allowed.)</li>
+
 <li>Delete data.</li>
-<li>Turn off or silence alerts and monitoring.</li>
+
 <li>Change access or permissions.</li>
 <li>Claim success without independent verification.</li>
-<li>Apply a change that has no undo path. (Irreversible changes are not allowed in V1.)</li>
+
 <li>Take silence as approval.</li>
 </ol></div>
 
@@ -605,9 +599,9 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 11. Scope of the platform in V1. Reads are allowed for the affected and related services. Writes reach only the affected service, after approval. The right column lists actions that are never allowed.</p>
+<p class="cap">Figure 11. Scope of the platform in V1.</p>
 <p class="qs">Tools, environments, and limits (language, cost, number of incidents) are for Layer 2.</p>
 
-<!-- ============ Acceptance ============ -->
+
 <div class="pager"><span></span><a class="next" href="part-02.html"><small>Next</small>Part 2. Scope and Constraints Document</a></div></main></div>
 <div class="lb" hidden></div><script src="assets/site.js"></script></body></html>

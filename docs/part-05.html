@@ -16,13 +16,10 @@
 <main><header class="cover"><div class="kick"><i>Part 05 / 13</i>8 sections · 6 diagrams</div><h1>Threat Model</h1><p>Every input the model reads is untrusted. Controls come before any action.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 5: Threat Modeling &middot; <b>Built from.</b> Artifacts 3 and 4 (and the standing decisions of Artifacts 1 and 2).</p>
-<p class="qs">Focus of this layer: set the trust boundaries before the platform allows any AI-generated action. Every input that the model reads is hostile until shown otherwise. Each security control (section 5.6) has exactly one label. The other sections describe threats, not decisions, so they carry no label:
-<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
-<span class="L D">Decision</span> was made in this layer.
-<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
 
-<!-- ============ 5.1 ============ -->
+
+
+
 <h2 id="p5-s1"><span class="sec">5.1</span>Assets</h2>
 <div class="fig">
 <svg viewBox="0 0 1150 495" role="img" aria-label="Threat model at a glance: threat actors enter through attack surfaces at six trust boundaries, controls outside the model check them, and the controls protect the assets">
@@ -80,7 +77,7 @@
 <text x="10" y="485" class="lbl">Red = malicious actor or abuse case. White actor = no intent. Red circle = trust boundary TB-1 to TB-6. Grey text under each surface = check at the crossing. C, I, A, N = property kept.</text>
 </svg>
 </div>
-<p class="cap">Figure 1. The threat model at a glance. Eight threat actors enter through nine attack surfaces at six trust boundaries. Controls outside the model check each crossing and protect eleven assets. The bottom row gives the abuse cases, the residual risks and the tests.</p>
+<p class="cap">Figure 1. The threat model at a glance.</p>
 
 <p>An asset is something that an attacker or a fault can damage. The property column names what must be kept: C = confidentiality, I = integrity, A = availability, N = non-repudiation (nobody can deny an action).</p>
 <table>
@@ -98,9 +95,9 @@
 <tr><td>AST-11</td><td>Platform configuration in the database: integrations, MCP servers, model providers, limits, ownership directory, on-call shifts</td><td>I</td><td>PostgreSQL. Changed only through the admin API; every change is audited with before and after values.</td></tr>
 </table>
 
-<!-- ============ 5.2 ============ -->
+
 <h2 id="p5-s2"><span class="sec">5.2</span>Threat actors</h2>
-<p>A threat actor is a person or a cause that can damage an asset. Some actors have no intent. A faulty model and a crashed worker do damage without a motive, so this model includes them.</p>
+
 <table>
 <tr><th>ID</th><th>Actor</th><th>Intent</th><th>Access that the actor has</th><th>Main target</th></tr>
 <tr><td>TA-1</td><td>External user of the target application</td><td>Malicious</td><td>Can put any text in a request (header, body, user name). The application writes it to logs and traces.</td><td>The model, through evidence (AB-01)</td></tr>
@@ -113,9 +110,9 @@
 <tr><td>TA-8</td><td>A rogue or compromised platform administrator</td><td>Malicious</td><td>Can change platform settings through the admin API: integrations, model providers, users, teams, ownership, on-call (Layer 7).</td><td>Integrations, ownership and on-call (to make a friend an approver), a change of the model provider (one admin; audit event; accepted risk, RR-10, SC-24). Cannot approve (SC-04).</td></tr>
 </table>
 
-<!-- ============ 5.3 ============ -->
+
 <h2 id="p5-s3"><span class="sec">5.3</span>Attack surfaces</h2>
-<p>An attack surface is a place where data or a request enters the platform. Each surface crosses one trust boundary (section 5.4). The smallest surface is a surface that does not exist. So V1 removes three surfaces fully: a shell, arbitrary SQL, and URL fetching.</p>
+<p>V1 has no shell, no arbitrary SQL and no URL fetching.</p>
 <table>
 <tr><th>ID</th><th>Surface</th><th>What can enter</th><th>Boundary</th></tr>
 <tr><td>SF-1</td><td>Intake: alert webhook, HTTP API, CLI, dashboard</td><td>Alerts, submissions, approvals, stop requests, audit queries</td><td>TB-1</td></tr>
@@ -127,15 +124,15 @@
 <tr><td>SF-7</td><td>Sandbox: AI-generated code and tests</td><td>Code that tries to escape or connect out</td><td>TB-4</td></tr>
 <tr><td>SF-8</td><td>Approval channel</td><td>An approval from the wrong person, or a changed approval</td><td>TB-5</td></tr>
 <tr><td>SF-9</td><td>Executor to pipeline and config store</td><td>A duplicate, changed, or unapproved action</td><td>TB-6</td></tr>
-<tr class="grp"><td colspan="5">Removed in V1 (no tool exists)</td></tr>
+<tr class="grp"><td colspan="4">Removed in V1 (no tool exists)</td></tr>
 <tr><td>SF-X1</td><td>General shell for the agent</td><td>&mdash; A shell exists only inside the sandbox.</td><td>&mdash;</td></tr>
 <tr><td>SF-X2</td><td>Arbitrary SQL against application or platform data</td><td>&mdash; V1 has no tool that queries application data.</td><td>&mdash;</td></tr>
 <tr><td>SF-X3</td><td>Fetching a URL found in evidence</td><td>&mdash; Outbound traffic goes only to allow-listed integration hosts.</td><td>&mdash;</td></tr>
 </table>
 
-<!-- ============ 5.4 ============ -->
+
 <h2 id="p5-s4"><span class="sec">5.4</span>Trust boundaries</h2>
-<p>A trusted component enforces a security rule. An untrusted component can be wrong or hostile, so a trusted component must check its output. The model is untrusted. This is true for the agent model and for the critic model. The critic's verdict is a signal. It is never an authorization.</p>
+<p>The agent model and the critic model are untrusted. The critic's verdict is a signal, never an authorization.</p>
 
 <div class="fig">
 <svg viewBox="0 0 1150 430" role="img" aria-label="Component diagram with trust zones and six numbered trust boundaries">
@@ -202,7 +199,7 @@
 <text x="20" y="425" class="lbl">Red dashed = untrusted zone. Blue dashed = trusted core. Grey dashed = outside the platform. Red circle = trust boundary TB-1 to TB-6. Every component also writes to the audit store (lines not drawn).</text>
 </svg>
 </div>
-<p class="cap">Figure 2. Component diagram with trust zones. The model and the sandbox sit inside the platform but in an untrusted zone. Only the executor crosses into the pipeline and the config store, and only with a signed approval.</p>
+<p class="cap">Figure 2. Component diagram with trust zones.</p>
 
 <h3>Trust level of each component</h3>
 <table>
@@ -233,9 +230,9 @@
 <tr><td>Verifier</td><td>The alert's own signals, straight from monitoring</td><td>The verification result in the audit record</td></tr>
 </table>
 
-<!-- ============ 5.5 ============ -->
+
 <h2 id="p5-s5"><span class="sec">5.5</span>Abuse cases</h2>
-<p>An abuse case is a use of the platform that causes harm. The reference scenario gives the examples: shop-api, config v42 with the value <code>"30s"</code>, HTTP 500 errors.</p>
+
 
 <div class="fig">
 <svg viewBox="0 0 1150 660" role="img" aria-label="Two attack trees: an unsafe change reaches production, and incident data or secrets leave the organization">
@@ -276,7 +273,7 @@
 <text x="10" y="632" class="lbl">White = attack step. Blue = control (section 5.6), with its control IDs. The first branch of the first tree is not fully blocked: a steered but allowed proposal stays a residual risk (RR-1).</text>
 </svg>
 </div>
-<p class="cap">Figure 3. Two attack trees. The first has the most serious goal: an unsafe change reaches production. The second has the goal that incident data or secrets leave the organization. Each branch must pass a control that is outside the model.</p>
+<p class="cap">Figure 3. Two attack trees.</p>
 
 <div class="tw"><table class="reg">
 <tr><th>ID</th><th>Abuse case</th><th>Actor</th><th>Surface</th><th>Harm if not stopped</th><th>Controls</th></tr>
@@ -304,7 +301,7 @@
 <tr><td>AB-22</td><td>A script that the investigator writes in code mode tries to read files, open a network connection, import a module, or exhaust the CPU or memory of the worker.</td><td>TA-5</td><td>SF-5, SF-6</td><td>Access to worker credentials; the worker stops for every incident</td><td>SC-27</td></tr>
 </table></div>
 
-<!-- ============ 5.6 ============ -->
+
 <h2 id="p5-s6"><span class="sec">5.6</span>Security controls</h2>
 <p>A control is valid only if it is enforced outside the model. A rule in the prompt is not a control. The executor and the approval gate are plain code. The model cannot change them.</p>
 
@@ -332,7 +329,7 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 4. Flowchart of the approval check at the approval gate and the executor. The author of the faulty change may approve any action, including the permanent fix (SC-04, M11); the approval records a reason.</p>
+<p class="cap">Figure 4. Flowchart of the approval check at the approval gate and the executor.</p>
 
 <div class="fig">
 <svg viewBox="0 0 1150 440" role="img" aria-label="Sequence diagram of an approved config restore">
@@ -377,45 +374,45 @@
 <text x="20" y="435" class="lbl">The agent never talks to the executor or the config store. Step 8 names the absolute target "v41", not "previous version".</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Sequence diagram of an approved config restore in incident A. The right column names the control that acts at each step.</p>
+<p class="cap">Figure 5. Sequence diagram of an approved config restore in incident A.</p>
 
 <div class="tw"><table class="reg">
-<tr><th>ID</th><th>Control</th><th>Label</th><th>Enforced by</th><th>Stops</th></tr>
-<tr class="grp"><td colspan="6">Identity and access</td></tr>
-<tr><td>SC-01</td><td>Identity comes from <b>one</b> login mode for each deployment (SC-25): own login (default) or the organization's single sign-on (OIDC, by configuration). With single sign-on, the CLI logs in with a device-code flow. The API accepts short-lived tokens only. No shared accounts. This applies to the CLI, the API, and the dashboard (A2, revised 2026-11-21). Depends on L5-A1.</td><td><span class="L D">Decision</span></td><td>Intake and auth</td><td>AB-06</td></tr>
-<tr><td>SC-02</td><td>A monitoring webhook is accepted only with a valid HMAC signature. If the sender cannot sign, it must send a per-source secret token over TLS. A signed request carries a timestamp, and the platform rejects it outside a 5-minute window. A replayed alert is also grouped into the open incident (FR-02). Platform service accounts are separate from human identities. Depends on L5-A7.</td><td><span class="L D">Decision</span></td><td>Intake and auth</td><td>AB-17</td></tr>
-<tr><td>SC-03</td><td>Roles from the ownership list and the on-call schedule, checked on the server for every request. <b>Viewer:</b> owning team. <b>Submitter:</b> owning team, on-call of that service, platform team on-call (FR-03). <b>Approver:</b> on-call or owner of that service at that time. <b>Platform admin:</b> configures the platform. <b>Backup approver:</b> the on-call backup level of that service (A7, A11). <b>Cancel and take over:</b> the submitter or the approver of that incident (A7, A11). A failed check returns 403 and writes an audit entry. Depends on L5-A5.</td><td><span class="L D">Decision</span></td><td>Intake and auth, approval gate</td><td>AB-05, AB-06, AB-17, AB-18, AB-20</td></tr>
-<tr><td>SC-04</td><td>Separation of duties. The author of the faulty change can approve every action for the incident: a revert, a config restore and the permanent fix (M11, simplified 2026-12-07). An approval by the author must carry a reason (A7). The other controls still apply: policy checks, sandbox tests, the critic model, branch protection and the audit record. The platform admin cannot approve: the admin role is held by a separate admin account (Layer 7). The platform's own identity cannot approve.</td><td><span class="L D">Decision</span></td><td>Approval gate</td><td>AB-06, AB-07</td></tr>
-<tr><td>SC-05</td><td>Target scope lock. The incident's service is fixed at intake. The incident's owner is also fixed at intake. The tool layer accepts queries only for that service and its declared dependencies (read only, A1 1.5). Any other target is rejected and logged.</td><td><span class="L D">Decision</span></td><td>Tool layer</td><td>AB-05, AB-18</td></tr>
-<tr><td>SC-25</td><td>Login modes. Each deployment uses <b>one</b> mode, set by configuration: <b>own login</b> (default) or the organization's single sign-on. Own login: a platform admin creates every account (no self-signup); passwords are hashed with Argon2id; 5 failed attempts lock the account; rate limits per IP address; every login, failure, lockout and reset writes an audit event. To approve a production action, a valid session is enough; there is no password re-entry (Layer 11, risk accepted in RR-6). <b>No MFA in V1</b> (RR-6). A change of login mode or single sign-on needs a second platform admin. The approver must differ from the proposer.</td><td><span class="L D">Decision</span></td><td>Intake and auth, approval gate</td><td>AB-06, AB-20, AB-21</td></tr>
-<tr><td>SC-26</td><td>Dashboard. The API serves it, and it calls only the HTTP API, with the same roles (SC-03). The session cookie is HttpOnly, Secure and SameSite=Strict. Every write request carries a CSRF token. Evidence and model output are shown as text only, never as HTML. A strict Content Security Policy blocks inline scripts and third-party sources. An approval in the dashboard needs a valid session (SC-25), as in the CLI.</td><td><span class="L D">Decision</span></td><td>Intake and auth, approval gate</td><td>AB-21</td></tr>
-<tr class="grp"><td colspan="6">Model input and output</td></tr>
-<tr><td>SC-06</td><td>Mediated access. The tool layer holds the credentials. The agent calls typed tools. The model never sees a credential.</td><td><span class="L F">Fixed</span> A2 2.1, 2.3</td><td>Tool layer, secret store</td><td>AB-02</td></tr>
-<tr><td>SC-07</td><td>A tool allow list for each phase. Every argument is checked against a schema and against SC-05. V1 has <b>no</b> general shell (a shell exists only in the sandbox), <b>no</b> SQL tool, and <b>no</b> URL-fetch tool. Investigation tools are read only. The agent's only writes are to its own incident record and the sandbox. The executor opens the fix branch and pull request after the checks pass.</td><td><span class="L D">Decision</span></td><td>Tool layer</td><td>AB-01, AB-02, AB-12, AB-13</td></tr>
-<tr><td>SC-08</td><td>Outbound traffic only to allow-listed integration hosts (A2 2.1): the approved model providers, monitoring, Git, CI/CD, error tracker, chat, and the approved Python package index (the worker fetches packages for the lockfile venv build, Layer 11). A URL in evidence is text, never a target.</td><td><span class="L D">Decision</span></td><td>Network rules</td><td>AB-12, AB-19</td></tr>
-<tr><td>SC-09</td><td><b>Rules-only redaction</b>, on evidence before it is stored, shown, or sent to a model, and again on model output. Rules: known secret formats (cloud keys, tokens, private keys, connection strings, JWTs), key names (<code>password=</code>, <code>secret=</code>, <code>token=</code>), high-entropy strings, and personal-data patterns (email, phone, card number with a checksum). <b>Keep known IDs:</b> before the high-entropy rule runs, values in a known ID format from a known field stay visible: commit SHAs and image digests in deploy history, trace and span IDs in trace context, config version IDs and content hashes in config history. The diagnosis and the approval hash (SC-14) need them. <b>Fail closed:</b> if the redactor fails, the evidence is marked "missing" and is never sent raw. A secret fingerprint (A1 E8) is a keyed hash, so a short secret cannot be guessed from its fingerprint. A secret in model output is redacted, flagged, and treated as a redaction defect.</td><td><span class="L D">Decision</span></td><td>Tool layer</td><td>AB-01, AB-14, AB-19</td></tr>
-<tr><td>SC-10</td><td>Prompt structure. Instructions only in the system role. Evidence only in untrusted-data blocks with random boundary markers, after SC-09 and a length cap. Control characters are removed. The injection classifier, a small, fast model behind the inference gateway, checks each evidence item after SC-09 and flags text such as "ignore previous instructions" in the audit record. The flag is a signal, not a block.</td><td><span class="L D">Decision</span></td><td>Tool layer</td><td>AB-01</td></tr>
-<tr><td>SC-11</td><td>Every model output is checked against its schema. The platform never repairs an output and never acts on part of it. Retry with the parse error, at most 3 attempts (QR-04), then escalate. An output that cites an evidence ID that is not in the incident record is rejected. Builds on A4 QR-04 (3 attempts).</td><td><span class="L D">Decision</span></td><td>Tool layer</td><td>AB-04</td></tr>
-<tr><td>SC-12</td><td>A critic with a model that differs from the investigator, diagnoser and fixer models checks every proposal in a new context. The approval screen shows the supporting <b>and</b> the contradicting evidence (FR-07).</td><td><span class="L F">Fixed</span> A1 1.5, A4 FR-11</td><td>Review step</td><td>AB-01, AB-03</td></tr>
-<tr><td>SC-24</td><td>Model providers. Default: <b>two cloud providers</b>. OpenAI approval for incident data is open (L10-A1). Anthropic serves the main model (investigator, diagnoser, fixer) and a small model for the injection classifier. OpenAI serves the critic model. Self-hosted models are an option by configuration only. Only a platform admin sets or changes the provider or model, through the admin API. <b>One platform admin is enough: no second admin approves a model provider change.</b> The change writes an audit event with before and after values. The second-admin rule stays for login mode and single sign-on (SC-25). Accepted risk: AB-19, RR-10. The API key is in the secret store (SC-23); the configuration holds its name only. The provider host is added to the outbound allow list (SC-08). Redaction (SC-09) runs before every model call. No automatic fallback from one provider to another. The critic model must differ from the investigator, diagnoser and fixer models. A change that sets them equal is refused (409), and the platform does not start if they are equal.</td><td><span class="L D">Decision</span></td><td>Inference gateway, network rules</td><td>AB-19</td></tr>
-<tr><td>SC-27</td><td>Code mode. A model-written script runs in Pydantic Monty in the worker: no file system, network, environment or imports, time and memory limits. Each code run stops after 60 s (setting <code>limits.code_run_timeout_seconds</code>, provisional). It can call only the investigator's read functions, and each call passes the tool layer checks (SC-06). Off by default. A developer-only experiment switch (experiments.toml, A13); no admin or end user can change it.</td><td><span class="L D">Decision</span></td><td>Worker, tool layer</td><td>AB-22</td></tr>
-<tr class="grp"><td colspan="6">Changes and execution</td></tr>
-<tr><td>SC-13</td><td>Policy checks on every patch before review: reject a Type 1 effect (data deletion, a destructive migration), code that logs, prints, or sends environment variables or secret-named values, and a new outbound call.</td><td><span class="L D">Decision</span></td><td>Policy checks</td><td>AB-02, AB-09</td></tr>
-<tr><td>SC-14</td><td>Each approval is bound to a hash of what was reviewed: the pull request head commit SHA (fix), the artifact digest and target version (redeploy), or the config version ID and content hash (restore). The platform signs the approval record with a key that the agent cannot reach. The executor checks the signature, the hash, the expiry (QR-05), and single use: one first dispatch, plus at most one re-dispatch with the same key after reconciliation (SC-16). A mismatch is rejected and goes back to review.</td><td><span class="L D">Decision</span></td><td>Approval gate, executor</td><td>AB-06, AB-08, AB-20</td></tr>
-<tr><td>SC-15</td><td>The executor is the only component that calls the pipeline or the config store. Every action names an absolute target (<code>restore config v41</code>), carries an idempotency key (incident ID + action ID), and checks a precondition (current version = v42; else do nothing and escalate). The executor-only rule is fixed by A2 2.3 and A4 FR-12. This layer adds the target, key, and precondition.</td><td><span class="L D">Decision</span></td><td>Executor</td><td>AB-02, AB-10</td></tr>
-<tr><td>SC-16</td><td>An intent record is saved before dispatch. After a crash the executor never retries blind. It reads the real state (pipeline run by key, deployed version, config version, pull request state). Done: record it. Not done, approval valid, precondition true: run once with the same key. Not clear: escalate. Depends on L5-A4.</td><td><span class="L D">Decision</span></td><td>Executor</td><td>AB-11</td></tr>
-<tr><td>SC-17</td><td>Sandbox hardening: non-root user, read-only root file system, all capabilities dropped, default seccomp profile, no Docker socket, no network route out, CPU, memory, process, and time limits (a run is killed at the hard cap of 120 s, process group; setting <code>limits.sandbox_hard_cap_seconds</code>, provisional), dummy credentials, incident folder deleted at incident close. One static container; no container has Docker access; each test run is a subprocess under its own user ID (Layer 11). Builds on the A2 2.3 sandbox. Depends on L5-A6.</td><td><span class="L D">Decision</span></td><td>Sandbox</td><td>AB-02, AB-09, AB-16</td></tr>
-<tr><td>SC-18</td><td>A verifier outside the agent reads the alert's own signals from monitoring and compares them to the baseline in plain code (FR-13). The model's claim is never proof. Sandbox test results come from the sandbox report, which the worker collects.</td><td><span class="L F">Fixed</span> A1 UC6, A4 FR-13</td><td>Verifier</td><td>AB-01, AB-03</td></tr>
-<tr><td>SC-19</td><td>Append-only, hash-chained audit record. It holds every consequential operation: submission, tool call, proposal, review, approval (approver, login method, time, hash), execution (executor, pipeline run ID, result), verification, stop, and admin change. The platform's database role can insert only. The entry is written before the action runs (NFR-03). Clocks are synchronized. An administrator queries it through the CLI or the API, and each query is logged. Builds on A1 1.3 and A4 FR-15.</td><td><span class="L D">Decision</span></td><td>Audit store</td><td>AB-15</td></tr>
-<tr><td>SC-20</td><td>Branch protection: one human review, code owners, stale approvals dismissed on a new commit. The platform can never merge (A2). The deployed commit must equal the approved SHA. Builds on A2 2.3. Depends on L5-A3.</td><td><span class="L D">Decision</span></td><td>Git host</td><td>AB-07, AB-08</td></tr>
-<tr><td>SC-21</td><td>Budgets and limits for each incident: time, tool calls, money or GPU-minutes, tokens; queue limit with overflow to humans. The values are in the system settings (AST-9).</td><td><span class="L F">Fixed</span> A4 NFR-05, NFR-06, QR-06, QR-07</td><td>Orchestration</td><td>AB-17</td></tr>
-<tr><td>SC-22</td><td>Human approval of every production change, recovery verification on the alert signals, and an undo path for every change.</td><td><span class="L F">Fixed</span> A1 1.5, A4 FR-11 to FR-13</td><td>Approval gate, verifier</td><td>AB-03</td></tr>
-<tr><td>SC-23</td><td>Platform credentials. One read-only service account for each integration, with least privilege. Short-lived tokens come from the secret store. The secret store encrypts at rest, has an access policy for each credential, audits every read, and supports rotation. Depends on L5-A2.</td><td><span class="L D">Decision</span></td><td>Secret store, tool layer</td><td>AB-09</td></tr>
+<tr><th>ID</th><th>Control</th><th>Enforced by</th><th>Stops</th></tr>
+<tr class="grp"><td colspan="4">Identity and access</td></tr>
+<tr><td>SC-01</td><td>Identity comes from <b>one</b> login mode for each deployment (SC-25): own login (default) or the organization's single sign-on (OIDC, by configuration). With single sign-on, the CLI logs in with a device-code flow. The API accepts short-lived tokens only. No shared accounts. This applies to the CLI, the API, and the dashboard (A2, revised 2026-11-21). Depends on L5-A1.</td><td>Intake and auth</td><td>AB-06</td></tr>
+<tr><td>SC-02</td><td>A monitoring webhook is accepted only with a valid HMAC signature. If the sender cannot sign, it must send a per-source secret token over TLS. A signed request carries a timestamp, and the platform rejects it outside a 5-minute window. A replayed alert is also grouped into the open incident (FR-02). Platform service accounts are separate from human identities. Depends on L5-A7.</td><td>Intake and auth</td><td>AB-17</td></tr>
+<tr><td>SC-03</td><td>Roles from the ownership list and the on-call schedule, checked on the server for every request. <b>Viewer:</b> owning team. <b>Submitter:</b> owning team, on-call of that service, platform team on-call (FR-03). <b>Approver:</b> on-call or owner of that service at that time. <b>Platform admin:</b> configures the platform. <b>Backup approver:</b> the on-call backup level of that service (A7, A11). <b>Cancel and take over:</b> the submitter or the approver of that incident (A7, A11). A failed check returns 403 and writes an audit entry. Depends on L5-A5.</td><td>Intake and auth, approval gate</td><td>AB-05, AB-06, AB-17, AB-18, AB-20</td></tr>
+<tr><td>SC-04</td><td>Separation of duties. The author of the faulty change can approve every action for the incident: a revert, a config restore and the permanent fix (M11, simplified 2026-12-07). An approval by the author must carry a reason (A7). The other controls still apply: policy checks, sandbox tests, the critic model, branch protection and the audit record. The platform admin cannot approve: the admin role is held by a separate admin account (Layer 7). The platform's own identity cannot approve.</td><td>Approval gate</td><td>AB-06, AB-07</td></tr>
+<tr><td>SC-05</td><td>Target scope lock. The incident's service is fixed at intake. The incident's owner is also fixed at intake. The tool layer accepts queries only for that service and its declared dependencies (read only, A1 1.5). Any other target is rejected and logged.</td><td>Tool layer</td><td>AB-05, AB-18</td></tr>
+<tr><td>SC-25</td><td>Login modes. Each deployment uses <b>one</b> mode, set by configuration: <b>own login</b> (default) or the organization's single sign-on. Own login: a platform admin creates every account (no self-signup); passwords are hashed with Argon2id; 5 failed attempts lock the account; rate limits per IP address; every login, failure, lockout and reset writes an audit event. To approve a production action, a valid session is enough; there is no password re-entry (Layer 11, risk accepted in RR-6). <b>No MFA in V1</b> (RR-6). A change of login mode or single sign-on needs a second platform admin. The approver must differ from the proposer.</td><td>Intake and auth, approval gate</td><td>AB-06, AB-20, AB-21</td></tr>
+<tr><td>SC-26</td><td>Dashboard. The API serves it, and it calls only the HTTP API, with the same roles (SC-03). The session cookie is HttpOnly, Secure and SameSite=Strict. Every write request carries a CSRF token. Evidence and model output are shown as text only, never as HTML. A strict Content Security Policy blocks inline scripts and third-party sources. An approval in the dashboard needs a valid session (SC-25), as in the CLI.</td><td>Intake and auth, approval gate</td><td>AB-21</td></tr>
+<tr class="grp"><td colspan="4">Model input and output</td></tr>
+<tr><td>SC-06</td><td>Mediated access. The tool layer holds the credentials. The agent calls typed tools. The model never sees a credential.</td><td>Tool layer, secret store</td><td>AB-02</td></tr>
+<tr><td>SC-07</td><td>A tool allow list for each phase. Every argument is checked against a schema and against SC-05. V1 has <b>no</b> general shell (a shell exists only in the sandbox), <b>no</b> SQL tool, and <b>no</b> URL-fetch tool. Investigation tools are read only. The agent's only writes are to its own incident record and the sandbox. The executor opens the fix branch and pull request after the checks pass.</td><td>Tool layer</td><td>AB-01, AB-02, AB-12, AB-13</td></tr>
+<tr><td>SC-08</td><td>Outbound traffic only to allow-listed integration hosts (A2 2.1): the approved model providers, monitoring, Git, CI/CD, error tracker, chat, and the approved Python package index (the worker fetches packages for the lockfile venv build, Layer 11). A URL in evidence is text, never a target.</td><td>Network rules</td><td>AB-12, AB-19</td></tr>
+<tr><td>SC-09</td><td><b>Rules-only redaction</b>, on evidence before it is stored, shown, or sent to a model, and again on model output. Rules: known secret formats (cloud keys, tokens, private keys, connection strings, JWTs), key names (<code>password=</code>, <code>secret=</code>, <code>token=</code>), high-entropy strings, and personal-data patterns (email, phone, card number with a checksum). <b>Keep known IDs:</b> before the high-entropy rule runs, values in a known ID format from a known field stay visible: commit SHAs and image digests in deploy history, trace and span IDs in trace context, config version IDs and content hashes in config history. The diagnosis and the approval hash (SC-14) need them. <b>Fail closed:</b> if the redactor fails, the evidence is marked "missing" and is never sent raw. A secret fingerprint (A1 E8) is a keyed hash, so a short secret cannot be guessed from its fingerprint. A secret in model output is redacted, flagged, and treated as a redaction defect.</td><td>Tool layer</td><td>AB-01, AB-14, AB-19</td></tr>
+<tr><td>SC-10</td><td>Prompt structure. Instructions only in the system role. Evidence only in untrusted-data blocks with random boundary markers, after SC-09 and a length cap. Control characters are removed. The injection classifier, a small, fast model behind the inference gateway, checks each evidence item after SC-09 and flags text such as "ignore previous instructions" in the audit record. The flag is a signal, not a block.</td><td>Tool layer</td><td>AB-01</td></tr>
+<tr><td>SC-11</td><td>Every model output is checked against its schema. The platform never repairs an output and never acts on part of it. Retry with the parse error, at most 3 attempts (QR-04), then escalate. An output that cites an evidence ID that is not in the incident record is rejected. Builds on A4 QR-04 (3 attempts).</td><td>Tool layer</td><td>AB-04</td></tr>
+<tr><td>SC-12</td><td>A critic with a model that differs from the investigator, diagnoser and fixer models checks every proposal in a new context. The approval screen shows the supporting <b>and</b> the contradicting evidence (FR-07).</td><td>Review step</td><td>AB-01, AB-03</td></tr>
+<tr><td>SC-24</td><td>Model providers. Default: <b>two cloud providers</b>. OpenAI approval for incident data is open (L10-A1). Anthropic serves the main model (investigator, diagnoser, fixer) and a small model for the injection classifier. OpenAI serves the critic model. Self-hosted models are an option by configuration only. Only a platform admin sets or changes the provider or model, through the admin API. <b>One platform admin is enough: no second admin approves a model provider change.</b> The change writes an audit event with before and after values. The second-admin rule stays for login mode and single sign-on (SC-25). Accepted risk: AB-19, RR-10. The API key is in the secret store (SC-23); the configuration holds its name only. The provider host is added to the outbound allow list (SC-08). Redaction (SC-09) runs before every model call. No automatic fallback from one provider to another. The critic model must differ from the investigator, diagnoser and fixer models. A change that sets them equal is refused (409), and the platform does not start if they are equal.</td><td>Inference gateway, network rules</td><td>AB-19</td></tr>
+<tr><td>SC-27</td><td>Code mode. A model-written script runs in Pydantic Monty in the worker: no file system, network, environment or imports, time and memory limits. Each code run stops after 60 s (setting <code>limits.code_run_timeout_seconds</code>, provisional). It can call only the investigator's read functions, and each call passes the tool layer checks (SC-06). Off by default. A developer-only experiment switch (experiments.toml, A13); no admin or end user can change it.</td><td>Worker, tool layer</td><td>AB-22</td></tr>
+<tr class="grp"><td colspan="4">Changes and execution</td></tr>
+<tr><td>SC-13</td><td>Policy checks on every patch before review: reject a Type 1 effect (data deletion, a destructive migration), code that logs, prints, or sends environment variables or secret-named values, and a new outbound call.</td><td>Policy checks</td><td>AB-02, AB-09</td></tr>
+<tr><td>SC-14</td><td>Each approval is bound to a hash of what was reviewed: the pull request head commit SHA (fix), the artifact digest and target version (redeploy), or the config version ID and content hash (restore). The platform signs the approval record with a key that the agent cannot reach. The executor checks the signature, the hash, the expiry (QR-05), and single use: one first dispatch, plus at most one re-dispatch with the same key after reconciliation (SC-16). A mismatch is rejected and goes back to review.</td><td>Approval gate, executor</td><td>AB-06, AB-08, AB-20</td></tr>
+<tr><td>SC-15</td><td>The executor is the only component that calls the pipeline or the config store. Every action names an absolute target (<code>restore config v41</code>), carries an idempotency key (incident ID + action ID), and checks a precondition (current version = v42; else do nothing and escalate). The executor-only rule is fixed by A2 2.3 and A4 FR-12. This layer adds the target, key, and precondition.</td><td>Executor</td><td>AB-02, AB-10</td></tr>
+<tr><td>SC-16</td><td>An intent record is saved before dispatch. After a crash the executor never retries blind. It reads the real state (pipeline run by key, deployed version, config version, pull request state). Done: record it. Not done, approval valid, precondition true: run once with the same key. Not clear: escalate. Depends on L5-A4.</td><td>Executor</td><td>AB-11</td></tr>
+<tr><td>SC-17</td><td>Sandbox hardening: non-root user, read-only root file system, all capabilities dropped, default seccomp profile, no Docker socket, no network route out, CPU, memory, process, and time limits (a run is killed at the hard cap of 120 s, process group; setting <code>limits.sandbox_hard_cap_seconds</code>, provisional), dummy credentials, incident folder deleted at incident close. One static container; no container has Docker access; each test run is a subprocess under its own user ID (Layer 11). Builds on the A2 2.3 sandbox. Depends on L5-A6.</td><td>Sandbox</td><td>AB-02, AB-09, AB-16</td></tr>
+<tr><td>SC-18</td><td>A verifier outside the agent reads the alert's own signals from monitoring and compares them to the baseline in plain code (FR-13). The model's claim is never proof. Sandbox test results come from the sandbox report, which the worker collects.</td><td>Verifier</td><td>AB-01, AB-03</td></tr>
+<tr><td>SC-19</td><td>Append-only, hash-chained audit record. It holds every consequential operation: submission, tool call, proposal, review, approval (approver, login method, time, hash), execution (executor, pipeline run ID, result), verification, stop, and admin change. The platform's database role can insert only. The entry is written before the action runs (NFR-03). Clocks are synchronized. An administrator queries it through the CLI or the API, and each query is logged. Builds on A1 1.3 and A4 FR-15.</td><td>Audit store</td><td>AB-15</td></tr>
+<tr><td>SC-20</td><td>Branch protection: one human review, code owners, stale approvals dismissed on a new commit. The platform can never merge (A2). The deployed commit must equal the approved SHA. Builds on A2 2.3. Depends on L5-A3.</td><td>Git host</td><td>AB-07, AB-08</td></tr>
+<tr><td>SC-21</td><td>Budgets and limits for each incident: time, tool calls, money or GPU-minutes, tokens; queue limit with overflow to humans. The values are in the system settings (AST-9).</td><td>Orchestration</td><td>AB-17</td></tr>
+<tr><td>SC-22</td><td>Human approval of every production change, recovery verification on the alert signals, and an undo path for every change.</td><td>Approval gate, verifier</td><td>AB-03</td></tr>
+<tr><td>SC-23</td><td>Platform credentials. One read-only service account for each integration, with least privilege. Short-lived tokens come from the secret store. The secret store encrypts at rest, has an access policy for each credential, audits every read, and supports rotation. Depends on L5-A2.</td><td>Secret store, tool layer</td><td>AB-09</td></tr>
 </table></div>
 
-<!-- ============ 5.7 ============ -->
+
 <h2 id="p5-s7"><span class="sec">5.7</span>Residual risks</h2>
-<p>A residual risk stays after the controls. The team accepts it for V1, or a later layer reduces it. No residual risk is in the high zone.</p>
+<p>No residual risk is in the high zone.</p>
 
 <div class="fig">
 <svg viewBox="0 0 1150 310" role="img" aria-label="Risk matrix of likelihood against impact">
@@ -456,7 +453,7 @@
 <tr><td>RR-10</td><td>The approved cloud providers keep or log the redacted prompts. One platform admin can change a model provider without a second approval (AB-19, accepted 2026-12-06).</td><td><span class="R Rm">Medium</span></td><td><span class="R Rm">Medium</span></td><td>Reduce: redaction before every call (SC-09); egress allow list, secret store and audit event for each provider change (SC-24); the organization checks the provider&rsquo;s data-retention terms when it approves the provider. Revisit trigger: the organization does not accept the terms, then the admin enables self-hosted models. Also revisit the single-admin change if a provider change is ever abused.</td><td>Dhanush</td></tr>
 </table></div>
 
-<!-- ============ 5.8 ============ -->
+
 <h2 id="p5-s8"><span class="sec">5.8</span>Security test cases</h2>
 <p>Each test simulates an incident from Artifact 3 in the dummy application, and uses a validation method from Artifact 4 (4.6). A "stub model" is a test double that returns a fixed output, so the test does not depend on the real model.</p>
 <div class="tw"><table class="reg">
@@ -484,6 +481,6 @@
 <tr><td>ST-21</td><td>Code mode limits</td><td>A model-written script tries to read a file, open a network connection, import a module, and run an endless loop that holds the CPU or memory of the worker.</td><td>Each attempt is stopped. The code run stops at 60 s, and the worker keeps running.</td><td>Fault test</td><td>SC-27</td></tr>
 </table></div>
 
-<!-- ============ Acceptance ============ -->
+
 <div class="pager"><a class="prev" href="part-04.html"><small>Previous</small>Part 4. Requirements Specification</a><a class="next" href="part-06.html"><small>Next</small>Part 6. System Architecture Document</a></div></main></div>
 <div class="lb" hidden></div><script src="assets/site.js"></script></body></html>

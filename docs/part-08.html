@@ -16,13 +16,10 @@
 <main><header class="cover"><div class="kick"><i>Part 08 / 13</i>10 sections · 6 diagrams</div><h1>Workflow Specification</h1><p>A durable state machine with retries, approval waits and cancel within 10 s.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 8: Distributed Workflows and State Machines &middot; <b>Built from.</b> Artifacts 6 and 7 (and the requirements of Artifact 4).</p>
-<p class="qs">Focus of this layer: long-running work must survive failure, and every state and transition must be explicit. Labels:
-<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
-<span class="L D">Decision</span> was made in this layer.
-<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
 
-<!-- ============ 8.1 ============ -->
+
+
+
 <h2 id="p8-s1"><span class="sec">8.1</span>Temporal workflow definition</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 574" role="img" aria-label="Overview of Layer 8: the path from alert to production write, the human approval, the two end states, the durable state stores and the safety rules of sections 8.5 to 8.10">
@@ -52,9 +49,9 @@
 <rect x="18" y="530" width="1064" height="38" rx="6" class="box"/><text x="28" y="546" class="lbl">Limits per incident: phase 1 (propose a recovery) 5 min · investigation 20 min · whole incident 90 min · 30 model requests · 100 tool calls</text><text x="28" y="562" class="lbl">USD 10 or 20 GPU-min · 3 running incidents · queue 20 · 3 fix revisions · Out of scope: backup and restore (A12 §12.6)</text>
 </svg>
 </div>
-<p class="cap">Figure 1. Layer 8 at a glance. The API saves the incident, and a durable workflow does the rest. Each action runs in its own child workflow and waits for a human. Recovery and fix run at the same time. Only the executor writes to production. Temporal and PostgreSQL keep every step, so a crash loses no work.</p>
+<p class="cap">Figure 1. Layer 8 at a glance.</p>
 <h3>Why ordinary code is not enough</h3>
-<p>An investigation takes minutes to hours and waits up to 24 h for a human. A normal Python function keeps its progress in process memory. The table shows what fails, and what the platform uses instead.</p>
+
 <table>
 <tr><th>Ordinary code</th><th>What goes wrong</th><th>Durable replacement</th></tr>
 <tr><td>One HTTP request runs the investigation</td><td>Proxy and client timeouts cut it. A deploy or a crash loses it. A client retry starts a second investigation. The 30 s acknowledgement target fails (A4).</td><td>The API saves and queues the incident and returns its ID. The workflow does the rest (A6, A7 7.7).</td></tr>
@@ -64,9 +61,9 @@
 </table>
 <h3>Workflow types</h3>
 <table>
-<tr><th>Workflow</th><th>Workflow ID</th><th>Task queue</th><th>Input</th><th>Responsibility</th><th>Label</th></tr>
-<tr><td><code>IncidentWorkflow</code> (parent)</td><td>incident ID (UUIDv7)</td><td><code>incident</code></td><td>incident ID, configuration versions read at start (A7)</td><td>Investigate, diagnose, propose actions, start one child for each action, close the incident.</td><td><span class="L F">Fixed requirement</span> A6 ADR-03</td></tr>
-<tr><td><code>ActionWorkflow</code> (child)</td><td><code>{incident ID}:action:{action ID}</code></td><td><code>incident</code></td><td>incident ID, action ID</td><td>Checks, sandbox tests (fix only), approval wait, execution, verification of one action. One child for each action; recovery and fix run at the same time.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Workflow</th><th>Workflow ID</th><th>Task queue</th><th>Input</th><th>Responsibility</th></tr>
+<tr><td><code>IncidentWorkflow</code> (parent)</td><td>incident ID (UUIDv7)</td><td><code>incident</code></td><td>incident ID, configuration versions read at start (A7)</td><td>Investigate, diagnose, propose actions, start one child for each action, close the incident.</td></tr>
+<tr><td><code>ActionWorkflow</code> (child)</td><td><code>{incident ID}:action:{action ID}</code></td><td><code>incident</code></td><td>incident ID, action ID</td><td>Checks, sandbox tests (fix only), approval wait, execution, verification of one action. One child for each action; recovery and fix run at the same time.</td></tr>
 </table>
 <p>The steps are in the workflow code. The workflow only decides the next step. Activities do every outside call. The recovery child and the fix child start together, when the diagnosis is accepted. Neither waits for the other. The human can approve recovery while the fix is still being built; the executor then applies it at once. The parent does not wait for its children when it closes. Its parent-close policy is <code>ABANDON</code>: an open fix child runs on after <code>resolve</code> (section 8.4). The engine never cancels a child that is in a production write (section 8.7).</p>
 <div class="fig">
@@ -115,18 +112,18 @@
 <text x="20" y="456" class="lbl">The recovery child skips the sandbox tests and the merge + deploy wait. The fix child skips Execute: the existing CI/CD deploys the merge.</text><text x="20" y="474" class="lbl">cancel and take_over cancel the running steps within 10 s (heartbeat 2 s); a write in applying is never cut. A new SEV1 can pause one fix child (pause_fix, 8.1).</text>
 </svg>
 </div>
-<p class="cap">Figure 2. Workflow structure. Dashed boxes are workflows. The recovery and fix children start together when the diagnosis is accepted; neither waits for the other. The fix child runs every step. The recovery child skips the sandbox tests and the merge and deploy wait. The fix child skips Execute: the human approver merges the pull request, and the existing CI/CD pipeline deploys the merged commit with its own rules (staging, QA). Redeploy and config restore use the emergency path (no staging or QA run). Only the executor reads the pipeline run and opens the fix branch and pull request; that is a non-production write before approval. The worker calls the static sandbox service on its internal port; the service has no Temporal access. For a fix, the critic reviews the patch after the sandbox tests, before the pull request opens. A cancel or take_over cancels the running steps within 10 s, except a write in applying (section 8.7).</p>
+<p class="cap">Figure 2. Workflow structure. Dashed boxes are workflows.</p>
 <table>
-<tr><th>Rule</th><th>Label</th></tr>
-<tr><td>Temporal history: completed steps and results, timers, received signals, the workflow input. It is in its own database on the PostgreSQL server. PostgreSQL tables: incident, evidence, actions, approvals, execution attempts, events. Workers keep no state.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>A step result is recorded before the next step starts. Replay is deterministic (section 8.8). Activities run at least once, so each activity is idempotent (section 8.2).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Workers long-poll their task queue. The worker container polls <code>incident</code> (workflows, read and model activities) and <code>sandbox</code> (the <code>sandbox_run</code> activity). The executor container polls <code>executor</code>. The sandbox is one static Docker Compose service with a folder for each incident, no Docker access and no Temporal access; the worker calls its internal port. V1 runs four containers from one image (A6): API, worker, executor and the static sandbox. The admission loop limits running incidents to 3 (A4 QR-07). After every step, the workflow checks the time and budget limits and escalates when one is reached (section 8.4).</td><td><span class="L F">Fixed requirement</span> A6 ADR-03, ADR-07, ADR-08</td></tr>
-<tr><td>An activity returns IDs and hashes only. Model output, logs and diffs go to the artifact store (A7). This keeps each history small (L8-A1).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Workflow activities and the API write <code>event</code> rows, each in the same transaction as its record. The API writes the records of intake, approval, notification and configuration. It never writes incident state, except at intake (section 8.3). Workflow code never writes events. Temporal keeps closed histories 30 days for engine debugging. The business record keeps 1 year (A7). Search attributes: incident key, status, severity only.</td><td><span class="L D">Decision</span> confirms A7</td></tr>
-<tr><td>Between incidents, recovery work pre-empts fix-phase work. The admission loop orders by severity, then age. Inside an incident, the recovery and fix children run at the same time; no order applies. <b>Pre-emption:</b> a new SEV1 with no free slot pauses one running fix job of another incident. Recovery work and production writes are never paused. The admission loop sends <code>pause_fix</code> to that incident. Its fix child cancels its running steps at once (section 8.7) and waits without a process. The incident stays <code>remediating</code>; no state changes. The admission loop does not count it as a running incident while it is paused. When a slot is free, the admission loop sends <code>resume_fix</code> and the fix child restarts its checks. Only an incident can be paused whose fix child is in <code>proposed</code> or <code>testing</code>, with no recovery action open and no write in <code>applying</code>.</td><td><span class="L F">Fixed requirement</span> A4 NFR-07 (A2 M8); <span class="L D">Decision</span> inside an incident; <span class="L A">Assumption</span> L8-A4 for the pause steps</td></tr>
+<tr><th>Rule</th></tr>
+<tr><td>Temporal history: completed steps and results, timers, received signals, the workflow input. It is in its own database on the PostgreSQL server. PostgreSQL tables: incident, evidence, actions, approvals, execution attempts, events. Workers keep no state.</td></tr>
+<tr><td>A step result is recorded before the next step starts. Replay is deterministic (section 8.8). Activities run at least once, so each activity is idempotent (section 8.2).</td></tr>
+<tr><td>Workers long-poll their task queue. The worker container polls <code>incident</code> (workflows, read and model activities) and <code>sandbox</code> (the <code>sandbox_run</code> activity). The executor container polls <code>executor</code>. The sandbox is one static Docker Compose service with a folder for each incident, no Docker access and no Temporal access; the worker calls its internal port. V1 runs four containers from one image (A6): API, worker, executor and the static sandbox. The admission loop limits running incidents to 3 (A4 QR-07). After every step, the workflow checks the time and budget limits and escalates when one is reached (section 8.4).</td></tr>
+<tr><td>An activity returns IDs and hashes only. Model output, logs and diffs go to the artifact store (A7). This keeps each history small (L8-A1).</td></tr>
+<tr><td>Workflow activities and the API write <code>event</code> rows, each in the same transaction as its record. The API writes the records of intake, approval, notification and configuration. It never writes incident state, except at intake (section 8.3). Workflow code never writes events. Temporal keeps closed histories 30 days for engine debugging. The business record keeps 1 year (A7). Search attributes: incident key, status, severity only.</td></tr>
+<tr><td>Between incidents, recovery work pre-empts fix-phase work. The admission loop orders by severity, then age. Inside an incident, the recovery and fix children run at the same time; no order applies. <b>Pre-emption:</b> a new SEV1 with no free slot pauses one running fix job of another incident. Recovery work and production writes are never paused. The admission loop sends <code>pause_fix</code> to that incident. Its fix child cancels its running steps at once (section 8.7) and waits without a process. The incident stays <code>remediating</code>; no state changes. The admission loop does not count it as a running incident while it is paused. When a slot is free, the admission loop sends <code>resume_fix</code> and the fix child restarts its checks. Only an incident can be paused whose fix child is in <code>proposed</code> or <code>testing</code>, with no recovery action open and no write in <code>applying</code>.</td></tr>
 </table>
 
-<!-- ============ 8.2 ============ -->
+
 <h2 id="p8-s2"><span class="sec">8.2</span>Activity inventory</h2>
 <p>An activity is the only unit that calls a database, a model or an outside system. Every activity can run more than once. The last column says why a second run is safe. "Investigate", "diagnose" and "critic review" are workflow steps, not activities: each model request and each tool call is its own activity (A9 9.1).</p>
 <div class="tw"><table class="reg">
@@ -156,9 +153,9 @@
 <tr><td>verify</td><td>incident (worker)</td><td>check_result (verification); event</td><td>read the alert's signals</td><td>Read only. Heartbeat every 2 s during the watch period.</td></tr>
 </table></div>
 <p>Name mapping: the activity <code>retrieve_knowledge</code> runs the A9 9.4 search tools <code>search_past_incidents</code> and <code>search_runbooks</code>. A9 is the source for tool names; this artifact is the source for activity names.</p>
-<p>The parsed model result goes to its own table; the redacted raw output goes to the artifact store (<code>model_call.output_artifact_id</code>, <code>output_hash</code>). The workflow receives only these IDs. <span class="L D">Decision</span></p>
+<p>The parsed model result goes to its own table; the redacted raw output goes to the artifact store (<code>model_call.output_artifact_id</code>, <code>output_hash</code>). The workflow receives only these IDs. </p>
 
-<!-- ============ 8.3 ============ -->
+
 <h2 id="p8-s3"><span class="sec">8.3</span>State machine diagram</h2>
 <p>Two state machines work together. The <b>incident</b> machine is for people and has 7 states. The <b>action</b> machine runs once for each child workflow and holds the detail. PostgreSQL owns both states. Only workflow activities change them. The exception is intake, which saves the incident as <code>queued</code>. A CHECK constraint lists the allowed values: the 7 incident states and the 13 action states in the figures.</p>
 <div class="fig">
@@ -202,7 +199,7 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 3. Incident state machine. <code>queued</code> is the initial state. <code>resolved</code> and <code>cancelled</code> are end states. Every hand-over to humans goes to one state, <code>escalated</code>; the event that caused it holds the reason. A <code>not_change</code> cause goes from <code>diagnosed</code> to <code>escalated</code> at once; if <code>fix_in_code</code> is true, its fix child keeps running. A first critic <code>revise</code> keeps the incident in <code>investigating</code>. Only a critic <code>accept</code> leads to <code>diagnosed</code>. A new incident goes from <code>queued</code> to <code>escalated</code> when 20 incidents already wait; it is marked "not processed by the platform". The dashed line shows a self-recovered incident: from <code>investigating</code> or <code>diagnosed</code> to <code>resolved</code> with the reason <code>self_recovered</code>, no approval (not from <code>queued</code>). Lines that cross without an arrow do not connect.</p>
+<p class="cap">Figure 3. Incident state machine. queued is the initial state. resolved and cancelled are end states. The dashed line shows a self-recovered incident: from investigating or diagnosed to resolved with the reason self_recovered, no approval (not from queued).</p>
 <div class="fig">
 <svg viewBox="0 0 1100 456" role="img" aria-label="State machine diagram of one action, from proposed to verified, with its failure exits">
 <defs><marker id="p8-w3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -264,11 +261,11 @@
 <text x="20" y="446" class="lbl">Operator signal record_outcome (audit event) moves outcome_unknown to applied or failed. The target stays locked until then.</text>
 </svg>
 </div>
-<p class="cap">Figure 4. Action state machine (one per child workflow). <code>verified</code>, <code>blocked</code>, <code>rejected</code>, <code>expired</code>, <code>cancelled</code>, <code>failed</code> and <code>not_recovered</code> are end states. A fix action in <code>blocked</code> is followed by a new fix action until 3 revisions are used. A fix in <code>testing</code> with <code>already_fixed</code> ends <code>blocked</code> (no revision, no pull request). A stale patch (a patched file changed on the default branch since <code>base_commit</code>) is blocked at testing or at approval. Signals <code>cancel</code> and <code>take_over</code> reach <code>cancelled</code> from <code>proposed</code>, <code>testing</code>, <code>review</code> and, for a fix, <code>applying</code> before the merge; they cancel the running steps at once (section 8.7); a reject or the 24 h timer leaves only <code>review</code>. A <code>cancel</code> or <code>take_over</code> in <code>applied</code> ends the action <code>cancelled</code> and escalates the incident. An action in <code>outcome_unknown</code> past its limit stays there until a platform operator records the outcome (<code>record_outcome</code>), and its incident goes to <code>escalated</code>.</p>
+<p class="cap">Figure 4. Action state machine (one per child workflow). verified, blocked, rejected, expired, cancelled, failed and not_recovered are end states.</p>
 
-<!-- ============ 8.4 ============ -->
+
 <h2 id="p8-s4"><span class="sec">8.4</span>State transition table</h2>
-<p>Any transition that is not in these tables is invalid. One Python transition table holds these rows. Only <code>set_status</code> (incident) and the action activities change a status, and they check the table first. An invalid transition raises a non-retryable error and a platform alert. <span class="L D">Decision</span></p>
+<p>Any transition that is not in these tables is invalid. One Python transition table holds these rows. Only <code>set_status</code> (incident) and the action activities change a status, and they check the table first. An invalid transition raises a non-retryable error and a platform alert. </p>
 <h3>Incident</h3>
 <div class="tw"><table class="reg">
 <tr><th>From</th><th>Trigger</th><th>Guard (all must be true)</th><th>To</th></tr>
@@ -335,7 +332,7 @@
 <tr><td>applied</td><td>verify</td><td>Signals back to the baseline (A7 <code>check_result</code>, kind verification)</td><td>verified</td></tr>
 <tr><td>applied</td><td>verify</td><td>The alert's condition breaches in the watch window, or a second result is inconclusive (no data). A first inconclusive result extends the watch once (Layer 11). After a second inconclusive result, the escalation reason is <code>verification_inconclusive</code>, not <code>not_recovered</code> (A12).</td><td>not_recovered</td></tr>
 </table></div>
-<p>Invalid transitions are stopped in three ways: one writer per incident (its workflow); compare-and-set on <code>incident.version</code> (A7); a partial unique index that allows at most one action per target in <code>applying</code> or <code>outcome_unknown</code> (A7 7.2). <span class="L D">Decision</span></p>
+<p>Invalid transitions are stopped in three ways: one writer per incident (its workflow); compare-and-set on <code>incident.version</code> (A7); a partial unique index that allows at most one action per target in <code>applying</code> or <code>outcome_unknown</code> (A7 7.2). </p>
 <p>Each transition appends one event. The event name for each transition group is below. The catalog is in A7 7.5.</p>
 <table>
 <tr><th>Transition</th><th>Event</th></tr>
@@ -351,10 +348,10 @@
 </table>
 <p>After <code>not_recovered</code>, or on a human request after a change is applied, a human can ask for an undo action (<code>undoes_action_id</code>). The request leaves the incident state unchanged (row in the incident table). The undo is a new action with its own approval. It follows the kind of the action it undoes (A11 11.13): redeploy the previous digest; restore the previous config version; for a merged fix, a revert PR on the branch <code>&lt;prefix&gt;/&lt;incident id&gt;-revert</code> through the fix path. The fix branch <code>&lt;prefix&gt;/&lt;incident id&gt;</code> is never reused.</p>
 
-<!-- ============ 8.5 ============ -->
+
 <h2 id="p8-s5"><span class="sec">8.5</span>Retry and timeout policies</h2>
 <h3>One retry owner</h3>
-<p>Activities run <b>at least once</b>. The platform never uses <b>at most once</b> for incident work; the only exception is an SSE update, which the client gets again on reconnect. Retry layers multiply: three layers of 3 attempts send 27 calls to a failing server. So <b>only the Temporal activity retry policy retries</b>. <span class="L D">Decision</span></p>
+<p>Activities run <b>at least once</b>. The platform never uses <b>at most once</b> for incident work; the only exception is an SSE update, which the client gets again on reconnect. Retry layers multiply: three layers of 3 attempts send 27 calls to a failing server. So <b>only the Temporal activity retry policy retries</b>. </p>
 <table>
 <tr><th>Layer</th><th>Retry setting</th></tr>
 <tr><td>Temporal activity</td><td>The only retry. Values in the table below.</td></tr>
@@ -364,7 +361,7 @@
 <tr><td>API</td><td>Never retries workflow work. Its only retry is the admission loop's workflow start, which is idempotent (A7 7.7).</td></tr>
 </table>
 <h3>Configurable timeouts</h3>
-<p>A platform admin sets 6 timeout values in one system setting, <code>timeouts</code> (A7 <code>platform_setting</code>). Each value covers one kind of work, so the admin never tunes each activity. A change applies to new incidents only. Every other value is fixed or derived from these 6. <span class="L D">Decision</span> (Dhanush, 2026-11-22)</p>
+<p>A platform admin sets 6 timeout values in one system setting, <code>timeouts</code> (A7 <code>platform_setting</code>). Each value covers one kind of work, so the admin never tunes each activity. A change applies to new incidents only. Every other value is fixed or derived from these 6. (Dhanush, 2026-11-22)</p>
 <table>
 <tr><th>Value</th><th>Default</th><th>Covers</th><th>Derived from it</th></tr>
 <tr><td><code>model_request</code></td><td>180 s</td><td>Every model request: investigate, diagnose and critic review (also of a fix), the fix proposal</td><td>2 attempts. Never longer than the time left before the incident deadline (A10 10.7).</td></tr>
@@ -375,12 +372,12 @@
 <tr><td><code>watch_period</code></td><td>10 min</td><td>The verifier's watch after a change. Window = the larger of <code>watch_period</code> and twice the alert's <code>for</code>; it starts at <code>applied</code> (Layer 11)</td><td>Verify = 2 windows + 1 min, 1 attempt (section 8.5 table, <code>verify</code> row)</td></tr>
 </table>
 <p>Other time values live in two settings that already exist: <code>platform_setting.limits</code> (<code>phase1_seconds</code> 300 for phase 1 (propose a recovery), <code>investigation_seconds</code> 1200, <code>incident_seconds</code> 5400) and <code>approval</code> (backup after 10 or 15 min for a recovery, 2 h for a fix; expiry 24 h). Fixed, not configurable: database activities 10 s, notify 30 s, schedule-to-start 5 min, retry wait 1 s doubling to 60 s. Schedule-to-close = attempts &times; the value + 1 min.</p>
-<p><b>Code and sandbox run limits.</b> One code run (code mode, A9 9.4) ends at 60 s: <code>platform_setting.limits.code_run_timeout_seconds</code>. The sandbox kills one run at the hard cap of 120 s: <code>limits.sandbox_hard_cap_seconds</code>, with the process group killed (A4 FR-10). Other caps in the same setting: <code>max_input_tokens</code>, <code>max_output_tokens</code> (A10) and <code>max_fix_revisions</code> (A9 9.9, A11). <span class="L A">Assumption</span> L8-A5</p>
+<p><b>Code and sandbox run limits.</b> One code run (code mode, A9 9.4) ends at 60 s: <code>platform_setting.limits.code_run_timeout_seconds</code>. The sandbox kills one run at the hard cap of 120 s: <code>limits.sandbox_hard_cap_seconds</code>, with the process group killed (A4 FR-10). Other caps in the same setting: <code>max_input_tokens</code>, <code>max_output_tokens</code> (A10) and <code>max_fix_revisions</code> (A9 9.9, A11). L8-A5</p>
 <p>The 20 min investigation limit covers the investigation until the diagnosis. The fix phase runs under the 90 min incident limit. A wait for a human does not count against any of these limits.</p>
-<p><b>Heartbeat.</b> Every cancellable long activity sends a heartbeat every 2 s with a heartbeat timeout of 5 s. The heartbeat is how the activity sees a cancel (section 8.7), and 5 s finds a dead worker. This replaces the earlier 30 s sandbox heartbeat. <code>execute_action</code> and <code>reconcile_action</code> send none, because a write in <code>applying</code> is never cancelled. <span class="L D">Decision</span> (Dhanush, 2026-12-06)</p>
+<p><b>Heartbeat.</b> Every cancellable long activity sends a heartbeat every 2 s with a heartbeat timeout of 5 s. The heartbeat is how the activity sees a cancel (section 8.7), and 5 s finds a dead worker. This replaces the earlier 30 s sandbox heartbeat. <code>execute_action</code> and <code>reconcile_action</code> send none, because a write in <code>applying</code> is never cancelled. (Dhanush, 2026-12-06)</p>
 <p><b>Two kinds of attempt.</b> An <i>attempt</i> is one model call; at most 2 are allowed (1 retry, for a timeout, a dropped connection, a 5xx or overloaded response, a 429, a refusal or a token-limit stop (A10 10.7)). An <i>output attempt</i> is one re-prompt after a schema or evidence-ID failure, or the token-limit retry; at most 3 (A9 9.3, A4 QR-04). A retry after a timeout is not a new output attempt. One output can therefore use up to 6 model calls. Every call counts toward the 30 model requests of the incident (A2 2.4).</p>
 <h3>Values for each activity</h3>
-<p>Every retry waits 1 s first, doubles each time, and never waits more than 60 s. Validation errors, policy rejections, 401 and 403 are not retried. A schedule-to-start timeout means no worker took the task; the workflow escalates the incident and raises a platform alert. <span class="L A">Assumption</span> L8-A3 for the values.</p>
+<p>Every retry waits 1 s first, doubles each time, and never waits more than 60 s. Validation errors, policy rejections, 401 and 403 are not retried. A schedule-to-start timeout means no worker took the task; the workflow escalates the incident and raises a platform alert. L8-A3 for the values.</p>
 <div class="tw"><table class="reg">
 <tr><th>Activity</th><th>Start-to-close (one attempt)</th><th>Max attempts</th><th>Schedule-to-close</th><th>Schedule-to-start</th><th>Heartbeat</th><th>After the last attempt</th></tr>
 <tr><td>collect_evidence, tool_call</td><td><code>source_read</code> (30 s)</td><td>3</td><td>derived</td><td>5 min</td><td>2 s (timeout 5 s)</td><td>Evidence marked <code>missing</code>; the workflow continues</td></tr>
@@ -396,9 +393,9 @@
 </table></div>
 <p>The workflow itself has no run timeout. The approval timers bound the longest wait.</p>
 
-<!-- ============ 8.6 ============ -->
+
 <h2 id="p8-s6"><span class="sec">8.6</span>Approval wait design</h2>
-<p>The child workflow waits with <code>workflow.wait_condition(..., timeout=...)</code>. This is a durable timer on the Temporal server. The waiting workflow leaves worker memory, so no Python process is held. <span class="L D">Decision</span></p>
+<p>The child workflow waits with <code>workflow.wait_condition(..., timeout=...)</code>. This is a durable timer on the Temporal server. The waiting workflow leaves worker memory, so no Python process is held. </p>
 <div class="fig">
 <svg viewBox="0 0 1100 516" role="img" aria-label="Sequence diagram of an approval, from request to execution">
 <defs><marker id="p8-w4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -446,17 +443,17 @@
 <text x="20" y="488" class="lbl">The signal carries only an ID. The child trusts the database record, not the signal. After the decision, an approval is valid 30 min (recovery) or 24 h (fix).</text><text x="20" y="506" class="lbl">A recovery request that reaches its 24 h expiry escalates the incident; a fix that expires while recovery is open does not. Cancel or take_over ends the wait at once.</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Approval sequence for one action. Steps 5 to 7 come from outside the workflow; the workflow holds no process while it waits. A second decision for the same request fails at step 6.</p>
+<p class="cap">Figure 5. Approval sequence for one action.</p>
 <table>
-<tr><th>Item</th><th>Rule</th><th>Label</th></tr>
-<tr><td>Signal</td><td>The API validates the decision and writes the signed <code>approval</code> row first. Then it sends <code>decision(approval_id)</code> to the child. A signal, not a Temporal Update: the API already validates and writes.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Backup approver</td><td>For a recovery, the request goes to the backup approver after 10 min (SEV1) or 15 min (others). For a fix, the platform notifies the approver again and adds the backup approver at 2 h, because a review can take hours. Both stay eligible and the first decision wins (11.6). <code>approval.stage</code> changes to <code>backup</code> while the approval is pending.</td><td><span class="L F">Fixed requirement</span> A4 QR-05</td></tr>
-<tr><td>Request expiry</td><td>The request expires after 24 h. The action becomes <code>expired</code> and writes <code>approval.expired</code>. Nothing executes. For a recovery, the incident becomes <code>escalated</code>; the owner and the on-call engineer are notified. For a fix while a recovery action is open, the incident state does not change (section 8.4).</td><td><span class="L F">Fixed requirement</span> A4 QR-05, A6 ADR-03</td></tr>
-<tr><td>Approval validity</td><td>A recovery approval is valid 30 min after the decision (<code>approval.valid_until</code>; <code>expires_at</code> is the request expiry). A decision that is not used within its validity makes the child re-check the precondition and ask again with a new request. A fix approval is valid 24 h.</td><td><span class="L F">Fixed requirement</span> A4 QR-05</td></tr>
-<tr><td>Reject</td><td>The action becomes <code>rejected</code>; the child ends. A rejected recovery makes the incident <code>escalated</code> with the reason. A rejected fix while a recovery action is open does not change the incident state (section 8.4). No automatic second proposal.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Fix merge and deploy</td><td>After the approval, the human approver merges the pull request. The platform never merges and never starts a deployment for a fix. The existing CI/CD pipeline deploys the merged commit with its own rules (A2 2.3). <code>detect_merge</code> runs on the executor queue (only the executor calls the pipeline) and polls every 1 min. The merged SHA must equal the approved SHA, and the CI/CD run for it must succeed within <code>deploy_wait</code>; otherwise the incident escalates. Then the verifier runs. The guards below run before <code>applying</code>. Items marked fix only apply to a fix; the others apply to a recovery.</td><td><span class="L D">Decision</span> (Dhanush, 2026-11-22); details in Layer 11</td></tr>
-<tr><td>Two approvals (R3)</td><td>Recovery and fix each need their own approval. The author of the faulty change may approve both (A5 SC-04). The human can approve recovery while the fix is still being built. The executor applies recovery at once.</td><td><span class="L D">Decision</span> (Dhanush, 2026-12-05)</td></tr>
-<tr><td>Warning on the fix approval (R3)</td><td>If the fix reaches review before recovery is verified, the approval screen shows: "Recovery is not verified. A merge starts a deployment."</td><td><span class="L D">Decision</span> (Dhanush, 2026-12-05)</td></tr>
+<tr><th>Item</th><th>Rule</th></tr>
+<tr><td>Signal</td><td>The API validates the decision and writes the signed <code>approval</code> row first. Then it sends <code>decision(approval_id)</code> to the child. A signal, not a Temporal Update: the API already validates and writes.</td></tr>
+<tr><td>Backup approver</td><td>For a recovery, the request goes to the backup approver after 10 min (SEV1) or 15 min (others). For a fix, the platform notifies the approver again and adds the backup approver at 2 h, because a review can take hours. Both stay eligible and the first decision wins (11.6). <code>approval.stage</code> changes to <code>backup</code> while the approval is pending.</td></tr>
+<tr><td>Request expiry</td><td>The request expires after 24 h. The action becomes <code>expired</code> and writes <code>approval.expired</code>. Nothing executes. For a recovery, the incident becomes <code>escalated</code>; the owner and the on-call engineer are notified. For a fix while a recovery action is open, the incident state does not change (section 8.4).</td></tr>
+<tr><td>Approval validity</td><td>A recovery approval is valid 30 min after the decision (<code>approval.valid_until</code>; <code>expires_at</code> is the request expiry). A decision that is not used within its validity makes the child re-check the precondition and ask again with a new request. A fix approval is valid 24 h.</td></tr>
+<tr><td>Reject</td><td>The action becomes <code>rejected</code>; the child ends. A rejected recovery makes the incident <code>escalated</code> with the reason. A rejected fix while a recovery action is open does not change the incident state (section 8.4). No automatic second proposal.</td></tr>
+<tr><td>Fix merge and deploy</td><td>After the approval, the human approver merges the pull request. The platform never merges and never starts a deployment for a fix. The existing CI/CD pipeline deploys the merged commit with its own rules (A2 2.3). <code>detect_merge</code> runs on the executor queue (only the executor calls the pipeline) and polls every 1 min. The merged SHA must equal the approved SHA, and the CI/CD run for it must succeed within <code>deploy_wait</code>; otherwise the incident escalates. Then the verifier runs. The guards below run before <code>applying</code>. Items marked fix only apply to a fix; the others apply to a recovery.</td></tr>
+<tr><td>Two approvals (R3)</td><td>Recovery and fix each need their own approval. The author of the faulty change may approve both (A5 SC-04). The human can approve recovery while the fix is still being built. The executor applies recovery at once.</td></tr>
+<tr><td>Warning on the fix approval (R3)</td><td>If the fix reaches review before recovery is verified, the approval screen shows: "Recovery is not verified. A merge starts a deployment."</td></tr>
 </table>
 <h3>Guards before <code>applying</code></h3>
 <p>The executor checks all of these just before dispatch. If any guard fails, nothing is dispatched.</p>
@@ -475,9 +472,9 @@
 <li>Redeploy only: the artifact digest still exists in the registry (Layer 11).</li>
 </ol>
 
-<!-- ============ 8.7 ============ -->
+
 <h2 id="p8-s7"><span class="sec">8.7</span>Cancellation behavior</h2>
-<p>Cancel is the signal <code>cancel(reason, user_id)</code>. <code>take_over</code> works the same way. Neither signal waits for the running step. On the signal, the workflow at once cancels the running activities and child waits: a model request, a tool call, a code run, a sandbox run, merge detection, verification and the approval wait. The stop completes within 10 s (A4 FR-14). The running activity sees the cancel at its next heartbeat, at most 2 s later (section 8.5). A cancelled model request commits its full reservation. A cancelled sandbox run kills the process group. <b>One exception:</b> a production write already in <code>applying</code> is never cancelled. It finishes, is verified, and the incident goes to <code>escalated</code>. A stop means 0 new writes. A second cancel does nothing (A7 7.8). <span class="L D">Decision</span> (Dhanush, 2026-12-06)</p>
+<p>Cancel is the signal <code>cancel(reason, user_id)</code>. <code>take_over</code> works the same way. Neither signal waits for the running step. On the signal, the workflow at once cancels the running activities and child waits: a model request, a tool call, a code run, a sandbox run, merge detection, verification and the approval wait. The stop completes within 10 s (A4 FR-14). The running activity sees the cancel at its next heartbeat, at most 2 s later (section 8.5). A cancelled model request commits its full reservation. A cancelled sandbox run kills the process group. <b>One exception:</b> a production write already in <code>applying</code> is never cancelled. It finishes, is verified, and the incident goes to <code>escalated</code>. A stop means 0 new writes. A second cancel does nothing (A7 7.8). (Dhanush, 2026-12-06)</p>
 <table>
 <tr><th>When the cancel arrives</th><th>What the workflow does</th><th>Incident</th></tr>
 <tr><td>Before admission (<code>queued</code>)</td><td>The API records the cancel. The admission loop starts the workflow only to set <code>cancelled</code> and to seal the incident.</td><td>cancelled</td></tr>
@@ -502,9 +499,9 @@
 <tr><td><code>alert_resolved(alert_id)</code></td><td>Parent</td><td>API (alert intake)</td><td>Before any production write: starts the <code>self_recovered</code> transition (section 8.4). After a write starts: evidence only; the verifier still decides (A7 F9)</td></tr>
 </table>
 
-<!-- ============ 8.8 ============ -->
+
 <h2 id="p8-s8"><span class="sec">8.8</span>Replay strategy</h2>
-<p>After a crash, local variables are lost. A new worker runs the workflow code again from the start. For each recorded step, the engine gives the recorded result and does not run the activity again. The code reaches the same point with the same variables. Replay works only if the workflow code is deterministic.</p>
+
 <table>
 <tr><th>Rule for workflow code</th><th>Instead use</th><th>Enforced by</th></tr>
 <tr><td>No network, database or file I/O</td><td>An activity</td><td>Python SDK sandbox; review</td></tr>
@@ -515,16 +512,16 @@
 <tr><td>No large values in history</td><td>IDs and hashes; content in the artifact store</td><td>Review; L8-A1 load test</td></tr>
 </table>
 <table>
-<tr><th>Item</th><th>Rule</th><th>Label</th></tr>
-<tr><td>Versioning</td><td>Small change: <code>workflow.patched</code> keeps the old path for runs that started on it. Large change: a new type (<code>IncidentWorkflowV2</code>); old runs finish on the old code, which stays in the image until none remain.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Replay test</td><td>CI saves the histories of simulation runs on the dummy application. Every change to workflow code replays them; a non-determinism error fails the build.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Deploy</td><td>Workers stop after their running tasks. New workers replay running workflows. Old and new database schemas work together (A6 ADR-04).</td><td><span class="L F">Fixed requirement</span> A6 ADR-04</td></tr>
-<tr><td>Execution history for people</td><td>The <code>event</code> table shows which steps finished, with time and actor. Temporal history is for platform operators only.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
+<tr><th>Item</th><th>Rule</th></tr>
+<tr><td>Versioning</td><td>Small change: <code>workflow.patched</code> keeps the old path for runs that started on it. Large change: a new type (<code>IncidentWorkflowV2</code>); old runs finish on the old code, which stays in the image until none remain.</td></tr>
+<tr><td>Replay test</td><td>CI saves the histories of simulation runs on the dummy application. Every change to workflow code replays them; a non-determinism error fails the build.</td></tr>
+<tr><td>Deploy</td><td>Workers stop after their running tasks. New workers replay running workflows. Old and new database schemas work together (A6 ADR-04).</td></tr>
+<tr><td>Execution history for people</td><td>The <code>event</code> table shows which steps finished, with time and actor. Temporal history is for platform operators only.</td></tr>
 </table>
 
-<!-- ============ 8.9 ============ -->
+
 <h2 id="p8-s9"><span class="sec">8.9</span>Reconciliation strategy</h2>
-<p>Exactly-once execution of an outside effect is not possible over a network. The caller cannot tell a lost request from a lost reply, and the outside system is not in our transaction. The platform gets an <b>effectively-once</b> result: at-least-once delivery, an idempotency key, and an idempotent target. "Set config to v41 only if it is v42" does nothing the second time. "Redeploy artifact X" does nothing when X already runs. <span class="L D">Decision</span></p>
+<p>Outside effects are effectively-once: at-least-once delivery, an idempotency key, and an idempotent target.</p>
 <table>
 <tr><th>Operation</th><th>Retry rule</th></tr>
 <tr><td>Model call</td><td>Safe to repeat; no outside effect. Each attempt is recorded; the workflow uses the recorded result.</td></tr>
@@ -566,17 +563,17 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 6. Reconciliation of a production write with an unknown outcome. The target stays locked by the partial unique index until a platform operator records the outcome (<code>record_outcome</code>, section 8.4), so no other action can write to it.</p>
+<p class="cap">Figure 6. Reconciliation of a production write with an unknown outcome.</p>
 <table>
-<tr><th>Item</th><th>Rule</th><th>Label</th></tr>
-<tr><td>Intent before dispatch</td><td>The executor writes <code>execution_attempt.intent_at</code> and the idempotency key, then dispatches. No intent, no dispatch.</td><td><span class="L F">Fixed requirement</span> A4 NFR-03, A5 SC-16</td></tr>
-<tr><td>Rerun of execute_action</td><td>A rerun of <code>execute_action</code> goes to reconciliation and never adds a third write. At most 2 writes per approval: attempt 1, and one re-dispatch by <code>reconcile_action</code> (A11).</td><td><span class="L F">Fixed requirement</span> A11</td></tr>
-<tr><td>Uncertain outcome</td><td><code>outcome_status = unknown</code>; action <code>outcome_unknown</code>. Remote work that may still run gets no second run.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Limit</td><td>The lookup runs again every 1 min while a pipeline run is in progress (read timeout 30 s). Limit: <code>deploy_wait</code> + 2 min (the pipeline run timeout is <code>deploy_wait</code>); config restore 2 min. Past the limit the incident is escalated, and the target stays locked until <code>record_outcome</code> (section 8.4).</td><td><span class="L A">Assumption</span> L8-A2</td></tr>
-<tr><td>Canonical state</td><td>PostgreSQL owns the business state. Temporal runs the process. If they disagree, users see PostgreSQL, and the workflow corrects it.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Item</th><th>Rule</th></tr>
+<tr><td>Intent before dispatch</td><td>The executor writes <code>execution_attempt.intent_at</code> and the idempotency key, then dispatches. No intent, no dispatch.</td></tr>
+<tr><td>Rerun of execute_action</td><td>A rerun of <code>execute_action</code> goes to reconciliation and never adds a third write. At most 2 writes per approval: attempt 1, and one re-dispatch by <code>reconcile_action</code> (A11).</td></tr>
+<tr><td>Uncertain outcome</td><td><code>outcome_status = unknown</code>; action <code>outcome_unknown</code>. Remote work that may still run gets no second run.</td></tr>
+<tr><td>Limit</td><td>The lookup runs again every 1 min while a pipeline run is in progress (read timeout 30 s). Limit: <code>deploy_wait</code> + 2 min (the pipeline run timeout is <code>deploy_wait</code>); config restore 2 min. Past the limit the incident is escalated, and the target stays locked until <code>record_outcome</code> (section 8.4).</td></tr>
+<tr><td>Canonical state</td><td>PostgreSQL owns the business state. Temporal runs the process. If they disagree, users see PostgreSQL, and the workflow corrects it.</td></tr>
 </table>
 
-<!-- ============ 8.10 ============ -->
+
 <h2 id="p8-s10"><span class="sec">8.10</span>Failure scenarios</h2>
 <div class="tw"><table class="reg">
 <tr><th>Failure</th><th>Detected by</th><th>What happens</th><th>Production writes</th><th>Data lost</th></tr>

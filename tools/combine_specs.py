@@ -1,6 +1,7 @@
 # Combine all 13 artifacts into one spec-only HTML. Source files are never modified.
 # Drops: header table, required-sections table, "Answers: Q.." lines, acceptance checks,
-# Reviewed-by table and Appendix. Usage: python3 tools/combine_specs.py [out.html]
+# Reviewed-by table and Appendix. Also shortens for reading: teaching text, text that repeats a
+# diagram, long captions and Decision/Assumption labels. Usage: python3 tools/combine_specs.py [out.html]
 import re, glob, os, sys, html
 
 repo = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -17,12 +18,13 @@ def drop_q_columns(s):
         rows = full
         hdr = [re.sub(r"<[^>]+>", "", c).strip() for c in CELL.findall(rows[0])]
         body = [[re.sub(r"<[^>]+>|&mdash;|&nbsp;", "", c).strip() for c in CELL.findall(r)] for r in rows[1:]]
-        idx = {j for j, h in enumerate(hdr) if re.fullmatch(r"Q|Questions?|Answers", h)
+        idx = {j for j, h in enumerate(hdr) if re.fullmatch(r"Q|Questions?|Answers|Label", h)
                or (body and all(re.fullmatch(r"(?:" + QLIST + r")?", b[j]) for b in body) and any(b[j] for b in body))}
         if not idx: return t
         def row(r):
             k = iter(range(99))
             return CELL.sub(lambda c: "" if next(k) in idx else c[0], r)
+        t = t.replace(f'colspan="{W}"', f'colspan="{W - len(idx)}"')
         return re.sub(r"<tr[^>]*>.*?</tr>", lambda r: row(r[0]) if len(CELL.findall(r[0])) == W else r[0], t, flags=re.S)
     return re.sub(r"<table.*?</table>", fix, s, flags=re.S)
 
@@ -85,18 +87,118 @@ def clean(s):
     s = re.sub(r"Answers:" + QL + r"[.;]?\s*", "", s)                                       # "Answers" prefix in mixed lines
     return s
 
+# --- Reading cuts. Each entry is the start of the plain text of one block. -------------------
+# A source edit that removes a match stops the build, so the lists cannot go stale unseen.
+TEACHING = [  # explains a general concept, not this design
+    "The platform uses two known decision policies.",
+    "An alert is not always an incident.",
+    "A shallow health check can pass",
+    "A full outage is about 100%",
+    "Entry point. A load balancer", "Under load. Components queue", "Durable data. Only the database", "Tools today. Engineers use",
+    "What a log record holds.", "Why logs alone are not enough.",
+    "A trace ID is passed from service", "Standards: OpenTelemetry",
+    "Deployment steps today.", "Config or code?", "Rollback. Redeploy the previous artifact",
+    "Mitigation and fix are different.", "How engineers investigate.", "Why timing alone does not prove cause.",
+    "Life cycle: detected", "Handover: the first engineer",
+    "An ID never changes", "A description says what the system must do", "A measurement names the observable",
+    "An acceptance criterion is a pass or fail",
+    "A threat actor is a person", "An abuse case is a use",
+    "Each ADR has a status.",
+    "An investigation takes minutes to hours",
+    "After a crash, local variables are lost.",
+    "A model has no memory between calls.",
+    "A large language model (LLM) turns",
+    "A provider bills input read from its prompt cache",
+    "Reproducible means that we can show",
+]
+REPEATS = [  # the figure beside it already says this
+    # 1.1 today's flow
+    "Read the alert. See which rule", "Look at recent changes and who", "Look at past incidents and knowledge", "Join all of this information",
+    "Form a hypothesis about", "Decide how to restore", "The alert and the rule or limit", "Recent changes, with the author", "Past incidents that look",
+    "The health of other services",
+    # 1.2 owner routing
+    "The platform keeps a maintained list", "When an alert arrives, the platform looks", "The platform reads the on-call schedule", "The author of a recent change is shown",
+    # 1.3 journey swimlanes
+    "A deployment changes a configuration value. The application starts", "The monitoring system detects", "The platform listens for alert events. It groups",
+    "The platform finds the owner of the service", "The platform collects the alert details", "In parallel, a human confirms", "The platform finds that the errors",
+    "A reviewer that uses a different model, with", "A human approves the revert.", "The platform watches the same signals that", "The service is recovered. The fix",
+    "In parallel with the revert, the platform", "The platform proves the fix", "The reviewer that uses a different model reviews", "A human approves the fix.",
+    "The human merges the proposed fix.", "The platform watches the same signals again", "The platform marks the incident resolved",
+    # 1.7, 2.6 non-goal figures
+    "Make a production change or deployment", "Write to any service other", "Turn off or silence alerts", "Apply a change that has no undo",
+    "Decision Multi-tenancy.", "Decision Real incident data.", "Decision Microservices", "Decision A custom or fine-tuned", "Decision Automatic fallback", "Decision A CPU fallback",
+    # 3.9
+    "Evidence that contradicts", "Errors started before the deployment", "The database fails for other services", "The deployment did not touch", "The database's own metrics",
+    # pointers to a figure
+    "Figure 1 shows the whole architecture", "Figure 2 shows the revision path", "Figure 2 shows the three hashes", "Figure 7 shows the dispatcher",
+    "Figure 8 shows the five outcomes", "Figure 9 shows the rollback",
+]
+BOILERPLATE = [  # layer headers and label legends
+    "Building an AI SRE", "Every item has one label", "Focus of this layer", "Labels: each row", "Every requirement must carry each of the seven",
+]
+TABLES = [  # tables that repeat a figure
+    "Method What it is",                                  # 4.6
+    "Item A B C Error rate",                              # 3.4
+    "Item A B C Expected root cause",                     # 3.7
+    "Item A B C What would contradict",                   # 3.9
+    "Group Tables Count",                                 # 7.1
+]
+TRIM = {  # keep only the design rule from a block that starts with a definition
+    "An attack surface is a place": "V1 has no shell, no arbitrary SQL and no URL fetching.",
+    "A trusted component enforces": "The agent model and the critic model are untrusted. The critic's verdict is a signal, never an authorization.",
+    "A residual risk stays": "No residual risk is in the high zone.",
+    "A component is a module": "Modules talk only through public interfaces. An automated import check enforces this. The names match Artifact 5.",
+    "Exactly-once execution": "Outside effects are effectively-once: at-least-once delivery, an idempotency key, and an idempotent target.",
+    "An alert needs a condition": "Every alert threshold below is a starting value.",
+}
+COLOURS = r"\b(Red|Yellow|Blue|Green|Amber|Purple|Teal|Grey|White|Orange)\b|[Dd]ashed|[Ss]olid|[Dd]otted|[Ss]triped|[Cc]ylinder|[Cc]ircle"
+
+def plain(s):
+    return " ".join(html.unescape(re.sub(r"<[^>]+>", "", s)).split())
+
+def short_caption(m):
+    num, rest = re.match(r"(Figure \d+\.)\s*(.*)", plain(m[2])).groups()
+    first, *more = re.split(r"(?<=\.)\s+(?=[A-Z\"])", rest)
+    keep = [first] + [x for x in more if re.search(COLOURS, x)]
+    return m[1] + html.escape(" ".join([num] + keep), quote=False) + m[3]
+
+def shorten(s, used):
+    def block(m):
+        t = plain(m[0])
+        for k in TEACHING + REPEATS + BOILERPLATE:
+            if t.startswith(k): used.add(k); return ""
+        for k, new in TRIM.items():
+            if t.startswith(k): used.add(k); return f"<{m[1]}>{new}</{m[1]}>"
+        return m[0]
+    def table(m):
+        t = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", m[0])).split())
+        for k in TABLES:
+            if t.startswith(k): used.add(k); return ""
+        return m[0]
+    s = re.sub(r"<(p|li)\b[^>]*>.*?</\1>", block, s, flags=re.S)
+    s = re.sub(r"<table.*?</table>", table, s, flags=re.S)
+    s = re.sub(r'(<(?:p|div) class="cap"[^>]*>)(.*?)(</(?:p|div)>)', short_caption, s, flags=re.S)
+    s = re.sub(r'<span class="L [FDA]">.*?</span>[ \t]*', "", s)
+    s = re.sub(r"<!--.*?-->", "", s, flags=re.S)
+    s = re.sub(r'<(ul|ol)[^>]*>\s*</\1>\s*|<div class="tw">\s*</div>\s*', "", s)
+    s = re.sub(r"<h3[^>]*>(?:(?!</h3>).)*</h3>\s*(?=<h[23]\b|$)", "", s, flags=re.S)       # heading left empty
+    s = re.sub(r"<h2[^>]*>(?:(?!</h2>).)*</h2>\s*(?=<h2\b|$)", "", s, flags=re.S)
+    return s
+
 def load_parts():
     """Return ([(num, title, cleaned body html with unique ids)], shared css)."""
-    parts, styles = [], []
+    parts, styles, used = [], [], set()
     for f in files:
         src = open(f, encoding="utf-8").read()
         num, title = re.search(r"<h1>Artifact (\d+) - (.*?)</h1>", src).groups()
         styles.append(re.search(r"<style>(.*?)</style>", src, re.S).group(1))
-        body = clean(re.search(r"<main>(.*)</main>", src, re.S).group(1))
+        body = shorten(clean(re.search(r"<main>(.*)</main>", src, re.S).group(1)), used)
         body = re.sub(r"<h1>.*?</h1>", "", body, 1)
         body = re.sub(r'\bid="([^"]+)"', lambda m: f'id="p{num}-{m[1]}"', body)           # unique ids per part
         body = re.sub(r'(href="#|url\(#)([^")]+)', lambda m: f"{m[1]}p{num}-{m[2]}", body)
         parts.append((num, title, body))
+    stale = set(TEACHING + REPEATS + BOILERPLATE + TABLES + list(TRIM)) - used
+    assert not stale, f"cut entries that match nothing: {sorted(stale)}"
     # css: latest artifact's rules + extra rule lines from older ones (skip conflicting :root/main)
     seen, css = set(), []
     for st in [styles[-1]] + styles[:-1]:

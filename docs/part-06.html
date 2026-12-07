@@ -16,15 +16,12 @@
 <main><header class="cover"><div class="kick"><i>Part 06 / 13</i>8 sections · 7 diagrams</div><h1>System Architecture Document</h1><p>A modular monolith in four containers. Approvals are signed outside the agent.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 6: System Architecture &middot; <b>Built from.</b> Artifacts 4 and 5 (and the standing decisions of Artifacts 1 and 2).</p>
-<p class="qs">Focus of this layer: derive the architecture from responsibilities. Labels:
-<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
-<span class="L D">Decision</span> was made in this layer.
-<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
 
-<!-- ============ 6.1 ============ -->
+
+
+
 <h2 id="p6-s1"><span class="sec">6.1</span>Context diagram</h2>
-<p>Figure 1 shows the whole architecture on one page. The sections below give the details.</p>
+
 <div class="fig">
 <svg viewBox="0 0 1150 520" role="img" aria-label="Architecture at a glance: incident path, four containers, shared services, items not in V1 and owners">
 <defs><marker id="p6-c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -67,7 +64,7 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 1. Architecture at a glance. Top: the path of one incident, with the V1 limits. The green box holds the only two ways to change production. Middle: the containers and their ADRs. Bottom: what V1 does not use, and who designs each part.</p>
+<p class="cap">Figure 1. Architecture at a glance.</p>
 <p>The context diagram shows the platform as one box. It shows who and what the platform talks to. The platform reads from many systems. It changes production only through the CI/CD pipeline or the config store, and only with a signed human approval (A2 2.3, A5 SC-15).</p>
 <div class="fig">
 <svg viewBox="0 0 1150 460" role="img" aria-label="Context diagram of the AI SRE platform and its neighbours">
@@ -114,23 +111,23 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 2. Context diagram. Green = the only two ways to change production. Dashed = off by default: self-hosted models are an option by configuration (A2 2.5, A5 SC-24). The platform never merges a pull request; the human approver merges it.</p>
+<p class="cap">Figure 2. Context diagram. Green = the only two ways to change production. Dashed = off by default: self-hosted models are an option by configuration (A2 2.5, A5 SC-24).</p>
 <table>
-<tr><th>Neighbour</th><th>What crosses</th><th>Direction</th><th>Label</th></tr>
-<tr><td>On-call engineer, approver</td><td>Incidents, approvals, stop and take-over, timeline queries</td><td>In</td><td><span class="L F">Fixed</span> A2 2.3 (CLI, HTTP API, dashboard; revised 2026-11-21)</td></tr>
-<tr><td>Monitoring</td><td>Signed alert webhook</td><td>In</td><td><span class="L F">Fixed</span> A2 2.1; A5 SC-02</td></tr>
-<tr><td>Evidence sources, Git host</td><td>Read-only queries. A branch and a pull request for a fix.</td><td>Out (read); write: branch and PR by the executor</td><td><span class="L F">Fixed</span> A5 SC-06, SC-07</td></tr>
-<tr><td>CI/CD pipeline, config store</td><td>Approved actions from the executor only</td><td>Out (write)</td><td><span class="L F">Fixed</span> A2 2.3, A4 FR-12</td></tr>
-<tr><td>Cloud model APIs (default): Anthropic for the main model, OpenAI for the critic model</td><td>Redacted prompts, structured outputs</td><td>Out and back</td><td><span class="L F">Fixed</span> A2 2.5 (revised 2026-11-21)</td></tr>
-<tr><td>Package index (approved)</td><td>Read only: the worker builds the test environment from a lockfile (A11)</td><td>Out (read)</td><td><span class="L D">Decision</span> A11</td></tr>
-<tr><td>Self-hosted models</td><td>Nothing unless a platform admin enables them</td><td>Off</td><td><span class="L F">Fixed</span> A2 2.5 (revised 2026-11-21)</td></tr>
-<tr><td>Chat, pager</td><td>Notifications and escalations, also when the database is down</td><td>Out</td><td><span class="L D">Decision</span> (A4 NFR-03)</td></tr>
-<tr><td>Platform admin</td><td>Settings, users, integrations</td><td>In</td><td><span class="L F">Fixed</span> A5 SC-24</td></tr>
-<tr><td>Single sign-on (optional)</td><td>Login for users, when the organization uses it</td><td>In</td><td><span class="L A">Assumption</span> L5-A1</td></tr>
-<tr><td>Secret store</td><td>Platform credentials, read by the containers that hold them (Figure 6)</td><td>In (read)</td><td><span class="L A">Assumption</span> L5-A2</td></tr>
+<tr><th>Neighbour</th><th>What crosses</th><th>Direction</th></tr>
+<tr><td>On-call engineer, approver</td><td>Incidents, approvals, stop and take-over, timeline queries</td><td>In</td></tr>
+<tr><td>Monitoring</td><td>Signed alert webhook</td><td>In</td></tr>
+<tr><td>Evidence sources, Git host</td><td>Read-only queries. A branch and a pull request for a fix.</td><td>Out (read); write: branch and PR by the executor</td></tr>
+<tr><td>CI/CD pipeline, config store</td><td>Approved actions from the executor only</td><td>Out (write)</td></tr>
+<tr><td>Cloud model APIs (default): Anthropic for the main model, OpenAI for the critic model</td><td>Redacted prompts, structured outputs</td><td>Out and back</td></tr>
+<tr><td>Package index (approved)</td><td>Read only: the worker builds the test environment from a lockfile (A11)</td><td>Out (read)</td></tr>
+<tr><td>Self-hosted models</td><td>Nothing unless a platform admin enables them</td><td>Off</td></tr>
+<tr><td>Chat, pager</td><td>Notifications and escalations, also when the database is down</td><td>Out</td></tr>
+<tr><td>Platform admin</td><td>Settings, users, integrations</td><td>In</td></tr>
+<tr><td>Single sign-on (optional)</td><td>Login for users, when the organization uses it</td><td>In</td></tr>
+<tr><td>Secret store</td><td>Platform credentials, read by the containers that hold them (Figure 6)</td><td>In (read)</td></tr>
 </table>
 
-<!-- ============ 6.2 ============ -->
+
 <h2 id="p6-s2"><span class="sec">6.2</span>Container/process diagram</h2>
 <p>The platform is one repository. The build makes <b>one container image</b>. Docker Compose starts <b>four containers</b> from that image: API, worker, executor and sandbox (revised in Layer 11). Each container runs the same code with a different start command. A separate container gives each process type its own credentials, network rules and number of copies. The processes do not call each other. They share work only through PostgreSQL and the Temporal task queues. One exception: the worker calls the sandbox on its internal port.</p>
 <div class="fig">
@@ -262,7 +259,7 @@
 <g class="lbl"><text x="20" y="752">Path of one incident: 1 alert or submission. 2 save and queue in one transaction. 3 admit the next: severity, then age. 4 start the workflow.</text><text x="20" y="768">5 read evidence and code. 6 model calls, redacted. 7 sandbox test. 8 the human approves (signed, bound to a hash). 9 the executor takes the task.</text><text x="20" y="784">10 redeploy the last good artifact, or restore the config version.</text></g>
 <text x="212" y="58" class="md" font-weight="600" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">Docker host (Docker Compose, ADR-01)</text><text x="182" y="298" class="lbl" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">settings</text><text x="890" y="586" text-anchor="end" class="lbl" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">fix: branch + PR</text></svg>
 </div>
-<p class="cap">Figure 3. Container diagram. People are actors; cylinders are data stores; striped bars are queues; the cloud is the cloud model providers. The dashed blue outline is the Docker host. Each blue container runs the one "ai-sre" image with its own command ("cmd"). Green = the only ways to change production. Dashed = off by default. Numbers 1 to 10 give the path of one incident. The executor is a Temporal worker on its own task queue, so the worker never calls it directly. The worker polls the queues "incident" and "sandbox". It sends each test run to the sandbox service over an internal port. The sandbox container has no Temporal or database access and no route out. It runs a temporary PostgreSQL inside itself. The executor opens the fix branch and pull request before approval; this write does not touch production. The executor also runs detect_merge.</p>
+<p class="cap">Figure 3. Container diagram. People are actors; cylinders are data stores; striped bars are queues; the cloud is the cloud model providers. The dashed blue outline is the Docker host. Green = the only ways to change production. Dashed = off by default.</p>
 <div class="fig">
 <svg viewBox="0 0 1150 440" role="img" aria-label="Sequence diagram of incident A from alert to the first workflow step">
 <defs><marker id="p6-c4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -301,13 +298,13 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 4. Sequence for incident A. Steps 1 to 4 run inside the request. The reply targets p95 &le; 200 ms (A4 QR-01). The acknowledgement, with the owner notified, targets p95 &le; 30 s (A4 NFR-04). Step 3 saves and queues in one transaction. A second start in step 6 does nothing, because the workflow ID is the incident ID.</p>
+<p class="cap">Figure 4. Sequence for incident A.</p>
 <h3>Processes and their responsibilities</h3>
 <table>
-<tr><th>Process</th><th>Synchronous work</th><th>Asynchronous work</th><th>Scale</th><th>Label</th></tr>
-<tr><td>API</td><td>Authenticate, validate, group duplicates, save the incident with status "queued" in one transaction, reply "accepted" with the incident ID (reply p95 &le; 200 ms, A4 QR-01; acknowledgement p95 &le; 30 s, A4 NFR-04). Approvals, stop, queries.</td><td>None</td><td>1 to n copies (stateless)</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Worker</td><td>None</td><td>Admission loop; incident workflows (polls queues "incident" and "sandbox"); evidence, diagnosis, review, verification; inference gateway; notifier; test-environment build through the approved package index</td><td>1 to n copies; V1: one copy (A8 8.1); the running limit is global (3, configurable)</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Executor</td><td>None</td><td>Approved production actions: redeploy, config restore (A5 SC-14 to SC-16). Also: the fix branch and pull request (a write before approval, not to production), and the read of the pipeline to detect a merged fix</td><td>1 copy</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Process</th><th>Synchronous work</th><th>Asynchronous work</th><th>Scale</th></tr>
+<tr><td>API</td><td>Authenticate, validate, group duplicates, save the incident with status "queued" in one transaction, reply "accepted" with the incident ID (reply p95 &le; 200 ms, A4 QR-01; acknowledgement p95 &le; 30 s, A4 NFR-04). Approvals, stop, queries.</td><td>None</td><td>1 to n copies (stateless)</td></tr>
+<tr><td>Worker</td><td>None</td><td>Admission loop; incident workflows (polls queues "incident" and "sandbox"); evidence, diagnosis, review, verification; inference gateway; notifier; test-environment build through the approved package index</td><td>1 to n copies; V1: one copy (A8 8.1); the running limit is global (3, configurable)</td></tr>
+<tr><td>Executor</td><td>None</td><td>Approved production actions: redeploy, config restore (A5 SC-14 to SC-16). Also: the fix branch and pull request (a write before approval, not to production), and the read of the pipeline to detect a merged fix</td><td>1 copy</td></tr>
 </table>
 <p>The sandbox is a static container from the same image. It is not a process type. It runs test commands only, with dummy values, and returns a test report. It has no Docker access and no route out. A temporary PostgreSQL runs inside it. A cancelled run kills the process group. One copy (revised in Layer 11).</p>
 <h3>Admission: how the queue works</h3>
@@ -320,9 +317,9 @@
 </ol>
 <div class="note"><b>No Celery, no RQ.</b> Temporal already has durable task queues. A second queue would add a broker and a second record of what is running.</div>
 
-<!-- ============ 6.3 ============ -->
+
 <h2 id="p6-s3"><span class="sec">6.3</span>Component diagram</h2>
-<p>A component is a module with one responsibility. Each component is named by its responsibility, not by a product (Part B). Modules talk only through public interfaces. An automated import check enforces the rules. The names match Artifact 5.</p>
+<p>Modules talk only through public interfaces. An automated import check enforces this. The names match Artifact 5.</p>
 <div class="fig">
 <svg viewBox="0 0 1150 770" role="img" aria-label="Component diagram: modules inside the API, worker and executor processes, the sandbox container, and the shared modules">
 <defs><marker id="p6-c3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -386,42 +383,42 @@
 <text x="905" y="440">security of every module</text></g>
 </svg>
 </div>
-<p class="cap">Figure 5. Component diagram. Each dashed outline is a deploy unit (process or container). Each box is a module (code package). Every model call goes through the inference gateway, built on PydanticAI model clients. The investigator, diagnoser and fixer use the main model (Anthropic). The critic uses a different model (OpenAI). The dashed box is off by default: self-hosted models are a configuration option. "L" tags give the owner layer (section 6.6).</p>
+<p class="cap">Figure 5. Component diagram. Each dashed outline is a deploy unit (process or container). The dashed box is off by default: self-hosted models are a configuration option.</p>
 <table>
-<tr><th>Component</th><th>Responsibility</th><th>Process</th><th>Label</th></tr>
-<tr><td>Intake</td><td>Authenticate the caller, validate, group duplicates, save and queue in one transaction, reply</td><td>API</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Incident store</td><td>The only module that writes incidents, hypotheses and decisions</td><td>Shared</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Workflow orchestrator</td><td>Admission loop, checkpoints, resume, limits, recovery pre-empts fix work (pause_fix; 6.2 step 5)</td><td>Worker</td><td><span class="L F">Fixed</span> A4 NFR-02, NFR-07</td></tr>
-<tr><td>Inference gateway</td><td>The only path to a model: budget, timeout, retry, malformed-output retries, halt and escalate; PydanticAI model clients, provider selected by configuration</td><td>Worker</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Knowledge retriever</td><td>Search runbooks and past incidents; return passages with a source</td><td>Worker</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Evidence collector (tool layer)</td><td>One adapter for each source, parallel, timeout per source, "missing" on failure, redaction, provenance</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-04, A5 SC-06, SC-09</td></tr>
-<tr><td>Diagnoser</td><td>Fixed rules first, then model reasoning with the rubric; ranked hypotheses or "inconclusive"</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-05 to FR-08</td></tr>
-<tr><td>Critic</td><td>Review with a different model in a new context; its verdict is a gate and never an authorization. The critic model must differ from the investigator, diagnoser and fixer models; the platform does not start if it is equal</td><td>Worker</td><td><span class="L F">Fixed</span> A1 1.5, A5 SC-12</td></tr>
-<tr><td>Investigator agent</td><td>Model agent (main model) that investigates the evidence and proposes hypotheses; detail in A9</td><td>Worker</td><td><span class="L D">Decision</span> (agent named in A9, Layer 9)</td></tr>
-<tr><td>Fixer agent</td><td>Model agent (main model) that writes the patch and its revisions, up to the revision limit; detail in A9 and A11</td><td>Worker</td><td><span class="L D">Decision</span> (agent named in A9, Layer 9)</td></tr>
-<tr><td>Coordinator</td><td>Code, not a model: runs the workflow steps in order and calls each agent. Three code functions (A9 Figure 4): baseline context, fixed rules, recovery map. Lives in IncidentWorkflow (A9)</td><td>Worker</td><td><span class="L D">Decision</span> (named in A9, Layer 9)</td></tr>
-<tr><td>Sandbox runner</td><td>Prepare the incident folder from the mirror, send each test run to the sandbox, check and store the report. The sandbox runs AI-generated code against tests and returns the report</td><td>Worker (module); sandbox (test run)</td><td><span class="L F">Fixed</span> A5 SC-17</td></tr>
-<tr><td>Approval gate</td><td>Approver rights, timeouts, backup approver, M11 rule, signed approval bound to a hash; writes approval rows</td><td>API</td><td><span class="L F">Fixed</span> A5 SC-03, SC-04, SC-14</td></tr>
-<tr><td>Executor</td><td>The only writer to production, through the pipeline or the config store. It also opens the fix branch and pull request (before approval, not production) and reads the pipeline to detect a merged fix</td><td>Executor</td><td><span class="L F">Fixed</span> A5 SC-15, SC-16</td></tr>
-<tr><td>Verifier</td><td>Read the alert's signals directly and compare them to the baseline</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-13, A5 SC-18</td></tr>
-<tr><td>Artifact store</td><td>Keep large logs, diffs and test outputs; the database keeps a pointer and a hash</td><td>Shared (volume)</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Platform telemetry</td><td>Metrics, logs and traces of the platform itself</td><td>Shared</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Audit store</td><td>Append-only, hash-chained record of every operation</td><td>Shared</td><td><span class="L F">Fixed</span> A4 FR-15, A5 SC-19</td></tr>
-<tr><td>Policy gate</td><td>Fixed escalation rules and patch policy checks</td><td>Worker</td><td><span class="L F">Fixed</span> A1 1.5, A5 SC-13</td></tr>
-<tr><td>Notifier</td><td>Page and escalate humans; works when the database is down</td><td>API (also in worker)</td><td><span class="L F">Fixed</span> A4 NFR-03</td></tr>
-<tr><td>Identity and access</td><td>Users, local credentials, sessions, teams, single sign-on, login rules (A7 7.2, 7.4)</td><td>API</td><td><span class="L D">Decision</span> (2026-12-06)</td></tr>
-<tr><td>Configuration</td><td>Integrations, platform settings (models, limits, waiting_queue_limit), second-admin approval for login and SSO settings (A7 7.2, 7.4)</td><td>API</td><td><span class="L D">Decision</span> (2026-12-06)</td></tr>
-<tr><td>Ownership directory</td><td>Service to owner, on-call, repository, pipeline, dependencies</td><td>Shared</td><td><span class="L F">Fixed</span> A2, A5 SC-03, SC-05</td></tr>
+<tr><th>Component</th><th>Responsibility</th><th>Process</th></tr>
+<tr><td>Intake</td><td>Authenticate the caller, validate, group duplicates, save and queue in one transaction, reply</td><td>API</td></tr>
+<tr><td>Incident store</td><td>The only module that writes incidents, hypotheses and decisions</td><td>Shared</td></tr>
+<tr><td>Workflow orchestrator</td><td>Admission loop, checkpoints, resume, limits, recovery pre-empts fix work (pause_fix; 6.2 step 5)</td><td>Worker</td></tr>
+<tr><td>Inference gateway</td><td>The only path to a model: budget, timeout, retry, malformed-output retries, halt and escalate; PydanticAI model clients, provider selected by configuration</td><td>Worker</td></tr>
+<tr><td>Knowledge retriever</td><td>Search runbooks and past incidents; return passages with a source</td><td>Worker</td></tr>
+<tr><td>Evidence collector (tool layer)</td><td>One adapter for each source, parallel, timeout per source, "missing" on failure, redaction, provenance</td><td>Worker</td></tr>
+<tr><td>Diagnoser</td><td>Fixed rules first, then model reasoning with the rubric; ranked hypotheses or "inconclusive"</td><td>Worker</td></tr>
+<tr><td>Critic</td><td>Review with a different model in a new context; its verdict is a gate and never an authorization. The critic model must differ from the investigator, diagnoser and fixer models; the platform does not start if it is equal</td><td>Worker</td></tr>
+<tr><td>Investigator agent</td><td>Model agent (main model) that investigates the evidence and proposes hypotheses; detail in A9</td><td>Worker</td></tr>
+<tr><td>Fixer agent</td><td>Model agent (main model) that writes the patch and its revisions, up to the revision limit; detail in A9 and A11</td><td>Worker</td></tr>
+<tr><td>Coordinator</td><td>Code, not a model: runs the workflow steps in order and calls each agent. Three code functions (A9 Figure 4): baseline context, fixed rules, recovery map. Lives in IncidentWorkflow (A9)</td><td>Worker</td></tr>
+<tr><td>Sandbox runner</td><td>Prepare the incident folder from the mirror, send each test run to the sandbox, check and store the report. The sandbox runs AI-generated code against tests and returns the report</td><td>Worker (module); sandbox (test run)</td></tr>
+<tr><td>Approval gate</td><td>Approver rights, timeouts, backup approver, M11 rule, signed approval bound to a hash; writes approval rows</td><td>API</td></tr>
+<tr><td>Executor</td><td>The only writer to production, through the pipeline or the config store. It also opens the fix branch and pull request (before approval, not production) and reads the pipeline to detect a merged fix</td><td>Executor</td></tr>
+<tr><td>Verifier</td><td>Read the alert's signals directly and compare them to the baseline</td><td>Worker</td></tr>
+<tr><td>Artifact store</td><td>Keep large logs, diffs and test outputs; the database keeps a pointer and a hash</td><td>Shared (volume)</td></tr>
+<tr><td>Platform telemetry</td><td>Metrics, logs and traces of the platform itself</td><td>Shared</td></tr>
+<tr><td>Audit store</td><td>Append-only, hash-chained record of every operation</td><td>Shared</td></tr>
+<tr><td>Policy gate</td><td>Fixed escalation rules and patch policy checks</td><td>Worker</td></tr>
+<tr><td>Notifier</td><td>Page and escalate humans; works when the database is down</td><td>API (also in worker)</td></tr>
+<tr><td>Identity and access</td><td>Users, local credentials, sessions, teams, single sign-on, login rules (A7 7.2, 7.4)</td><td>API</td></tr>
+<tr><td>Configuration</td><td>Integrations, platform settings (models, limits, waiting_queue_limit), second-admin approval for login and SSO settings (A7 7.2, 7.4)</td><td>API</td></tr>
+<tr><td>Ownership directory</td><td>Service to owner, on-call, repository, pipeline, dependencies</td><td>Shared</td></tr>
 </table>
 
-<!-- ============ 6.4 ============ -->
+
 <h2 id="p6-s4"><span class="sec">6.4</span>Technology selection</h2>
 <p>Each technology serves a component from section 6.3. Each technology maps to an ADR in section 6.5. One ADR can cover several technologies.</p>
 <table>
 <tr><th>Responsibility</th><th>Candidate</th><th>Team decision</th><th>Component</th></tr>
 <tr><td>Backend API</td><td>FastAPI</td><td>Accept</td><td>Intake, approval gate</td></tr>
 <tr><td>Validation</td><td>Pydantic</td><td>Accept</td><td>Intake; model output schemas</td></tr>
-<tr><td>Database</td><td>PostgreSQL</td><td>Accept (<span class="L F">Fixed</span> A2)</td><td>Incident store, audit log, waiting queue</td></tr>
+<tr><td>Database</td><td>PostgreSQL</td><td>Accept (A2)</td><td>Incident store, audit log, waiting queue</td></tr>
 <tr><td>ORM</td><td>SQLAlchemy</td><td>Accept</td><td>Incident store</td></tr>
 <tr><td>Migrations</td><td>Alembic</td><td>Accept; expand first, contract later</td><td>Incident store</td></tr>
 <tr><td>Workflow engine</td><td>Temporal</td><td>Accept; waiting queue stays in PostgreSQL</td><td>Workflow orchestrator</td></tr>
@@ -437,18 +434,18 @@
 </table>
 <h3>Other selections (not in the candidate table)</h3>
 <table>
-<tr><th>Responsibility</th><th>Selection</th><th>Label</th></tr>
-<tr><td>CLI</td><td>Typer, a thin client over the HTTP API</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Dashboard</td><td>Server-rendered pages from the API process (Jinja2 templates, htmx); live timeline over SSE (A7 7.9). No separate frontend build.</td><td><span class="L D">Decision</span> ADR-11</td></tr>
-<tr><td>Model adapters</td><td>Own internal schema; one gateway on the PydanticAI model clients; provider selected by configuration (ADR-06, revised 2026-11-27)</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Package index</td><td>The organization's approved index. The worker builds the lockfile environment for the sandbox through it (A11). The route is on the egress allow list (A5).</td><td><span class="L D">Decision</span> A11</td></tr>
-<tr><td>Artifact store</td><td>A filesystem Docker volume in V1</td><td><span class="L A">Assumption</span> L6-A3</td></tr>
-<tr><td>Secret store</td><td>HashiCorp Vault, or the organization's existing store</td><td><span class="L A">Assumption</span> L5-A2</td></tr>
-<tr><td>Login</td><td>Login mode: local (default; accounts in PostgreSQL, Argon2id) or sso (the organization's OIDC single sign-on), set by configuration; one mode per deployment (A5 SC-25, A7 7.2)</td><td><span class="L D">Decision</span> (L5-A1 for single sign-on)</td></tr>
-<tr><td>Notifier</td><td>Posts directly to the chat or pager webhook</td><td><span class="L D">Decision</span> (A4 NFR-03)</td></tr>
-<tr><td>Integration transport</td><td>HTTP API or MCP server, set per integration (A7 integration.transport)</td><td><span class="L D">Decision</span> A7</td></tr>
-<tr><td>CI and checks</td><td>GitHub Actions, Ruff, mypy, import-linter, pytest</td><td><span class="L D">Decision</span> A13</td></tr>
-<tr><td>Code mode (developer-only switch)</td><td>Pydantic Monty for generated code runs</td><td><span class="L D">Decision</span> A5 SC-27, A9 9.4</td></tr>
+<tr><th>Responsibility</th><th>Selection</th></tr>
+<tr><td>CLI</td><td>Typer, a thin client over the HTTP API</td></tr>
+<tr><td>Dashboard</td><td>Server-rendered pages from the API process (Jinja2 templates, htmx); live timeline over SSE (A7 7.9). No separate frontend build.</td></tr>
+<tr><td>Model adapters</td><td>Own internal schema; one gateway on the PydanticAI model clients; provider selected by configuration (ADR-06, revised 2026-11-27)</td></tr>
+<tr><td>Package index</td><td>The organization's approved index. The worker builds the lockfile environment for the sandbox through it (A11). The route is on the egress allow list (A5).</td></tr>
+<tr><td>Artifact store</td><td>A filesystem Docker volume in V1</td></tr>
+<tr><td>Secret store</td><td>HashiCorp Vault, or the organization's existing store</td></tr>
+<tr><td>Login</td><td>Login mode: local (default; accounts in PostgreSQL, Argon2id) or sso (the organization's OIDC single sign-on), set by configuration; one mode per deployment (A5 SC-25, A7 7.2)</td></tr>
+<tr><td>Notifier</td><td>Posts directly to the chat or pager webhook</td></tr>
+<tr><td>Integration transport</td><td>HTTP API or MCP server, set per integration (A7 integration.transport)</td></tr>
+<tr><td>CI and checks</td><td>GitHub Actions, Ruff, mypy, import-linter, pytest</td></tr>
+<tr><td>Code mode (developer-only switch)</td><td>Pydantic Monty for generated code runs</td></tr>
 </table>
 <h3>Avoid in V1</h3>
 <table>
@@ -459,9 +456,9 @@
 <tr><td>A service mesh, one service for each module</td><td>Network failures, more deploy and monitor work.</td><td>A module needs different scale, much more memory, harms other parts, or needs its own security boundary</td></tr>
 </table>
 
-<!-- ============ 6.5 ============ -->
+
 <h2 id="p6-s5"><span class="sec">6.5</span>Architecture Decision Records (ADRs)</h2>
-<p>Each ADR has a status. "Accepted" means the team decided it in Layer 6. A later layer can revise an ADR. A revision keeps the ADR ID and adds a dated revision line.</p>
+
 <div class="tw"><table class="reg">
 <tr><th>ADR</th><th>Context</th><th>Decision</th><th>Consequences</th><th>Status</th></tr>
 <tr><td>ADR-01</td><td>A small team must ship fast and keep clear boundaries (A2).</td><td>Modular monolith: one repository, one image, three process types (API, worker, executor). Each process type runs in its own container from that image, with its own start command. A fourth container, the static sandbox, comes from the same image (ADR-07). Not microservices.</td><td>One release and one set of migrations. A module becomes its own service only with evidence.</td><td>Accepted</td></tr>
@@ -477,7 +474,7 @@
 <tr><td>ADR-11</td><td>Engineers need a dashboard (A2 2.3, revised 2026-11-21).</td><td>The API process serves server-rendered pages (Jinja2 templates, htmx). The pages call the same HTTP API, with the same login and roles. The live timeline uses SSE (A7 7.9). A settings page lets a platform admin set the model budget and the queue limit (A5 AST-9). Security rules: A5 SC-26.</td><td>One image, one code path, no Node toolchain. A rich client-side UI is not possible without a later change.</td><td>Accepted</td></tr>
 </table></div>
 
-<!-- ============ 6.6 ============ -->
+
 <h2 id="p6-s6"><span class="sec">6.6</span>Component ownership</h2>
 <p>The owner designs the component in the layer named and approves changes to it.</p>
 <table>
@@ -491,7 +488,7 @@
 <tr><td>Security controls on all components</td><td>All</td><td>Dhanush</td><td>Layer 5 (reviews each design)</td></tr>
 </table>
 
-<!-- ============ 6.7 ============ -->
+
 <h2 id="p6-s7"><span class="sec">6.7</span>Trust boundaries</h2>
 <p>The trust zones come from Artifact 5 (A5 Figure 2, TB-1 to TB-6). This section places them on the containers. A container that runs untrusted code or holds a production credential is a separate container.</p>
 <div class="fig">
@@ -537,7 +534,7 @@
 <text x="160" y="478" class="lbl">Dashed grey line: Docker host (Docker Compose, ADR-01). It holds the four containers: API, worker, executor and sandbox.</text>
 </svg>
 </div>
-<p class="cap">Figure 6. Deployment view with trust zones. Solid boxes are containers. "key" marks a container that holds a credential. Red circles are the A5 trust boundaries TB-1 to TB-6. The dashed grey line is the Docker host. The secret store sits in the trusted core and feeds the executor (A5). The sandbox and the executor are separate containers because each is a security boundary. The executor also pushes the fix branch and opens the pull request (Layer 11).</p>
+<p class="cap">Figure 6. Deployment view with trust zones. Solid boxes are containers. Red circles are the A5 trust boundaries TB-1 to TB-6. The dashed grey line is the Docker host.</p>
 <div class="fig">
 <svg viewBox="0 0 1150 610" role="img" aria-label="Sequence diagram from sandbox test report to an approved production action">
 <defs><marker id="p6-c5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -585,7 +582,7 @@
 <text x="20" y="588" class="lbl">If a check fails in step 3 or step 11: no action runs, the platform writes an audit entry, and it escalates. The critic verdict in step 5 cannot approve an action.</text>
 </svg>
 </div>
-<p class="cap">Figure 7. Sequence from sandbox result to production action. The sandbox sends only a test report, to the worker. It has no message to the approval gate or the executor. The critic's verdict is a signal, never an authorization. For a fix, the human approver merges the pull request outside this sequence, and the pipeline deploys the merged fix (step 12; A4 FR-12). In step 13 the verifier compares the alert's signals with the baseline, then the workflow closes or escalates.</p>
+<p class="cap">Figure 7. Sequence from sandbox result to production action.</p>
 <table>
 <tr><th>Container</th><th>Zone</th><th>Holds</th><th>Network reach</th><th>A5 boundary</th></tr>
 <tr><td>API</td><td>Trusted</td><td>Approval signing key</td><td>Clients in; PostgreSQL; chat and pager (Figure 3)</td><td>TB-1, TB-5</td></tr>
@@ -596,7 +593,7 @@
 </table>
 <div class="note"><b>No Docker access.</b> No container mounts the Docker socket (ADR-07).</div>
 
-<!-- ============ 6.8 ============ -->
+
 <h2 id="p6-s8"><span class="sec">6.8</span>Alternatives and trade-offs</h2>
 <div class="tw"><table class="reg">
 <tr><th>Decision</th><th>Alternative</th><th>Why rejected</th><th>Trade-off we accept</th><th>Revisit when</th></tr>

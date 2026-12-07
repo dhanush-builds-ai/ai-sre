@@ -16,13 +16,10 @@
 <main><header class="cover"><div class="kick"><i>Part 07 / 13</i>9 sections · 7 diagrams</div><h1>Data and Interface Specification</h1><p>Schemas, API, events, outbox and idempotency rules.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 7: Data Architecture, APIs and Event Design &middot; <b>Built from.</b> Artifacts 4 and 6 (and the standing decisions of Artifacts 1, 2, 3 and 5).</p>
-<p class="qs">Focus of this layer: every object has a structure, an owner and an identity. If it cannot be stored, referenced and replayed, it is not yet designed. Labels:
-<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
-<span class="L D">Decision</span> was made in this layer.
-<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
 
-<!-- ============ 7.1 ============ -->
+
+
+
 <h2 id="p7-s1"><span class="sec">7.1</span>Entity relationship diagram</h2>
 <p>The platform has <b>29 tables</b> in 7 groups. Each table holds one kind of record. A table exists only when its rows need their own key, their own write rule or their own foreign keys. Figure 1 shows every table, its keys and every foreign key. The ID of every record is a UUIDv7. A UUIDv7 sorts by time. The incident ID is also the Temporal workflow ID (A6 ADR-03).</p>
 <div class="fig erd">
@@ -137,81 +134,71 @@
 <g class="net n-oth"><line class="sw" x1="1714" y1="1950" x2="1740" y2="1950"/></g>
 <text class="lg" x="1746" y="1954">other parents</text></svg>
 </div>
-<p class="cap">Figure 1. ERD of all 29 tables. Blue = to incident. Amber = to user. Green = to service. Purple = to integration. Red = to artifact. Teal = to action. Grey = other parents. A dot is a join; lines that cross without a dot do not connect.</p>
+<p class="cap">Figure 1. ERD of all 29 tables. Blue = to incident. Amber = to user. Green = to service. Purple = to integration. Red = to artifact. Teal = to action. Grey = other parents.</p>
 
-<table>
-<tr><th>Group</th><th>Tables</th><th>Count</th></tr>
-<tr><td>Reference and ownership</td><td>service, team, service_dependency, knowledge_document</td><td>4</td></tr>
-<tr><td>Identity</td><td>user, local_credential, team_member, session, user_identity</td><td>5</td></tr>
-<tr><td>Intake</td><td>incident, alert</td><td>2</td></tr>
-<tr><td>Investigation</td><td>evidence, tool_call, hypothesis, hypothesis_evidence, diagnosis, model_call</td><td>6</td></tr>
-<tr><td>Change</td><td>action, patch, check_result, approval, execution_attempt</td><td>5</td></tr>
-<tr><td>Cross-cutting</td><td>event, artifact, budget_entry, notification, oncall_shift</td><td>5</td></tr>
-<tr><td>Configuration</td><td>integration, platform_setting</td><td>2</td></tr>
-<tr><td colspan="2"><b>Total</b></td><td><b>29</b></td></tr>
-</table>
+
 <h3>Why the remaining tables are separate</h3>
 <table>
-<tr><th>Pair</th><th>Why two tables</th><th>Label</th></tr>
-<tr><td>hypothesis, diagnosis</td><td>A hypothesis is one candidate cause. An incident has many, and the ruled-out ones stay for the report (A4 FR-06). A diagnosis is the conclusion that the critic reviews and that an action points to. It can be inconclusive, so it has no hypothesis. It has up to 2 versions (one revision) and the human feedback.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>check_result, action</td><td>One action gets several checks (critic, policy, sandbox, verification), and the critic also checks a diagnosis. Each check is an immutable record with its own verdict and evidence. Columns on <code>action</code> would be overwritten by a re-run.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>approval, execution_attempt</td><td>The approval is the human's signed decision. An attempt is one dispatch to production. A re-dispatch after reconciliation is a second attempt with the same approval (A8 8.9).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>platform_setting, event</td><td>The setting row holds the current value and a pending change. The history of every change is the <code>config.proposed</code> and <code>config.changed</code> events, with before and after values (A5 AST-11).</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Pair</th><th>Why two tables</th></tr>
+<tr><td>hypothesis, diagnosis</td><td>A hypothesis is one candidate cause. An incident has many, and the ruled-out ones stay for the report (A4 FR-06). A diagnosis is the conclusion that the critic reviews and that an action points to. It can be inconclusive, so it has no hypothesis. It has up to 2 versions (one revision) and the human feedback.</td></tr>
+<tr><td>check_result, action</td><td>One action gets several checks (critic, policy, sandbox, verification), and the critic also checks a diagnosis. Each check is an immutable record with its own verdict and evidence. Columns on <code>action</code> would be overwritten by a re-run.</td></tr>
+<tr><td>approval, execution_attempt</td><td>The approval is the human's signed decision. An attempt is one dispatch to production. A re-dispatch after reconciliation is a second attempt with the same approval (A8 8.9).</td></tr>
+<tr><td>platform_setting, event</td><td>The setting row holds the current value and a pending change. The history of every change is the <code>config.proposed</code> and <code>config.changed</code> events, with before and after values (A5 AST-11).</td></tr>
 </table>
 <div class="note"><b>Not in the database:</b> workflow progress (Temporal); prompts, policy rules, redaction rules and the tool allow list (repository, reviewed PR, A5 AST-10); the target repository instruction file (AGENTS.md or CLAUDE.md), read at the base commit and never stored; secrets and signing keys (secret store; the database keeps only the reference name).</div>
 
-<!-- ============ 7.2 ============ -->
+
 <h2 id="p7-s2"><span class="sec">7.2</span>PostgreSQL schema</h2>
 <h3>Rules for every table</h3>
 <table>
-<tr><th>Rule</th><th>Detail</th><th>Label</th></tr>
-<tr><td>Primary key</td><td><code>id uuid</code> (UUIDv7). Exceptions: a link table uses its two parent IDs (service_dependency, team_member, hypothesis_evidence). A 1:1 extension uses its parent ID (local_credential). platform_setting uses its key.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Incident link</td><td>Every life-cycle table carries <code>incident_id</code> (indexed, NOT NULL; one exception: a knowledge artifact, see <code>artifact</code>) and uses composite foreign keys, so a record cannot link to another incident's record.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Foreign keys</td><td>Every reference has a foreign key. The only exceptions are the polymorphic references <code>event.subject_id</code> and <code>event.actor_id</code> (the provenance API resolves them), <code>event.causation_id</code> (the causing event can be purged first) and <code>evidence.cited_incident_id</code> (the cited incident can be purged first).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Columns or JSONB</td><td>Columns for anything filtered, joined, constrained or indexed. JSONB only for variable payloads, always with <code>schema_version</code> and a Pydantic model.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Immutable tables</td><td>execution_attempt, evidence, tool_call, model_call, check_result, artifact, event, and approval after its decision. The platform's database role has INSERT and SELECT only on them. A trigger rejects every UPDATE; on <code>approval</code> it allows an UPDATE only while <code>status = pending</code> (escalation to the backup approver, then one decision or a cancel). From the decision on, the row is write-once. It rejects DELETE unless the caller is the maintenance role.</td><td><span class="L D">Decision</span> (A5 SC-19)</td></tr>
-<tr><td>Concurrency</td><td>One writer of incident state: its Temporal workflow. The API sends signals and never writes incident state, except intake: it inserts the incident as queued (the outbox marker, section 7.7). Workflow code never writes event rows. Activities and the API write them, each in the same transaction as its record. The API writes the records and events of approval, notification, user, team, service, configuration and audit. <code>incident.version</code> is a compare-and-set guard.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Retention</td><td>Incidents, events and raw evidence content: 1 year, design value (raw evidence raised from 90 days for re-runs, A10 10.12, Dhanush 2026-11-17). The retention job is deferred after V1 (A12 §12.7). Tables are not partitioned. A retention job runs as the maintenance role. It deletes each resolved or cancelled incident past the limit with all its rows, in foreign-key order, in one transaction. When it deletes an incident, it also deletes the content files of its evidence artifacts. The job writes a <code>retention.purged</code> event on the platform stream with the incident's chain head hash (F9). Partitioning is added only when a delete run is measured as too slow (Layer 12).</td><td><span class="L D">Decision</span> closes A1 D3 for V1</td></tr>
-<tr><td>Configuration at start</td><td>The workflow reads the platform settings once at start and carries them as workflow input. <code>incident.config_versions</code> records the version of each setting, so a running incident keeps the configuration it started with (F5).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Migrations</td><td>Alembic, expand then contract, batched backfills, reviewed PR, backup first, tested on test data. Immutable tables are never rewritten (A6 ADR-04).</td><td><span class="L F">Fixed</span> A6 ADR-04</td></tr>
+<tr><th>Rule</th><th>Detail</th></tr>
+<tr><td>Primary key</td><td><code>id uuid</code> (UUIDv7). Exceptions: a link table uses its two parent IDs (service_dependency, team_member, hypothesis_evidence). A 1:1 extension uses its parent ID (local_credential). platform_setting uses its key.</td></tr>
+<tr><td>Incident link</td><td>Every life-cycle table carries <code>incident_id</code> (indexed, NOT NULL; one exception: a knowledge artifact, see <code>artifact</code>) and uses composite foreign keys, so a record cannot link to another incident's record.</td></tr>
+<tr><td>Foreign keys</td><td>Every reference has a foreign key. The only exceptions are the polymorphic references <code>event.subject_id</code> and <code>event.actor_id</code> (the provenance API resolves them), <code>event.causation_id</code> (the causing event can be purged first) and <code>evidence.cited_incident_id</code> (the cited incident can be purged first).</td></tr>
+<tr><td>Columns or JSONB</td><td>Columns for anything filtered, joined, constrained or indexed. JSONB only for variable payloads, always with <code>schema_version</code> and a Pydantic model.</td></tr>
+<tr><td>Immutable tables</td><td>execution_attempt, evidence, tool_call, model_call, check_result, artifact, event, and approval after its decision. The platform's database role has INSERT and SELECT only on them. A trigger rejects every UPDATE; on <code>approval</code> it allows an UPDATE only while <code>status = pending</code> (escalation to the backup approver, then one decision or a cancel). From the decision on, the row is write-once. It rejects DELETE unless the caller is the maintenance role.</td></tr>
+<tr><td>Concurrency</td><td>One writer of incident state: its Temporal workflow. The API sends signals and never writes incident state, except intake: it inserts the incident as queued (the outbox marker, section 7.7). Workflow code never writes event rows. Activities and the API write them, each in the same transaction as its record. The API writes the records and events of approval, notification, user, team, service, configuration and audit. <code>incident.version</code> is a compare-and-set guard.</td></tr>
+<tr><td>Retention</td><td>Incidents, events and raw evidence content: 1 year, design value (raw evidence raised from 90 days for re-runs, A10 10.12, Dhanush 2026-11-17). The retention job is deferred after V1 (A12 §12.7). Tables are not partitioned. A retention job runs as the maintenance role. It deletes each resolved or cancelled incident past the limit with all its rows, in foreign-key order, in one transaction. When it deletes an incident, it also deletes the content files of its evidence artifacts. The job writes a <code>retention.purged</code> event on the platform stream with the incident's chain head hash (F9). Partitioning is added only when a delete run is measured as too slow (Layer 12).</td></tr>
+<tr><td>Configuration at start</td><td>The workflow reads the platform settings once at start and carries them as workflow input. <code>incident.config_versions</code> records the version of each setting, so a running incident keeps the configuration it started with (F5).</td></tr>
+<tr><td>Migrations</td><td>Alembic, expand then contract, batched backfills, reviewed PR, backup first, tested on test data. Immutable tables are never rewritten (A6 ADR-04).</td></tr>
 </table>
 <h3>Columns and constraints of every table</h3>
 <div class="tw"><table class="reg">
 <tr><th>Table</th><th>Columns</th><th>Constraints</th></tr>
-<tr class="grp"><td colspan="4">Reference and ownership</td></tr>
+<tr class="grp"><td colspan="3">Reference and ownership</td></tr>
 <tr><td>service</td><td>id, name, tier, owner_team_id, repo, default_branch, git_integration_id, pipeline_integration_id, pipeline_ref, config_store_integration_id, config_key_prefix (with an <code>{environment}</code> placeholder), environments (text[]), sandbox_test_timeout (nullable; seconds; replaces the platform <code>sandbox_test</code> timeout for this service; it applies to one sandbox_test activity attempt, default 15 min; each test run inside it is killed at <code>limits.sandbox_hard_cap_seconds</code>, A8 8.5), version</td><td>unique name; one owner team, one repository and one config store per service in V1. An alert names the service by <code>service.name</code>; there is no alias table.</td></tr>
 <tr><td>team</td><td>id, name, manager_user_id, is_platform_team, version</td><td>unique name; <code>is_platform_team</code> marks the fallback owner (A4 FR-03); at most one team has the flag (partial unique index)</td></tr>
 <tr><td>service_dependency</td><td>service_id, depends_on_service_id</td><td>PK (service_id, depends_on_service_id); no self link (CHECK)</td></tr>
 <tr><td>knowledge_document</td><td>id, name (file name given at upload), version (1, 2, …), title, service_id (null = all), content_hash, artifact_id, uploaded_by_user_id, uploaded_at, status (active / superseded / removed) (revised in Layer 13: runbooks are uploaded, not read from Git)</td><td>unique (service_id, name, version) NULLS NOT DISTINCT; partial unique index on (service_id, name) WHERE status = active NULLS NOT DISTINCT, so each name has one active version; FK uploaded_by_user_id → user; upload of the same content hash as the active version changes nothing</td></tr>
-<tr class="grp"><td colspan="4">Identity</td></tr>
+<tr class="grp"><td colspan="3">Identity</td></tr>
 <tr><td>user</td><td>id, username, display_name, email, status (active / disabled / locked), auth_mode (local / sso), sso_subject, is_platform_admin, created_at, disabled_at, disabled_reason, version</td><td>unique username; unique sso_subject; no delete</td></tr>
 <tr><td>local_credential</td><td>user_id, password_hash (Argon2id), failed_count, locked_until, must_change, changed_at</td><td>PK user_id</td></tr>
 <tr><td>session</td><td>id, user_id, token_hash, created_at, auth_time, expires_at, revoked_at</td><td>unique token_hash; disabling a user revokes its sessions in the same transaction</td></tr>
 <tr><td>team_member</td><td>team_id, user_id, added_at</td><td>PK (team_id, user_id)</td></tr>
 <tr><td>user_identity</td><td>id, user_id, system (git / chat / pager), external_id, verified_at</td><td>unique (system, external_id)</td></tr>
-<tr class="grp"><td colspan="4">Intake</td></tr>
+<tr class="grp"><td colspan="3">Intake</td></tr>
 <tr><td>incident</td><td>id, key (<code>INC-0042</code>), service_id, environment, alert_rule, severity, severity_source, severity_confirmed, status (queued / investigating / diagnosed / remediating / resolved / cancelled / escalated; CHECK; A8 8.3), version, failing_commit, owner_team_at_start, config_versions (JSONB), created_by_user_id, idempotency_key, request_hash, owner_user_id, resolution, closed_at, created_at</td><td>unique key; open = any status except resolved and cancelled (escalated is open until a human resolves it); <code>closed_at</code> is set when the status becomes resolved or cancelled; a queued incident beyond <code>limits.waiting_queue_limit</code> becomes escalated with reason <code>queue_full</code> (<code>resolution</code> stays empty); an incident that recovers before any production write goes to resolved with <code>resolution = self_recovered</code> (no approval); <code>failing_commit</code> = the commit deployed when the incident opened (the investigator reads code at this commit); FK service_id; intake rejects an environment that is not in <code>service.environments</code> (422); partial unique <code>(service_id, environment, alert_rule) WHERE status is open AND alert_rule IS NOT NULL</code>; unique (created_by_user_id, idempotency_key)</td></tr>
 <tr><td>alert</td><td>id, integration_id, external_alert_id, fingerprint, status (firing / resolved), labels (JSONB), starts_at, ends_at, received_at, incident_id, payload_artifact_id</td><td>unique <code>(integration_id, external_alert_id)</code>; when <code>external_alert_id</code> is NULL, partial unique index (integration_id, fingerprint, starts_at) WHERE external_alert_id IS NULL</td></tr>
-<tr class="grp"><td colspan="4">Investigation</td></tr>
+<tr class="grp"><td colspan="3">Investigation</td></tr>
 <tr><td>evidence</td><td>id, incident_id, kind, integration_id, knowledge_document_id, adapter_version, query (JSONB, holds the time window), collected_at, source_time, content_hash, summary (JSONB), artifact_id, redaction_version, status (ok / partial / missing), required, critical (A9 9.5), tool_call_id, location (JSONB: heading path, first and last line; A10 10.9), source_evidence_id (a log tool result links to the stored log, A10 10.11), cited_incident_id (retrieval hits, A10 10.9)</td><td>immutable; all evidence is untrusted (A9 9.4), so the table has no trust column; a runbook hit cites knowledge_document_id, its content_hash (F6) and the location; a past-incident hit cites cited_incident_id (no foreign key: the cited incident can be purged first)</td></tr>
 <tr><td>tool_call</td><td>id, incident_id, model_call_id (null for baseline reads), tool, arguments (JSONB), dedupe_key (hash of tool and normalized arguments, A9 9.4), status (ok / rejected / failed), reject_reason, started_at, ended_at</td><td>immutable</td></tr>
 <tr><td>hypothesis</td><td>id, incident_id, statement, mechanism, disproving_test (JSONB), confidence, rank, status (open / ruled_out / confirmed), ruled_out_reason, created_by_rule, created_by_model_call_id (A9 9.6)</td><td>one creator only (CHECK)</td></tr>
 <tr><td>hypothesis_evidence</td><td>hypothesis_id, evidence_id, role (supports / contradicts), explained, explanation (contradicts only, A9 9.6), incident_id</td><td>PK (hypothesis_id, evidence_id)</td></tr>
 <tr><td>diagnosis</td><td>id, incident_id, hypothesis_id, result (cause_found / inconclusive), cause_kind (change / not_change; cause_found only), fix_in_code (boolean; cause_found only), rationale, claims (JSONB: text, evidence_ids; A9 9.7), recommended_action (JSONB: kind restart / add_resource / other, text, evidence_ids; advisory only, no write path reads it; A1 1.5), revision (0 or 1), confidence, missing (JSONB), must_escalate (boolean), escalation_reason (a code from the closed list in section 7.5; null unless must_escalate), status (active / superseded), feedback_correct (yes / no / partly), feedback_actual_cause, feedback_by_user_id, feedback_at</td><td>partial unique <code>(incident_id) WHERE status = 'active'</code>; ON DELETE RESTRICT. <code>fix_in_code = true</code> needs at least one code evidence ID in <code>claims</code> (application check). Ruled-out hypotheses come from <code>hypothesis.status</code>.</td></tr>
 <tr><td>model_call</td><td>id, incident_id, step, role (investigator / diagnoser / critic / fixer, A9 9.2), integration_id (kind = model), model_name, model_version, prompt_version, input_hash, input_tokens, cache_read_tokens, cache_write_tokens (A10 10.8), output_artifact_id, output_hash, output_tokens, latency_ms, attempt, result (valid / malformed / timeout / refused / error, A10 10.2), stop_reason (finished / tool_call / token_limit / refused / none, A10 10.3), gateway_status (exact gateway status, A10 10.2), parameters (JSONB: max_output_tokens, temperature; also in the request artifact, A10 10.12), request_artifact_id (redacted raw request, A10 10.12), parse_error</td><td>immutable</td></tr>
-<tr class="grp"><td colspan="4">Change</td></tr>
+<tr class="grp"><td colspan="3">Change</td></tr>
 <tr><td>action</td><td>id, incident_id, diagnosis_id, kind (redeploy / config_restore / fix_pr), target (JSONB, absolute: <code>config v41</code>), precondition (JSONB: <code>current = v42</code>), undo (JSONB), risk_class (type1 / type2), environment (copied from <code>incident.environment</code> when the action is proposed; part of <code>action_hash</code>, A11), action_hash, status (proposed / testing / review / applying / applied / verified / blocked / rejected / expired / cancelled / outcome_unknown / not_recovered / failed; CHECK; A8 8.3), target_key (generated, see the SQL below), undoes_action_id</td><td>idempotency key = incident_id + id; at most one action per <code>target_key</code> in applying or outcome_unknown (partial unique index; the executor lock uses the same rule, A8 8.6 guard 9)</td></tr>
 <tr><td>patch</td><td>id, incident_id, action_id, base_commit, branch, diff_artifact_id, diff_hash, patch_hash (hash of the patch as tested and approved; the sandbox result and <code>action_hash</code> use it, A11), files_changed, lines_added, lines_removed, repro_test, pr_url, head_sha</td><td>unique action_id; <code>base_commit</code> = the head of the default branch when the fixer starts, not the deployed commit</td></tr>
 <tr><td>check_result</td><td>id, incident_id, kind (critic / policy / sandbox / verification), action_id, diagnosis_id, execution_attempt_id (verification only), verdict (critic: accept / revise / escalate / no_verdict, A9 9.8; policy: pass / fail; sandbox: pass / fail / inconclusive (Layer 11); verification: recovered / not_recovered / inconclusive), detail (JSONB; verification: queries, baseline, baseline_window, observed, watch_period, thresholds, verifier_version; sandbox: patch_hash, base_commit, environment hash, run ID, counts for each test set (passed, failed, new failures, known failures), reproduction test before and after with the error signature, simulated traffic 5xx for each endpoint, inconclusive reason, skipped critical tests, step durations, exit reason; Layer 11), artifact_id (sandbox report), model_call_id (critic only), created_at</td><td>immutable; the kind sets the parent (CHECK): critic has action_id or diagnosis_id; policy and sandbox have action_id; verification has action_id and execution_attempt_id</td></tr>
 <tr><td>approval</td><td>id, incident_id, action_id, action_hash, status (pending / approved / rejected / expired / cancelled; CHECK), stage (primary / backup), eligible_user_ids, expires_at (when the pending request expires), valid_until (set at the decision: the time after which the approved action must not start), escalated_at, approver_user_id, auth_method, role_at_decision, reason, decided_at, signature, channel</td><td>one row from request to decision; partial unique <code>(action_id) WHERE status = 'pending'</code>; write-once from the decision on: changes only while pending; reason required for reject and self-approval (CHECK). A cancel or take-over closes a pending approval with <code>cancelled</code> (A8 8.7).</td></tr>
 <tr><td>execution_attempt</td><td>id, incident_id, action_id, approval_id, attempt_no, idempotency_key, intent_at, dispatched_at, external_ref, outcome_status, resulting_version, response_artifact_id, outcome_source (reply / lookup), error</td><td>immutable; unique (action_id, attempt_no); attempt_no 1 or 2 (CHECK); single use of an approval: partial unique <code>(approval_id) WHERE attempt_no = 1</code>; composite FK (approval_id, action_id) to approval, so an approval works only for its own action</td></tr>
-<tr class="grp"><td colspan="4">Cross-cutting</td></tr>
+<tr class="grp"><td colspan="3">Cross-cutting</td></tr>
 <tr><td>event</td><td>id, stream_type (incident / platform), incident_id (null on the platform stream), sequence, type, schema_version, occurred_at, recorded_at, actor block (section 7.5), subject_type, subject_id, causation_id, data (JSONB), prev_hash, hash</td><td>immutable; unique (incident_id, sequence) on the incident stream; unique sequence on the platform stream; incident_id is null exactly when stream_type = platform (CHECK)</td></tr>
 <tr><td>artifact</td><td>id, incident_id (NULL only for a knowledge artifact, <code>kind</code> = <code>knowledge</code>), kind, producer (component), media_type, size_bytes, sha256, storage_key (internal only), redaction_status, retention_class</td><td>immutable</td></tr>
 <tr><td>budget_entry</td><td>id, incident_id, kind (tokens_in / tokens_cache_read / tokens_cache_write / tokens_out / gpu_seconds / tool_calls / money), phase (reserve / commit / release), amount, estimated (true when usage is estimated, not reported; A10 10.8), model_call_id</td><td>append-only; a reserve must fit the remaining limit</td></tr>
 <tr><td>notification</td><td>id, incident_id, recipient_user_id, channel (chat / pager / ticket), kind, sent_at, delivery_status, external_ref, acked_at, acked_by_user_id</td><td>&mdash;</td></tr>
 <tr><td>oncall_shift</td><td>id, team_id, user_id, level (primary / backup), starts_at, ends_at, source (manual / integration), source_ref, synced_at</td><td>ends_at &gt; starts_at (CHECK)</td></tr>
-<tr class="grp"><td colspan="4">Configuration</td></tr>
+<tr class="grp"><td colspan="3">Configuration</td></tr>
 <tr><td>integration</td><td>id, kind (monitoring / logs / metrics / traces / error_tracker / git / cicd / config_store / chat / pager / oncall / model), name, transport (http_api / mcp_http / webhook_in), endpoint, auth_secret_ref, next_secret_ref, next_valid_from, allowed_tools (JSONB, MCP only), adapter and hosting (model only: openai_compatible / anthropic; self_hosted / cloud), settings (JSONB), enabled, version</td><td>unique name; setup creates the two approved cloud model integrations (the default: Anthropic for the main model, OpenAI for the reviewer; D1, 2026-12-06). A model integration is used only when the <code>models</code> setting names it, so a change of the model provider is a change of that setting (A5 SC-24). One platform admin edits a model integration or the <code>models</code> setting; each change writes <code>config.changed</code> (decision 2026-12-06).</td></tr>
 <tr><td>platform_setting</td><td>key, value (JSONB, one Pydantic schema per key), version. Keys: <code>models</code> (investigator, diagnoser, critic, fixer, injection_classifier: integration and model name; the critic model must differ from the investigator, diagnoser and fixer models, else 409, and the platform does not start if they are equal; A9 9.2), <code>login_mode</code> (<code>local</code> or <code>sso</code>), <code>sso</code>, <code>limits</code> (system settings for the model budget, the time and the queue: <code>budget_usd</code>, default 10, or <code>budget_gpu_minutes</code>, default 20, for self-hosted models; <code>max_tool_calls</code>, default 100; <code>max_model_requests</code>, default 30; <code>phase1_seconds</code>, default 300; <code>investigation_seconds</code>, default 1200; <code>incident_seconds</code>, default 5400 (waits for humans do not count, A8 8.5); <code>max_concurrent_incidents</code>, default 3; <code>waiting_queue_limit</code>, default 20; A5 AST-9; <code>code_mode</code> is not here: it is a developer-only experiment switch, A13, revised 2026-12-06; <code>code_run_timeout_seconds</code>, default 60; <code>sandbox_hard_cap_seconds</code>, default 120; <code>max_input_tokens</code>, default 300000 for each incident; <code>max_input_tokens_per_request</code>, default 50000 (A10 10.5); <code>max_output_tokens</code>, default 64000 for each incident; <code>max_fix_revisions</code>, default 3; the defaults are provisional, L7-A4), <code>prices</code> (input, cache-read, cache-write and output price per million tokens for each pinned model; A10 10.5), <code>approval</code> (backup after a recovery request: 10 min for SEV1, 15 min otherwise; backup after a fix request: 2 h; request expiry 24 h; valid after the decision: 30 min for recovery, 24 h for fix; A8 8.6, A11), <code>retention</code> (design value 1 year; A12 §12.7), <code>timeouts</code> (model_request, source_read, sandbox_test, production_write, deploy_wait, watch_period; A8 8.5). <code>source_read</code> applies to each evidence source on its own; V1 uses 30 s for every source. Grouping has no time window: an alert joins the open incident with the same service, environment and alert rule (<code>incident_open_key</code>). After that incident closes, the next firing alert opens a new incident. Pending change: pending_value, pending_by_user_id, pending_reason, pending_at.</td><td>PK key. Keys <code>login_mode</code> and <code>sso</code> need a second admin: the change waits in the pending columns until a different admin approves it. The <code>models</code> key needs one platform admin and no second admin (decision 2026-12-06; accepted risk A5 AB-19).</td></tr>
 </table></div>
@@ -270,7 +257,7 @@ CREATE TRIGGER event_no_change BEFORE UPDATE OR DELETE ON event
 UPDATE incident SET status = :new, version = version + 1 WHERE id = :id AND version = :expected;</code></pre>
 <p>An action run inserts <code>execution_attempt</code> (intent, attempt 1) before dispatch. The partial unique index makes this insert the single use of the approval. A re-dispatch after reconciliation (attempt 2) uses the same approval, because it continues the approved execution (A5 SC-16).</p>
 
-<!-- ============ 7.3 ============ -->
+
 <h2 id="p7-s3"><span class="sec">7.3</span>Pydantic contracts</h2>
 <p>Every API body, event payload and JSONB column has one Pydantic model. The model has a <code>schema_version</code>. The same models validate the input, generate the OpenAPI document, and check the JSONB columns. Unknown fields are rejected (<code>extra = "forbid"</code>).</p>
 <pre><code>class Actor(BaseModel):                      # on every event
@@ -362,12 +349,12 @@ class Problem(BaseModel):                    # RFC 9457
 </g>
 </svg>
 </div>
-<p class="cap">Figure 2. Pydantic contracts. Each caller produces one contract. Every source adapter maps its payload to AlertIn. The server fills the Actor block; a request body cannot set it. The same model validates the body, generates OpenAPI and checks the stored JSONB.</p>
+<p class="cap">Figure 2. Pydantic contracts.</p>
 <p>The patch contract holds the base commit (the default-branch head when the fixer starts), branch, head SHA, PR URL, counts and the diff artifact ID. The diff itself is never inline. The approval contract is the <code>approval</code> row in section 7.2.</p>
 
-<!-- ============ 7.4 ============ -->
+
 <h2 id="p7-s4"><span class="sec">7.4</span>API specification</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <table>
 <tr><th>Rule</th><th>Detail</th></tr>
 <tr><td>Versioning</td><td>The URL holds the version (<code>/v1</code>). Changes in a version only add. A breaking change gets <code>/v2</code> and a deprecation period. CI compares the generated OpenAPI document and flags a breaking change.</td></tr>
@@ -379,10 +366,10 @@ class Problem(BaseModel):                    # RFC 9457
 </table>
 <div class="tw"><table class="reg">
 <tr><th>Method and path</th><th>Purpose</th><th>Who may call</th></tr>
-<tr class="grp"><td colspan="4">Intake</td></tr>
+<tr class="grp"><td colspan="3">Intake</td></tr>
 <tr><td>POST /v1/alerts</td><td>Alert from a monitoring source. 202 <code>{incident_id, key, status, grouped}</code>. A resolved alert returns <code>resolved_recorded</code>, records <code>alert.resolved</code> and never opens an incident. If it matches an open incident, intake also sends <code>alert_resolved(alert_id)</code> to that incident&rsquo;s workflow (A8 8.7); the verifier still decides. If 20 incidents already wait, the new incident is recorded and becomes <code>escalated</code> with reason <code>queue_full</code>, marked &ldquo;not processed by the platform&rdquo;. The reply is still 202. A4 QR-07 requires that overflow is not dropped; the 202 code is set here.</td><td>Source with valid auth (HMAC, token, or SNS signature)</td></tr>
 <tr><td>POST /v1/incidents</td><td>Engineer submission. 202. Submissions never group.</td><td>Submitter of the service</td></tr>
-<tr class="grp"><td colspan="4">Incidents and records</td></tr>
+<tr class="grp"><td colspan="3">Incidents and records</td></tr>
 <tr><td>GET /v1/incidents, /v1/incidents/{id}</td><td>List with filters; current state with <code>ETag</code> = version</td><td>Viewer</td></tr>
 <tr><td>GET /v1/incidents/{id}/evidence | /hypotheses | /diagnoses | /actions</td><td>Read records (paged)</td><td>Viewer</td></tr>
 <tr><td>GET /v1/incidents/{id}/events?after=</td><td>Timeline page, in sequence order</td><td>Viewer</td></tr>
@@ -390,25 +377,25 @@ class Problem(BaseModel):                    # RFC 9457
 <tr><td>GET /v1/incidents/{id}/provenance/{type}/{entity_id}</td><td>Full provenance chain of one item</td><td>Viewer</td></tr>
 <tr><td>GET /v1/incidents/{id}/report | /budget</td><td>Closing report; budget used</td><td>Viewer</td></tr>
 <tr><td>GET /v1/artifacts/{id}, /v1/artifacts/{id}/content</td><td>Metadata; redacted content as <code>text/plain</code> or attachment, <code>nosniff</code>, hash header. Never a path.</td><td>Viewer of the incident</td></tr>
-<tr class="grp"><td colspan="4">Human decisions</td></tr>
+<tr class="grp"><td colspan="3">Human decisions</td></tr>
 <tr><td>GET /v1/actions/{id}</td><td>Target, precondition, undo, risk, action hash, evidence for and against, critic verdict, policy checks, sandbox report, PR</td><td>Viewer</td></tr>
 <tr><td>GET /v1/approvals?status=pending</td><td>The caller's pending approval requests</td><td>Approver</td></tr>
 <tr><td>POST /v1/actions/{id}/decisions</td><td>Approve or reject with a valid session (no re-entry, Layer 11). 200 signed approval; 409 wrong hash, expired, or already decided.</td><td>Approver of the service; never an admin account</td></tr>
 <tr><td>POST /v1/actions/{id}/outcome</td><td>Record the real outcome, <code>applied</code> or <code>failed</code>, of an action in <code>outcome_unknown</code> past its limit. Body: <code>{outcome}</code>. Signal <code>record_outcome</code> (A8 8.4). Writes an audit event and <code>action.reconciled</code>. The target unlocks only then.</td><td>Platform operator only</td></tr>
 <tr><td>POST /v1/incidents/{id}/cancel</td><td>Stop a running incident. Body: <code>{reason}</code>. 202 <code>{acknowledged: true}</code>. The API sends the <code>cancel</code> signal and does not wait for the running step. The workflow at once cancels its running activities and child waits: model request, tool call, code run, sandbox run, merge detection, verification, approval wait. The stop takes effect within 10 s with 0 new writes (A4 FR-14). A cancelled model request commits its full reservation. A cancelled sandbox run kills its process group. A production write already in <code>applying</code> is never cancelled: it finishes and is verified, then the incident goes to <code>escalated</code> (A8 8.7). A pending approval closes as <code>cancelled</code>. The <code>incident.cancelled</code> or <code>incident.escalated</code> event confirms the result; the incident status does not change to a <code>cancelling</code> value. A second call returns the same state.</td><td>Submitter or approver of the service</td></tr>
 <tr><td>POST /v1/incidents/{id}/takeover | /resolve | /severity | /ack | /feedback</td><td>Take over, close a human-owned incident, change severity, acknowledge, mark the diagnosis correct or not. A take-over also cancels an open fix action and follows the same stop rule as a cancel; a resolve does not. A reason is required to take over, resolve or change the severity. The path is <code>takeover</code>; the signal and the event type are <code>take_over</code> and <code>incident.taken_over</code> (A8 8.7).</td><td>Submitter or approver of the service</td></tr>
-<tr class="grp"><td colspan="4">Auth and users</td></tr>
+<tr class="grp"><td colspan="3">Auth and users</td></tr>
 <tr><td>POST /v1/auth/login, /logout, /device, /device/token; GET /v1/auth/oidc/callback</td><td>Own login or SSO device-code flow (one mode per deployment)</td><td>Anyone (login); a user (logout)</td></tr>
 <tr><td>GET /v1/users/me; POST /v1/users/me/password</td><td>Own profile; change own password</td><td>Any user</td></tr>
 <tr><td>/v1/admin/users (POST, GET, PATCH; /disable, /enable, /unlock, /password-reset, /identities)</td><td>User management. No delete.</td><td>Admin</td></tr>
 <tr><td>/v1/admin/teams, /members, /oncall; /v1/admin/services (owner team, repository, dependencies, environments, config store, sandbox test timeout)</td><td>Teams, on-call shifts, ownership directory</td><td>Admin</td></tr>
-<tr class="grp"><td colspan="4">Configuration and audit</td></tr>
+<tr class="grp"><td colspan="3">Configuration and audit</td></tr>
 <tr><td>/v1/admin/integrations (GET, POST, PATCH, /test, /rotate-secret, /finish-rotation)</td><td>Monitoring, logs, metrics, traces, error tracker, Git, CI/CD, config store, chat, pager, ticketing, MCP servers, model providers (kind = model). One admin changes a model integration, including its endpoint; the change writes <code>config.changed</code>. No second admin.</td><td>Admin</td></tr>
 <tr><td>/v1/admin/settings/{key}</td><td>Model assignment (the critic model must differ from the investigator, diagnoser and fixer models, else 409; one admin), limits (including <code>waiting_queue_limit</code>), timeouts, retention, login mode, SSO</td><td>Admin</td></tr>
 <tr><td>GET /v1/admin/settings?pending=true; POST /v1/admin/settings/{key}/approve, /reject</td><td>Second-admin approval of a pending change to <code>login_mode</code> or <code>sso</code>. 409 when the caller proposed the change. Not used for <code>models</code> or model integrations.</td><td>A different admin</td></tr>
 <tr><td>POST /v1/admin/knowledge/documents</td><td>Upload one or more Markdown runbooks for a service (revised in Layer 13, A10 10.9). New content for an existing name becomes a new version; the old version stays for old citations. <code>DELETE /v1/admin/knowledge/documents/{id}</code> marks a document removed. Each upload writes <code>knowledge.ingested</code> on the platform stream.</td><td>Admin</td></tr>
 <tr><td>GET /v1/admin/audit/events, /v1/admin/audit/verify</td><td>Audit query across streams; hash-chain check. Each query is logged.</td><td>Admin</td></tr>
-<tr class="grp"><td colspan="4">Operations</td></tr>
+<tr class="grp"><td colspan="3">Operations</td></tr>
 <tr><td>GET /livez</td><td>Process is up. No dependency checks.</td><td>Docker</td></tr>
 <tr><td>GET /readyz</td><td>PostgreSQL reachable (SELECT 1, 2 s timeout), migrations at head, start-up done; else 503. Temporal is not checked (A12 §12.4).</td><td>Docker</td></tr>
 <tr><td>GET /metrics (internal port)</td><td>Prometheus metrics; never public</td><td>Prometheus</td></tr>
@@ -430,7 +417,7 @@ class Problem(BaseModel):                    # RFC 9457
 <rect x="20" y="488" width="1060" height="38" rx="6" class="hum"/><text x="32" y="512" class="sm">Immutable tables: INSERT and SELECT only; a trigger blocks UPDATE; DELETE only by the maintenance role.</text>
 </svg>
 </div>
-<p class="cap">Figure 3. API checks and roles. Top: each failed check returns one RFC 9457 error. Bottom: each caller and the endpoint group it may call. Admin endpoints need the separate admin account. A change of the login mode or SSO needs a second admin. A change of the model provider needs one admin and writes an audit event. Cancel and take-over return 202 and stop the incident within 10 s, except a production write already applying.</p>
+<p class="cap">Figure 3. API checks and roles.</p>
 <h3>Alert source adapters</h3>
 <table>
 <tr><th>Source</th><th>How it pushes</th><th>How intake checks it</th></tr>
@@ -449,9 +436,9 @@ class Problem(BaseModel):                    # RFC 9457
 <tr><td>A5 SC-25, SC-26</td><td>5 failed logins lock an account, with a rate limit for each IP address. The session cookie is HttpOnly, Secure and SameSite=Strict, with a CSRF token and a strict Content Security Policy.</td></tr>
 </table>
 
-<!-- ============ 7.5 ============ -->
+
 <h2 id="p7-s5"><span class="sec">7.5</span>Event schemas</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <p>One <code>event</code> table is the audit record and the source of the timeline (F2). Every operation appends one event. The JSON uses the CloudEvents field names <code>id</code>, <code>source</code>, <code>type</code>, <code>subject</code> and <code>time</code>. The platform does not store or check a full CloudEvents envelope; it adopts the full specification when a first outside consumer exists (R11). When a record table exists (tool_call, model_call, evidence, notification), <code>data</code> holds a pointer to the record, not a copy.</p>
 <table>
 <tr><th>Field</th><th>Example (incident A)</th><th>Stored in</th><th>Rule</th></tr>
@@ -488,9 +475,9 @@ class Problem(BaseModel):                    # RFC 9457
 </table>
 <div class="no"><b>Temporal history is not the timeline.</b> It holds engine internals: retries, timers and signal names. It changes when workflow code changes, has its own retention, and is not redacted. Using it would tie the public API to the engine. The platform writes its own domain events.</div>
 
-<!-- ============ 7.6 ============ -->
+
 <h2 id="p7-s6"><span class="sec">7.6</span>Event sequencing rules</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <table>
 <tr><th>#</th><th>Rule</th></tr>
 <tr><td>S1</td><td>Order is <b>per stream</b>: one stream per incident, plus one platform stream. There is no global order, because it would put every write through one point.</td></tr>
@@ -525,11 +512,11 @@ class Problem(BaseModel):                    # RFC 9457
 </g>
 </svg>
 </div>
-<p class="cap">Figure 4. Event row and per-stream order. Each stream is a hash chain with its own sequence. The writer locks the stream and inserts sequence + 1. When an incident resolves or is cancelled, incident.sealed on the platform stream records the head hash, so a cut stream is detected.</p>
+<p class="cap">Figure 4. Event row and per-stream order.</p>
 
-<!-- ============ 7.7 ============ -->
+
 <h2 id="p7-s7"><span class="sec">7.7</span>Outbox design</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <p>A PostgreSQL transaction cannot include Temporal. Temporal has its own storage, and there is no two-phase commit between them. So the platform uses a <b>transactional outbox</b>. It has one outbox and no new table:</p>
 <table>
 <tr><th>Outbox</th><th>Marker written in the same transaction</th><th>Relay</th><th>Outside effect</th></tr>
@@ -574,7 +561,7 @@ class Problem(BaseModel):                    # RFC 9457
 <text x="32" y="510" class="sm">Incident status path (A8): queued → investigating → diagnosed → … → resolved | cancelled | escalated. The loop only starts the workflow; the workflow writes status.</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Outbox sequence for incident A. The queued incident row is the outbox marker. The workflow starts only after the row commits, so a workflow without an incident cannot exist. A crash between steps 5 and 8 is safe.</p>
+<p class="cap">Figure 5. Outbox sequence for incident A.</p>
 <table>
 <tr><th>Case</th><th>What happens</th></tr>
 <tr><td>Temporal is down after the incident is saved</td><td>The incident stays <code>queued</code>. The loop retries with backoff. A platform alert fires when the oldest queued incident has waited 10 min or more (starting value, A12 L12-A1).</td></tr>
@@ -585,9 +572,9 @@ class Problem(BaseModel):                    # RFC 9457
 <tr><td>Kafka</td><td>Not in V1. PostgreSQL and the outbox carry about 3 incidents with tens of events each. Use Kafka only when one of these is measured: many independent consumer systems need fan-out and replay; thousands of events per second slow PostgreSQL; consumer lag passes a set limit; events must cross data centres.</td></tr>
 </table>
 
-<!-- ============ 7.8 ============ -->
+
 <h2 id="p7-s8"><span class="sec">7.8</span>Idempotency rules</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <div class="fig">
 <svg viewBox="0 0 1100 456" role="img" aria-label="Flowchart of idempotency key handling for an engineer submission, and the duplicate guard of every other write">
 <defs><marker id="p7-i7" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -615,7 +602,7 @@ class Problem(BaseModel):                    # RFC 9457
 <g class="sm"><rect x="20" y="306" width="340" height="62" rx="6" class="box"/><text x="32" y="325" class="md" font-weight="700">Alert from monitoring</text><text x="32" y="343">key: source + ID or fingerprint + status + start time</text><text x="32" y="359">guard: unique alert ID; one open incident per key</text><rect x="380" y="306" width="340" height="62" rx="6" class="box"/><text x="392" y="325" class="md" font-weight="700">Workflow start</text><text x="392" y="343">key: workflow ID = incident ID</text><text x="392" y="359">guard: Temporal rejects a duplicate ID</text><rect x="740" y="306" width="340" height="62" rx="6" class="box"/><text x="752" y="325" class="md" font-weight="700">Production action</text><text x="752" y="343">key: incident ID + action ID, every attempt</text><text x="752" y="359">guard: precondition; reconcile before retry</text><rect x="20" y="378" width="340" height="62" rx="6" class="box"/><text x="32" y="397" class="md" font-weight="700">Decision, cancel, take-over</text><text x="32" y="415">key: none needed</text><text x="32" y="431">guard: approval not pending (409); signals repeat safely</text><rect x="380" y="378" width="340" height="62" rx="6" class="box"/><text x="392" y="397" class="md" font-weight="700">Approval use</text><text x="392" y="415">key: approval ID</text><text x="392" y="431">guard: first attempt unique per approval</text><rect x="740" y="378" width="340" height="62" rx="6" class="box"/><text x="752" y="397" class="md" font-weight="700">Chat, pager, ticket message</text><text x="752" y="415">key: Temporal activity ID</text><text x="752" y="431">guard: Temporal retry; one notification row</text></g>
 </svg>
 </div>
-<p class="cap">Figure 6. Idempotency. Top: key handling for an engineer submission; the unique index on incident (created_by_user_id, idempotency_key) stops two parallel requests with the same key. Bottom: the key and the guard of every other write.</p>
+<p class="cap">Figure 6. Idempotency.</p>
 <table>
 <tr><th>Operation</th><th>Key</th><th>Where it is enforced</th></tr>
 <tr><td>Engineer submission</td><td>Client UUID for each submission (the CLI makes it)</td><td><code>incident</code> unique (created_by_user_id, idempotency_key); same key + other request hash &rarr; 422</td></tr>
@@ -627,9 +614,9 @@ class Problem(BaseModel):                    # RFC 9457
 <tr><td>Outside message (chat, pager, ticket)</td><td>Temporal activity ID</td><td>Temporal retry; <code>notification</code> row per message</td></tr>
 </table>
 
-<!-- ============ 7.9 ============ -->
+
 <h2 id="p7-s9"><span class="sec">7.9</span>SSE timeline design</h2>
-<p class="qs">Labels: each row is a <span class="L D">Decision</span> of this layer, unless it cites an earlier artifact as its source (<span class="L F">Fixed requirement</span>).</p>
+
 <p>The timeline is a read view over the <code>event</code> table in sequence order. There is no separate timeline table. Every event names its subject record and its cause. So the provenance endpoint returns the full chain for one item: action &rarr; diagnosis &rarr; hypotheses &rarr; evidence &rarr; tool calls and model calls &rarr; approval &rarr; attempts &rarr; verification. A projection table is added only if the provenance query misses its latency target (Layer 12-A).</p>
 <div class="fig">
 <svg viewBox="0 0 1100 420" role="img" aria-label="Sequence diagram of an SSE timeline stream that drops and resumes">
@@ -666,7 +653,7 @@ class Problem(BaseModel):                    # RFC 9457
 <text x="32" y="396" class="sm">Gap rule (S5): if the client gets sequence n &gt; last + 1, it reconnects from last. The stream sends domain events only, never Temporal history.</text>
 </svg>
 </div>
-<p class="cap">Figure 7. SSE start and resume. The first request has no Last-Event-ID, so the server sends the timeline from sequence 1. The event ID holds the stream and the sequence. On reconnect the server replays from the next sequence, so the client loses nothing.</p>
+<p class="cap">Figure 7. SSE start and resume.</p>
 <table>
 <tr><th>Topic</th><th>Design</th></tr>
 <tr><td>Mechanism</td><td>Server-Sent Events: one-way, plain HTTP, simple for the CLI (<code>ai-sre incident watch INC-0042</code>) and for the dashboard (browser <code>EventSource</code>). No WebSocket, because the client sends nothing on the stream.</td></tr>

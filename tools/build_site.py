@@ -116,8 +116,6 @@ CONSTANTS = [
  ("Fix revisions", "3", "Then the incident escalates to a human", "9, 11"),
 ]
 INVARIANTS = [(f"I{i+1}", h, p) for i, (h, p) in enumerate(PRINCIPLES)]
-fig = re.search(r'<div class="fig">.*?</div>\s*<p class="cap">.*?</p>', parts[0][2], re.S)[0]
-fig = re.sub(r'<p class="cap">(.*?)</p>', r'<p class="cap"><b>Figure 1.</b> \1</p>', fig.replace('<p class="cap">Figure 1.', '<p class="cap">'), 1, flags=re.S)
 plink = lambda refs: " ".join(f'<a href="part-{int(r):02d}.html">{int(r):02d}</a>' for r in refs.split(", "))
 meta = "".join(f"<div><dt>{k}</dt><dd>{v}</dd></div>" for k, v in [
  ("Status", "Design complete · implementation not started"), ("Owner", "Dhanush"),
@@ -141,32 +139,24 @@ index = f"""{head(f"{TITLE}: {SUB}", DESC, "")}
 <div class="covcta"><a class="btn" href="part-01.html">Read Part 1 {ARROW}</a><a class="btn alt" href="app/#incident">Open the console mockup</a><a class="btn alt" href="{REPO}">Source on GitHub</a></div>
 </div></header>
 <main class="wrap doc">
-<section><h2><span class="sn">1</span>Reference scenario</h2>
-<p>Every part of the spec uses one scenario. A deployment changes a config value. The Python web app returns HTTP 500 errors. Monitoring detects the errors and sends an alert. The figure below shows the product for this scenario on one page.</p>
-<div class="figwrap">{fig}</div></section>
-
-<section><h2><span class="sn">2</span>Control flow</h2>
-<p>An incident moves through five steps. Each step has a hard limit. When a limit is reached, the platform stops, keeps every record and escalates to a human.</p>
-<table class="spec"><thead><tr><th>#</th><th>Step</th><th>Limit</th><th>Parts</th></tr></thead><tbody>{flow}</tbody></table></section>
-
-<section><h2><span class="sn">3</span>Console mockup</h2>
+<section><h2><span class="sn">1</span>Console mockup</h2>
 <p>The mockup plays the reference scenario in the operator console. It follows the event model, the state machine and the approval rules of the spec. Select any event to see what happened and what it caused.</p>
 <div class="shot"><div class="chrome"><i></i><i></i><i></i><span>ai-sre console · INC-0042</span></div>
 <div class="frame"><iframe src="app/#incident" title="Console mockup" loading="lazy" tabindex="-1" aria-hidden="true"></iframe></div>
 <a class="over" href="app/#incident"><span class="btn">Open the interactive mockup {ARROW}</span></a></div>
-<p class="cap"><b>Figure 2.</b> Incident INC-0042 waits for approval of a config restore. The fix PR runs at the same time. The data is simulated.</p></section>
-
+<p class="cap"><b>Figure 1.</b> Incident INC-0042 waits for approval of a config restore. The fix PR runs at the same time. The data is simulated.</p></section>
+<section id="parts"><h2><span class="sn">2</span>Contents</h2>
+<p>Thirteen parts. Each part is built from the parts before it.</p>
+<div class="toc">{toc}</div></section>
+<section><h2><span class="sn">3</span>Control flow</h2>
+<p>An incident moves through five steps. Each step has a hard limit. When a limit is reached, the platform stops, keeps every record and escalates to a human.</p>
+<table class="spec"><thead><tr><th>#</th><th>Step</th><th>Limit</th><th>Parts</th></tr></thead><tbody>{flow}</tbody></table></section>
 <section><h2><span class="sn">4</span>Invariants</h2>
 <p>Every design decision is checked against these rules. A decision that breaks one is rejected.</p>
 <ol class="inv">{inv}</ol></section>
-
 <section><h2><span class="sn">5</span>Design constants</h2>
 <p>These values are provisional system settings. A platform admin changes them, and each change writes an audit event.</p>
 <table class="spec"><thead><tr><th>Constant</th><th>Value</th><th>Note</th><th>Parts</th></tr></thead><tbody>{consts}</tbody></table></section>
-
-<section id="parts"><h2><span class="sn">6</span>Contents</h2>
-<p>Thirteen parts. Each part is built from the parts before it.</p>
-<div class="toc">{toc}</div></section>
 </main>
 <footer class="foot"><div class="wrap"><span>{TITLE} · {len(parts)} parts · {allbody.count("<svg")} diagrams</span><span><a href="part-01.html">Part 1</a> · <a href="app/">Console mockup</a> · <a href="{REPO}">GitHub</a></span></div></footer>
 <div class="lb" hidden></div><script src="assets/site.js"></script></body></html>"""

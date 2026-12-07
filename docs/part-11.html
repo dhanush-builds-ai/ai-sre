@@ -16,11 +16,8 @@
 <main><header class="cover"><div class="kick"><i>Part 11 / 13</i>13 sections · 9 diagrams</div><h1>Safe Remediation Specification</h1><p>Patch schema, sandbox, signed approval, and verified recovery.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 11: Safe Remediation &middot; <b>Built from.</b> Artifacts 5, 8 and 9.</p>
-<p class="qs">Focus of this layer: patch generation, sandbox testing, approval, dispatch and verification are separate problems. No component may both propose and authorize a change. Labels:
-<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
-<span class="L D">Decision</span> was made in this layer, with a rationale.
-<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
+
+
 
 <h3>At a glance</h3>
 <div class="fig">
@@ -55,9 +52,9 @@
 <rect x="945" y="300" width="145" height="280" rx="6" class="box"/><text x="1017" y="322" class="md" text-anchor="middle" font-weight="600">Limits</text><text x="957" y="344" class="lbl">4 patch versions</text><text x="957" y="362" class="lbl">each run: 120 s hard cap</text><text x="957" y="380" class="lbl">test output: 1 MB</text><text x="957" y="398" class="lbl">feedback: 4k tokens</text><text x="957" y="416" class="lbl">backup approver:</text><text x="957" y="431" class="lbl">10 / 15 min; fix 2 h</text><text x="957" y="449" class="lbl">request expires: 24 h</text><text x="957" y="467" class="lbl">approval valid:</text><text x="957" y="482" class="lbl">30 min / 24 h (fix)</text><text x="957" y="500" class="lbl">2 attempts per approval</text><text x="957" y="518" class="lbl">deploy_wait: 30 min</text><text x="957" y="536" class="lbl">budget: USD 10,</text><text x="957" y="551" class="lbl">30 model requests</text>
 </svg>
 </div>
-<p class="cap">Figure 1. Safe remediation at a glance. Recovery and fix start together. The model only proposes. Platform code builds, tests, checks and dispatches. A human approves every production write and merges every fix. The verifier, not the model, decides recovery.</p>
+<p class="cap">Figure 1. Safe remediation at a glance.</p>
 
-<!-- ============ 11.1 ============ -->
+
 <h2 id="p11-s1"><span class="sec">11.1</span>Patch schema</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 430" role="img" aria-label="Patch from edit blocks to hashes: the fixer returns edit blocks, the worker applies them at base_commit, the patch record holds the diff and metadata, three hashes nest, and four parties check them">
@@ -79,39 +76,39 @@
 <rect x="20" y="360" width="1060" height="52" rx="6" class="bad"/><text x="550" y="382" class="md" text-anchor="middle">Any changed byte = a new patch row, new hashes and a new approval. An approval is never reused.</text><text x="550" y="400" class="lbl" text-anchor="middle">A rebase, a revision, a re-run after a restart and tampering all take this one path.</text>
 </svg>
 </div>
-<p class="cap">Figure 2. A patch from the model's edit blocks to the hashes that bind it. The model never writes a raw diff. Each hash nests in the next, and four checks use them before and after the approval.</p>
+<p class="cap">Figure 2. A patch from the model's edit blocks to the hashes that bind it.</p>
 
 <table>
-<tr><th>Field or rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Form</td><td>A unified diff plus one JSON metadata record: service, <code>base_commit</code>, target, reproduction test path. The rationale, undo path and test plan go in the pull request description. The diff is stored in the artifact store (A7).</td><td><span class="L D">Decision</span> a diff is what a human and the Git host review</td></tr>
-<tr><td>Model output</td><td>The fixer returns edit blocks: path, exact old text, new text. Never whole files and never a raw diff. The worker applies them and computes the diff. An edit that does not apply goes back as an output error (A4 QR-04).</td><td><span class="L D">Decision</span> a model makes errors in line numbers and hunk headers</td></tr>
-<tr><td>Editable paths</td><td>A per-service allowlist, set by a platform admin. Application code is editable. A config file in the repository is editable only when the admin lists it. No config file is listed by default. Everything else is denied: tests, CI files, policies, the sandbox launcher, lockfiles, secrets, <code>conftest.py</code>, <code>pytest.ini</code>, <code>pyproject.toml</code>, <code>setup.cfg</code>, <code>tox.ini</code>, requirements. A patch that touches a denied path is rejected whole. The repository instruction files (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, nested files) are denied too.</td><td><span class="L A">Assumption</span> L11-A1</td></tr>
-<tr><td>Reproduction test</td><td>One test file under one dedicated path. It is a candidate and is not trusted. It is the only test file a patch may add.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td><code>base_commit</code></td><td>The head of <code>service.default_branch</code> when the fixer starts, fetched then. It is not the deployed commit. Stored in the patch. The fixer reads repository files, test configuration, trusted tests, lockfiles and the sandbox source export at <code>base_commit</code>. The baselines run at <code>base_commit</code>. The investigator reads code at <code>incident.failing_commit</code> (the commit deployed when the incident opened). The fixer may read it for context. Stale rule: 11.2. A rebase makes a new patch.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Rationale</td><td>One entry for each changed function. Adjacent hunks in one function share it. A change outside a function, for example a module constant, is its own snippet entry. Each entry: file, function or line range, reason (at most 2 sentences), evidence ID. The reviewer treats the text as untrusted model output.</td><td><span class="L A">Assumption</span> L11-A3</td></tr>
-<tr><td>Candidate and revision</td><td>A candidate is one complete solution. A revision is the same solution corrected after feedback. V1: one candidate for each incident and up to 3 revisions, so at most 4 patch versions. Each version is a new <code>fix_pr</code> action and patch row with the same <code>diagnosis_id</code>. The limit is <code>limits.max_fix_revisions</code> = 3 (A7 <code>platform_setting.limits</code>).</td><td><span class="L D">Decision</span> a model often needs more than one try; more candidates are a setting change</td></tr>
-<tr><td>Feedback between revisions</td><td>A failed check, a policy rejection, a critic revise, a stale patch and an invalid reproduction each use one revision (A9 9.9). The coordinator builds the feedback record in plain code from the stored check results: revision number, earlier <code>patch_hash</code>, each failed check (name, expected and actual, assertion, last 40 trace lines), policy rule IDs, critic findings. The fixer sees the full last diff and one line for each older patch. The record is untrusted data: secrets removed, 4k tokens at most. The same <code>patch_hash</code> (column <code>patch.patch_hash</code>, A7) as an earlier patch stops the loop (A9 9.9).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Selection</td><td>The first version that passes policy checks, the sandbox tests and the critic goes to the human. The human sees one patch and the count of earlier failed versions.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Fix track start</td><td>The fix track starts when the diagnosis has result <code>cause_found</code> and <code>fix_in_code</code> = true. The diagnoser must cite at least one repository code or config file evidence item when <code>fix_in_code</code> is true. It starts for cause kind <code>change</code> and for <code>not_change</code> (for example, an old edge case that surfaces now). For <code>not_change</code> there is no recovery action. The incident goes to <code>escalated</code> at once with the recommended action. The fix action runs and ends in a PR for human review. <code>resolve</code> does not cancel the fix action. <code>cancel</code> and <code>take_over</code> do.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Repository instruction file</td><td>The coordinator loads the target repository's <code>AGENTS.md</code> at <code>base_commit</code>: the root file and any nested file above a file the fixer reads. <code>CLAUDE.md</code> is used when there is no <code>AGENTS.md</code>. A missing file does not stop the fix. The text goes to the fixer and the critic as untrusted data in a marked block, never in the system role. It guides style and structure only. It cannot change editable paths, tools, budgets, sandbox commands or approval. Redaction applies. The patch must not edit it. Cap: 4k tokens (provisional assumption in A9, owner Dhanush, validate in Layer 12).</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> in A9</td></tr>
-<tr><td>All versions fail</td><td>Nothing is deployed and nothing is pushed. The recovery stays. The fix is marked failed. The incident state changes after the recovery action ends (11.13), with every patch, report and the diagnosis. No retry beyond the limit.</td><td><span class="L F">Fixed requirement</span> A8 8.4</td></tr>
+<tr><th>Field or rule</th><th>Content</th></tr>
+<tr><td>Form</td><td>A unified diff plus one JSON metadata record: service, <code>base_commit</code>, target, reproduction test path. The rationale, undo path and test plan go in the pull request description. The diff is stored in the artifact store (A7).</td></tr>
+<tr><td>Model output</td><td>The fixer returns edit blocks: path, exact old text, new text. Never whole files and never a raw diff. The worker applies them and computes the diff. An edit that does not apply goes back as an output error (A4 QR-04).</td></tr>
+<tr><td>Editable paths</td><td>A per-service allowlist, set by a platform admin. Application code is editable. A config file in the repository is editable only when the admin lists it. No config file is listed by default. Everything else is denied: tests, CI files, policies, the sandbox launcher, lockfiles, secrets, <code>conftest.py</code>, <code>pytest.ini</code>, <code>pyproject.toml</code>, <code>setup.cfg</code>, <code>tox.ini</code>, requirements. A patch that touches a denied path is rejected whole. The repository instruction files (<code>AGENTS.md</code>, <code>CLAUDE.md</code>, nested files) are denied too.</td></tr>
+<tr><td>Reproduction test</td><td>One test file under one dedicated path. It is a candidate and is not trusted. It is the only test file a patch may add.</td></tr>
+<tr><td><code>base_commit</code></td><td>The head of <code>service.default_branch</code> when the fixer starts, fetched then. It is not the deployed commit. Stored in the patch. The fixer reads repository files, test configuration, trusted tests, lockfiles and the sandbox source export at <code>base_commit</code>. The baselines run at <code>base_commit</code>. The investigator reads code at <code>incident.failing_commit</code> (the commit deployed when the incident opened). The fixer may read it for context. Stale rule: 11.2. A rebase makes a new patch.</td></tr>
+<tr><td>Rationale</td><td>One entry for each changed function. Adjacent hunks in one function share it. A change outside a function, for example a module constant, is its own snippet entry. Each entry: file, function or line range, reason (at most 2 sentences), evidence ID. The reviewer treats the text as untrusted model output.</td></tr>
+<tr><td>Candidate and revision</td><td>A candidate is one complete solution. A revision is the same solution corrected after feedback. V1: one candidate for each incident and up to 3 revisions, so at most 4 patch versions. Each version is a new <code>fix_pr</code> action and patch row with the same <code>diagnosis_id</code>. The limit is <code>limits.max_fix_revisions</code> = 3 (A7 <code>platform_setting.limits</code>).</td></tr>
+<tr><td>Feedback between revisions</td><td>A failed check, a policy rejection, a critic revise, a stale patch and an invalid reproduction each use one revision (A9 9.9). The coordinator builds the feedback record in plain code from the stored check results: revision number, earlier <code>patch_hash</code>, each failed check (name, expected and actual, assertion, last 40 trace lines), policy rule IDs, critic findings. The fixer sees the full last diff and one line for each older patch. The record is untrusted data: secrets removed, 4k tokens at most. The same <code>patch_hash</code> (column <code>patch.patch_hash</code>, A7) as an earlier patch stops the loop (A9 9.9).</td></tr>
+<tr><td>Selection</td><td>The first version that passes policy checks, the sandbox tests and the critic goes to the human. The human sees one patch and the count of earlier failed versions.</td></tr>
+<tr><td>Fix track start</td><td>The fix track starts when the diagnosis has result <code>cause_found</code> and <code>fix_in_code</code> = true. The diagnoser must cite at least one repository code or config file evidence item when <code>fix_in_code</code> is true. It starts for cause kind <code>change</code> and for <code>not_change</code> (for example, an old edge case that surfaces now). For <code>not_change</code> there is no recovery action. The incident goes to <code>escalated</code> at once with the recommended action. The fix action runs and ends in a PR for human review. <code>resolve</code> does not cancel the fix action. <code>cancel</code> and <code>take_over</code> do.</td></tr>
+<tr><td>Repository instruction file</td><td>The coordinator loads the target repository's <code>AGENTS.md</code> at <code>base_commit</code>: the root file and any nested file above a file the fixer reads. <code>CLAUDE.md</code> is used when there is no <code>AGENTS.md</code>. A missing file does not stop the fix. The text goes to the fixer and the critic as untrusted data in a marked block, never in the system role. It guides style and structure only. It cannot change editable paths, tools, budgets, sandbox commands or approval. Redaction applies. The patch must not edit it. Cap: 4k tokens (provisional assumption in A9, owner Dhanush, validate in Layer 12).</td></tr>
+<tr><td>All versions fail</td><td>Nothing is deployed and nothing is pushed. The recovery stays. The fix is marked failed. The incident state changes after the recovery action ends (11.13), with every patch, report and the diagnosis. No retry beyond the limit.</td></tr>
 </table>
 
-<!-- ============ 11.2 ============ -->
+
 <h2 id="p11-s2"><span class="sec">11.2</span>Diff and hashing strategy</h2>
-<p>Figure 2 shows the three hashes and the checks that use them.</p>
+
 <table>
-<tr><th>Rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Display</td><td>The dashboard shows the stored unified diff with 3 lines of context, line numbers, file names and +/- counts, next to the rationale and the policy results. The pull request shows the same diff.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Canonical form</td><td>Line endings normalised, files sorted by path, no timestamps.</td><td><span class="L A">Assumption</span> L11-A4</td></tr>
-<tr><td><code>diff_hash</code></td><td>SHA-256 of the canonical diff only.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td><code>patch_hash</code></td><td>SHA-256 of the canonical diff, <code>base_commit</code>, service and target. The same diff on another base gets another hash.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Diff storage</td><td>The platform keeps the diff in the artifact store, with <code>diff_hash</code>, <code>base_commit</code>, <code>head_sha</code> and <code>pr_url</code>. The stored diff is the source of truth before the push and the audit copy after it. Rejected: a Git reference only (needs an early push and has no audit copy).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Any change</td><td>A new patch row and a new hash. Test results, the approval and the executor hold <code>patch_hash</code>. The executor reloads the diff, recomputes the hash and compares it. A mismatch means reject.</td><td><span class="L D">Decision</span> one control covers a revision, a restart and tampering</td></tr>
-<tr><td>Stale patch</td><td>A patch is <code>stale</code> only when a commit on the default branch after <code>base_commit</code> changed a file that the patch changes. The check runs before <code>open_fix_pr</code> and at approval. A stale patch needs a new fixer revision from the new head, which counts toward the 3 revisions, and a new approval. If the head moved but no patched file changed, the patch is not stale. The customer CI tests the merge.</td><td><span class="L D">Decision</span> Dhanush, 2026-12-05</td></tr>
+<tr><th>Rule</th><th>Content</th></tr>
+<tr><td>Display</td><td>The dashboard shows the stored unified diff with 3 lines of context, line numbers, file names and +/- counts, next to the rationale and the policy results. The pull request shows the same diff.</td></tr>
+<tr><td>Canonical form</td><td>Line endings normalised, files sorted by path, no timestamps.</td></tr>
+<tr><td><code>diff_hash</code></td><td>SHA-256 of the canonical diff only.</td></tr>
+<tr><td><code>patch_hash</code></td><td>SHA-256 of the canonical diff, <code>base_commit</code>, service and target. The same diff on another base gets another hash.</td></tr>
+<tr><td>Diff storage</td><td>The platform keeps the diff in the artifact store, with <code>diff_hash</code>, <code>base_commit</code>, <code>head_sha</code> and <code>pr_url</code>. The stored diff is the source of truth before the push and the audit copy after it. Rejected: a Git reference only (needs an early push and has no audit copy).</td></tr>
+<tr><td>Any change</td><td>A new patch row and a new hash. Test results, the approval and the executor hold <code>patch_hash</code>. The executor reloads the diff, recomputes the hash and compares it. A mismatch means reject.</td></tr>
+<tr><td>Stale patch</td><td>A patch is <code>stale</code> only when a commit on the default branch after <code>base_commit</code> changed a file that the patch changes. The check runs before <code>open_fix_pr</code> and at approval. A stale patch needs a new fixer revision from the new head, which counts toward the 3 revisions, and a new approval. If the head moved but no patched file changed, the patch is not stale. The customer CI tests the merge.</td></tr>
 </table>
 
-<!-- ============ 11.3 ============ -->
+
 <h2 id="p11-s3"><span class="sec">11.3</span>Sandbox threat model</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 470" role="img" aria-label="Sandbox deployment: the trusted worker and executor hold the credentials and the network; three volumes with their access modes; the sandbox container has no network, no credentials and no Docker access; residual risks are listed">
@@ -130,25 +127,25 @@
 <rect x="360" y="350" width="725" height="100" rx="6" class="hum"/><text x="372" y="372" class="md" font-weight="600">Residual risks (accepted for V1)</text><text x="372" y="392" class="lbl">1 Shared host kernel: a kernel or runtime flaw escapes. Upgrade: runtime runsc (gVisor) in Compose; no Docker access needed.</text><text x="372" y="410" class="lbl">2 Test code shares the pytest process and can fake a result. Limited by: traffic seen from outside, policy check, human review.</text><text x="372" y="428" class="lbl">3 One heavy run can use the container quota and slow other incidents (11.4).</text>
 </svg>
 </div>
-<p class="cap">Figure 3. Sandbox trust boundary. Every step that needs the network or a secret runs in the worker or the executor. The sandbox gets files and a run request, and returns one JSON report.</p>
+<p class="cap">Figure 3. Sandbox trust boundary.</p>
 
 <table>
-<tr><th>Threat or question</th><th>Control</th><th>Label</th></tr>
-<tr><td>Patch runs on a production host</td><td>Never. It would run with the server's rights: production credentials, database, network and other processes.</td><td><span class="L F">Fixed requirement</span> A2 2.3</td></tr>
-<tr><td>Isolation type</td><td>One static Docker Compose service, <code>sandbox</code>, runs a small sandbox service. Each test run is a subprocess in it. No component starts containers. Rejected: sibling containers through the Docker socket (root on the host); bubblewrap or nsjail inside the container (needs a weaker seccomp profile).</td><td><span class="L D">Decision</span> no Docker access anywhere</td></tr>
-<tr><td>Upgrade path</td><td><code>runtime: runsc</code> (gVisor) in Compose. Evaluate when: a real customer application, more than one tenant, a failed escape test, or an unpatched kernel flaw. Firecracker only if gVisor is not enough.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Container hardening</td><td>Non-root, read-only root file system, all capabilities dropped, <code>no-new-privileges</code>, default seccomp, no host PID or network.</td><td><span class="L F">Fixed requirement</span> A5 SC-17</td></tr>
-<tr><td>Network and secrets</td><td>No route out and no credentials. Only dummy values from an explicit variable allow list. The worker fetches the mirror and builds the Python environment; the executor pushes and opens the PR.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Docker socket</td><td>Root-equivalent control of the host. It is mounted nowhere.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Who runs the sandbox</td><td>The worker, on the <code>sandbox</code> task queue. The executor must not parse output of untrusted code next to production credentials (A6 Figure 6). The worker never reads files from the workspace, only the report through a strict schema with a size cap. The static sandbox container has no Temporal access; the worker calls its internal port.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Changes to the sandbox</td><td>The sandbox template and limits are platform code and settings. No patch or model output can change them. The sandbox service and image are not in the customer repository.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Trusted tests changed by the patch</td><td>Tests, test configuration and lockfiles are on the denied list. They are exported from <code>base_commit</code> and are read-only to the test user.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Forged test results</td><td>Residual risk: test code shares the pytest process. Limited by simulated traffic observed from outside the app, a policy check on app code that imports or patches <code>pytest</code> or changes <code>sys.modules</code>, and human review.</td><td><span class="L D">Decision</span> risk accepted for V1</td></tr>
-<tr><td>Investigator scripts (code mode)</td><td>Not patches. They run in Pydantic Monty in the worker and call only read functions (A9 9.4, A5 SC-27). They never run in the sandbox and never change the customer repository.</td><td><span class="L F">Fixed requirement</span> A9, A5 SC-27</td></tr>
-<tr><td>Kernel shared between incidents</td><td>Separate user IDs and private folders in one container.</td><td><span class="L A">Assumption</span> L11-A7</td></tr>
+<tr><th>Threat or question</th><th>Control</th></tr>
+<tr><td>Patch runs on a production host</td><td>Never. It would run with the server's rights: production credentials, database, network and other processes.</td></tr>
+<tr><td>Isolation type</td><td>One static Docker Compose service, <code>sandbox</code>, runs a small sandbox service. Each test run is a subprocess in it. No component starts containers. Rejected: sibling containers through the Docker socket (root on the host); bubblewrap or nsjail inside the container (needs a weaker seccomp profile).</td></tr>
+<tr><td>Upgrade path</td><td><code>runtime: runsc</code> (gVisor) in Compose. Evaluate when: a real customer application, more than one tenant, a failed escape test, or an unpatched kernel flaw. Firecracker only if gVisor is not enough.</td></tr>
+<tr><td>Container hardening</td><td>Non-root, read-only root file system, all capabilities dropped, <code>no-new-privileges</code>, default seccomp, no host PID or network.</td></tr>
+<tr><td>Network and secrets</td><td>No route out and no credentials. Only dummy values from an explicit variable allow list. The worker fetches the mirror and builds the Python environment; the executor pushes and opens the PR.</td></tr>
+<tr><td>Docker socket</td><td>Root-equivalent control of the host. It is mounted nowhere.</td></tr>
+<tr><td>Who runs the sandbox</td><td>The worker, on the <code>sandbox</code> task queue. The executor must not parse output of untrusted code next to production credentials (A6 Figure 6). The worker never reads files from the workspace, only the report through a strict schema with a size cap. The static sandbox container has no Temporal access; the worker calls its internal port.</td></tr>
+<tr><td>Changes to the sandbox</td><td>The sandbox template and limits are platform code and settings. No patch or model output can change them. The sandbox service and image are not in the customer repository.</td></tr>
+<tr><td>Trusted tests changed by the patch</td><td>Tests, test configuration and lockfiles are on the denied list. They are exported from <code>base_commit</code> and are read-only to the test user.</td></tr>
+<tr><td>Forged test results</td><td>Residual risk: test code shares the pytest process. Limited by simulated traffic observed from outside the app, a policy check on app code that imports or patches <code>pytest</code> or changes <code>sys.modules</code>, and human review.</td></tr>
+<tr><td>Investigator scripts (code mode)</td><td>Not patches. They run in Pydantic Monty in the worker and call only read functions (A9 9.4, A5 SC-27). They never run in the sandbox and never change the customer repository.</td></tr>
+<tr><td>Kernel shared between incidents</td><td>Separate user IDs and private folders in one container.</td></tr>
 </table>
 
-<!-- ============ 11.4 ============ -->
+
 <h2 id="p11-s4"><span class="sec">11.4</span>Resource isolation</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 300" role="img" aria-label="Resource limits in three levels: container, per incident and per run; the run has three steps with timeouts from settings; folder lifecycle from incident start to close">
@@ -168,20 +165,20 @@
 <path d="M270,247 L290,247" class="ln" marker-end="url(#p11-f4a)"/><path d="M540,247 L560,247" class="ln" marker-end="url(#p11-f4a)"/>
 </svg>
 </div>
-<p class="cap">Figure 4. Resource limits at three levels, the three steps of one run inside one sandbox_test activity, and the life of an incident folder. A workspace lasts one incident; a clean run is a fresh process and a fresh temporary folder.</p>
+<p class="cap">Figure 4. Resource limits at three levels, the three steps of one run inside one sandbox_test activity, and the life of an incident folder.</p>
 
 <table>
-<tr><th>Resource</th><th>Limit or rule</th><th>Label</th></tr>
-<tr><td>CPU, memory, processes</td><td>Container level in Compose (memory with no swap), plus <code>prlimit</code> for each run: CPU time, address space, processes, file size. Known limit: one heavy run can slow other incidents.</td><td><span class="L D">Decision</span> final values in Layer 12</td></tr>
-<tr><td>Between incidents</td><td>Each concurrent incident runs under its own unprivileged user ID with a private folder (mode 700).</td><td><span class="L A">Assumption</span> L11-A7</td></tr>
-<tr><td>Disk</td><td>Writable: the incident folder and a size-limited <code>/tmp</code>. Stored test output: 1 MB at most. A sweeper keeps folders and environments under a disk cap.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Process lifetime</td><td>The process group is killed at run end. On <code>cancel</code> or <code>take_over</code> the worker cancels the run at once and the process group is killed. The sandbox service heartbeats every 2 s; the heartbeat timeout is 5 s (A8).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Timeouts</td><td>Three steps (prepare, test, clean-up) run inside one <code>sandbox_test</code> activity. The activity timeout is <code>service.sandbox_test_timeout</code> (default 15 min, A7; A8 8.5), read when the activity starts. Each test run is killed at the hard cap of 120 s per run (<code>limits.sandbox_hard_cap_seconds</code>, A7), and its process group is killed. Trusted <code>@pytest.mark.timeout</code> markers are honoured up to that cap. The reproduction test has the same cap.</td><td><span class="L A">Assumption</span> L11-A6 (hard cap 120 s, provisional)</td></tr>
-<tr><td>Source copy</td><td>One persistent bare mirror per customer repository on the <code>repos</code> volume, owned by the worker. Clone once; <code>git fetch</code> at incident start and before each run. The worker exports <code>base_commit</code> with <code>git archive</code>. No <code>.git</code> folder and no worktree reach the sandbox: a worktree points back into the mirror, and a planted hook would run in the worker.</td><td><span class="L D">Decision</span> a clone for each incident is too slow</td></tr>
-<tr><td>Python environment</td><td>Cached by lockfile hash on the <code>venvs</code> volume, read-only in the sandbox, <code>PYTHONDONTWRITEBYTECODE=1</code>.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Resource</th><th>Limit or rule</th></tr>
+<tr><td>CPU, memory, processes</td><td>Container level in Compose (memory with no swap), plus <code>prlimit</code> for each run: CPU time, address space, processes, file size. Known limit: one heavy run can slow other incidents.</td></tr>
+<tr><td>Between incidents</td><td>Each concurrent incident runs under its own unprivileged user ID with a private folder (mode 700).</td></tr>
+<tr><td>Disk</td><td>Writable: the incident folder and a size-limited <code>/tmp</code>. Stored test output: 1 MB at most. A sweeper keeps folders and environments under a disk cap.</td></tr>
+<tr><td>Process lifetime</td><td>The process group is killed at run end. On <code>cancel</code> or <code>take_over</code> the worker cancels the run at once and the process group is killed. The sandbox service heartbeats every 2 s; the heartbeat timeout is 5 s (A8).</td></tr>
+<tr><td>Timeouts</td><td>Three steps (prepare, test, clean-up) run inside one <code>sandbox_test</code> activity. The activity timeout is <code>service.sandbox_test_timeout</code> (default 15 min, A7; A8 8.5), read when the activity starts. Each test run is killed at the hard cap of 120 s per run (<code>limits.sandbox_hard_cap_seconds</code>, A7), and its process group is killed. Trusted <code>@pytest.mark.timeout</code> markers are honoured up to that cap. The reproduction test has the same cap.</td></tr>
+<tr><td>Source copy</td><td>One persistent bare mirror per customer repository on the <code>repos</code> volume, owned by the worker. Clone once; <code>git fetch</code> at incident start and before each run. The worker exports <code>base_commit</code> with <code>git archive</code>. No <code>.git</code> folder and no worktree reach the sandbox: a worktree points back into the mirror, and a planted hook would run in the worker.</td></tr>
+<tr><td>Python environment</td><td>Cached by lockfile hash on the <code>venvs</code> volume, read-only in the sandbox, <code>PYTHONDONTWRITEBYTECODE=1</code>.</td></tr>
 </table>
 
-<!-- ============ 11.5 ============ -->
+
 <h2 id="p11-s5"><span class="sec">11.5</span>Trusted test harness</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 432" role="img" aria-label="Test harness: prepare, a baseline run at base_commit where the reproduction test must fail with the incident's signature, a patched run with three test sets, and three verdicts with what follows each">
@@ -201,23 +198,23 @@
 <rect x="560" y="260" width="525" height="140" rx="6" class="hum"/><text x="572" y="282" class="md" font-weight="600">inconclusive (uses no revision; never reaches review)</text><text x="572" y="304" class="lbl">the harness or the sandbox service died: no valid report</text><text x="572" y="322" class="lbl">a step timeout that also occurs at the baseline</text><text x="572" y="340" class="lbl">a skipped critical test (per-service list)</text><text x="572" y="358" class="lbl">no human override in V1</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Trusted test harness. The baseline proves the reproduction test catches the incident; the patched run must pass all three test sets. A sandbox fault never uses a fix revision.</p>
+<p class="cap">Figure 5. Trusted test harness.</p>
 
 <table>
-<tr><th>Test set or rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Unit tests</td><td><code>pytest</code> from the service's trusted suite. The reproduction test may be a unit test when the fault sits in one function.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Integration tests</td><td>A temporary PostgreSQL inside the sandbox for each run: <code>initdb</code> in the incident folder, dummy credentials, deleted after the run. Rejected: mocks or SQLite (miss PostgreSQL behaviour); a shared test database (state leaks); staging (network rule).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Regression</td><td>The full trusted suite runs at <code>base_commit</code> and with the patch. Compared test by test: passed at the baseline and failed with the patch = new failure = run fails. Failing at the baseline = "known failing", shown, not blocking. The baseline is cached in the first run's report.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Reproduction</td><td>The fixer writes one test from the evidence (dummy data only). At <code>base_commit</code> it must fail with the incident's error signature. With the patch it must pass. Any other result is an invalid reproduction and uses one revision. When the test passes at <code>base_commit</code>, the sandbox runs it once at <code>incident.failing_commit</code>. If it fails there with the error signature, the bug is already fixed on the default branch: the action ends <code>blocked</code>, with no revision and no PR. The report says to deploy the default branch. If it also passes there, the reproduction is invalid.</td><td><span class="L F">Fixed requirement</span> A4 FR-09</td></tr>
-<tr><td>Three test sets</td><td>All must pass: reproduction test, full suite with no new failure, simulated traffic. Simulated traffic: the harness starts the app with dummy config and the temporary database, sends a fixed request set (the incident's endpoint and the main endpoints), and allows no 5xx.</td><td><span class="L F">Fixed requirement</span> A4 FR-10</td></tr>
-<tr><td>Reproduce the HTTP 500</td><td>Only before production: the reproduction test in the sandbox and, for a fix, the pipeline's staging stage. In production the verifier only reads the alert (11.12).</td><td><span class="L D">Decision</span> no test traffic to production</td></tr>
-<tr><td>Trust</td><td>The harness is platform code in a read-only image layer under another user ID. Test configuration comes from <code>base_commit</code>. Residual risk in 11.3.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Report</td><td>One schema-checked JSON report: run ID, <code>patch_hash</code>, <code>base_commit</code>, environment hash, step status and duration, each test's result, reproduction before and after, simulated traffic, resource peaks, exit reason, output capped at 1 MB. No files. It must echo the run ID and <code>patch_hash</code>.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Storage</td><td>A <code>check_result</code> of kind sandbox with a <code>detail</code> summary and the report artifact. No test table. Sandbox output is not evidence.</td><td><span class="L D">Decision</span> A7 updated</td></tr>
-<tr><td>Verdicts</td><td><code>pass</code>, <code>fail</code>, <code>inconclusive</code>, as in Figure 5. Approval needs a passing result for the same <code>patch_hash</code> (A8 guard).</td><td><span class="L D">Decision</span> A7 and A8 updated</td></tr>
+<tr><th>Test set or rule</th><th>Content</th></tr>
+<tr><td>Unit tests</td><td><code>pytest</code> from the service's trusted suite. The reproduction test may be a unit test when the fault sits in one function.</td></tr>
+<tr><td>Integration tests</td><td>A temporary PostgreSQL inside the sandbox for each run: <code>initdb</code> in the incident folder, dummy credentials, deleted after the run. Rejected: mocks or SQLite (miss PostgreSQL behaviour); a shared test database (state leaks); staging (network rule).</td></tr>
+<tr><td>Regression</td><td>The full trusted suite runs at <code>base_commit</code> and with the patch. Compared test by test: passed at the baseline and failed with the patch = new failure = run fails. Failing at the baseline = "known failing", shown, not blocking. The baseline is cached in the first run's report.</td></tr>
+<tr><td>Reproduction</td><td>The fixer writes one test from the evidence (dummy data only). At <code>base_commit</code> it must fail with the incident's error signature. With the patch it must pass. Any other result is an invalid reproduction and uses one revision. When the test passes at <code>base_commit</code>, the sandbox runs it once at <code>incident.failing_commit</code>. If it fails there with the error signature, the bug is already fixed on the default branch: the action ends <code>blocked</code>, with no revision and no PR. The report says to deploy the default branch. If it also passes there, the reproduction is invalid.</td></tr>
+<tr><td>Three test sets</td><td>All must pass: reproduction test, full suite with no new failure, simulated traffic. Simulated traffic: the harness starts the app with dummy config and the temporary database, sends a fixed request set (the incident's endpoint and the main endpoints), and allows no 5xx.</td></tr>
+<tr><td>Reproduce the HTTP 500</td><td>Only before production: the reproduction test in the sandbox and, for a fix, the pipeline's staging stage. In production the verifier only reads the alert (11.12).</td></tr>
+<tr><td>Trust</td><td>The harness is platform code in a read-only image layer under another user ID. Test configuration comes from <code>base_commit</code>. Residual risk in 11.3.</td></tr>
+<tr><td>Report</td><td>One schema-checked JSON report: run ID, <code>patch_hash</code>, <code>base_commit</code>, environment hash, step status and duration, each test's result, reproduction before and after, simulated traffic, resource peaks, exit reason, output capped at 1 MB. No files. It must echo the run ID and <code>patch_hash</code>.</td></tr>
+<tr><td>Storage</td><td>A <code>check_result</code> of kind sandbox with a <code>detail</code> summary and the report artifact. No test table. Sandbox output is not evidence.</td></tr>
+<tr><td>Verdicts</td><td><code>pass</code>, <code>fail</code>, <code>inconclusive</code>, as in Figure 5. Approval needs a passing result for the same <code>patch_hash</code> (A8 guard).</td></tr>
 </table>
 
-<!-- ============ 11.6 ============ -->
+
 <h2 id="p11-s6"><span class="sec">11.6</span>Approval API</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 500" role="img" aria-label="Approval sequence between the workflow, the API, the approver and the executor, with timers and the rules for conflicts">
@@ -238,29 +235,29 @@
 <rect x="20" y="420" width="760" height="74" rx="6" class="hum"/><text x="32" y="437" class="lbl">No answer: recovery backup approver at 10 min (SEV1) or 15 min (others); fix: second notice and backup at 2 h.</text><text x="32" y="452" class="lbl">Valid after the decision: 30 min (recovery), 24 h (fix). Second decision: 409. No revocation: cancel or take_over before applying.</text><text x="32" y="467" class="lbl">Fix, while recovery is not verified: "Recovery is not verified. A merge starts a deployment."</text><text x="32" y="482" class="lbl">Expired at 24 h, then escalate. Silence is never approval.</text>
 </svg>
 </div>
-<p class="cap">Figure 6. Approval sequence. The decision carries only the verdict, a reason and the hash the approver saw. The server loads the action itself, so content never travels in an approval.</p>
+<p class="cap">Figure 6. Approval sequence.</p>
 
 <table>
-<tr><th>Item</th><th>Content</th><th>Label</th></tr>
-<tr><td>Endpoints</td><td><code>GET /v1/approvals?status=pending</code>; <code>GET /v1/actions/{id}</code>; <code>POST /v1/actions/{id}/decisions</code>: 200 signed approval; 403 not eligible; 409 wrong hash, expired or already decided.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>Request body</td><td>Only the decision (approve or reject), a reason, and the <code>action_hash</code> the client displayed. Extra fields are forbidden. A hash mismatch returns 409; this also catches a stale screen.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Identity</td><td>Own login or single sign-on, short-lived tokens, no shared accounts. A valid session is enough; it follows the token lifetime (refresh token about 2 h). No fresh login and no password re-entry.</td><td><span class="L D">Decision</span> risk accepted, A5 RR-6; <span class="L A">Assumption</span> L11-A9</td></tr>
-<tr><td>Channel</td><td>Approve only in the dashboard, CLI or API. Chat and pager messages carry a link only. Rejected for V1: chat buttons (needs chat identity mapping and signed callbacks).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>What the approver sees</td><td>Incident (service, environment, severity, alert, start); diagnosis (cause, evidence for and against, critic verdict); action (kind, exact target, precondition, undo, risk class); fix only: stored diff, PR link, sandbox summary, policy results, earlier failed versions; binding (<code>action_hash</code>, expiry). A fix shows this warning while recovery is not verified: "Recovery is not verified. A merge starts a deployment."</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Binding</td><td>The approval holds <code>action_hash</code> and is signed with a key the agent cannot reach. Any change = new action and new approval. One approval covers one target in one environment. Single use: the first dispatch (attempt 1) consumes the approval; attempt 2 is the only re-use, with the same key (A7 <code>attempt_no</code>).</td><td><span class="L F">Fixed requirement</span> A5 SC-14</td></tr>
-<tr><td>Policy change</td><td>No policy versioning in V1. An approval stays valid under the policy in force at the decision; a change applies to new actions only.</td><td><span class="L D">Decision</span> policy changes are rare and audited</td></tr>
-<tr><td>Timers</td><td>Recovery: backup approver after 10 min (SEV1) or 15 min (others). The backup approver is the on-call backup level of the service (A7). Fix: a second notice to both approvers, with the backup approver added, at 2 h. Request expires after 24 h. A decided approval is valid 30 min (recovery) or 24 h (fix). A fix merge waits up to <code>deploy_wait</code> (30 min, A7 timeouts) for the deployment. Durable Temporal timers.</td><td><span class="L F">Fixed requirement</span> A4 QR-05, A8</td></tr>
-<tr><td>Role lost after deciding</td><td>The approval stays valid. Eligibility is checked at the decision only.</td><td><span class="L D">Decision</span> A8 guard 2 updated</td></tr>
-<tr><td>Two approvers at once</td><td>First committed decision wins. The row is write-once from the decision on; the update uses compare-and-set <code>WHERE status = 'pending'</code>. The second gets 409 and an audit entry. No two-person rule in V1.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Reject</td><td>Needs a reason. The action ends <code>rejected</code>. A rejected recovery action escalates the incident. A rejected or expired fix action does not change the incident until the recovery action ends (11.13). No automatic second proposal.</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
-<tr><td>Revocation</td><td>None. A human stops the process with <code>cancel</code> or <code>take_over</code> before <code>applying</code> (A8 8.7). After dispatch, undo is a rollback action (11.13). Before a merge, the human does not merge or closes the PR.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Fix approval</td><td>Signed approval in the platform bound to <code>head_sha</code>, then the human merges. A new revision has a new <code>head_sha</code>, so an approval for an older revision is void. The platform checks merged SHA = approved SHA and records who merged. Branch protection (A5 SC-20) is the gate; a merge without a matching approval is detected and escalated.</td><td><span class="L D">Decision</span> A2 and A7 updated (F7 option A)</td></tr>
-<tr><td>Record</td><td>The <code>approval</code> row (<code>approver_user_id</code>, <code>auth_method</code>, <code>role_at_decision</code>, <code>decided_at</code>, reason, signature, channel, <code>action_hash</code>, <code>eligible_user_ids</code>), the <code>execution_attempt</code> link and the hash-chained audit events.</td><td><span class="L F">Fixed requirement</span> A7, A5 SC-19</td></tr>
+<tr><th>Item</th><th>Content</th></tr>
+<tr><td>Endpoints</td><td><code>GET /v1/approvals?status=pending</code>; <code>GET /v1/actions/{id}</code>; <code>POST /v1/actions/{id}/decisions</code>: 200 signed approval; 403 not eligible; 409 wrong hash, expired or already decided.</td></tr>
+<tr><td>Request body</td><td>Only the decision (approve or reject), a reason, and the <code>action_hash</code> the client displayed. Extra fields are forbidden. A hash mismatch returns 409; this also catches a stale screen.</td></tr>
+<tr><td>Identity</td><td>Own login or single sign-on, short-lived tokens, no shared accounts. A valid session is enough; it follows the token lifetime (refresh token about 2 h). No fresh login and no password re-entry.</td></tr>
+<tr><td>Channel</td><td>Approve only in the dashboard, CLI or API. Chat and pager messages carry a link only. Rejected for V1: chat buttons (needs chat identity mapping and signed callbacks).</td></tr>
+<tr><td>What the approver sees</td><td>Incident (service, environment, severity, alert, start); diagnosis (cause, evidence for and against, critic verdict); action (kind, exact target, precondition, undo, risk class); fix only: stored diff, PR link, sandbox summary, policy results, earlier failed versions; binding (<code>action_hash</code>, expiry). A fix shows this warning while recovery is not verified: "Recovery is not verified. A merge starts a deployment."</td></tr>
+<tr><td>Binding</td><td>The approval holds <code>action_hash</code> and is signed with a key the agent cannot reach. Any change = new action and new approval. One approval covers one target in one environment. Single use: the first dispatch (attempt 1) consumes the approval; attempt 2 is the only re-use, with the same key (A7 <code>attempt_no</code>).</td></tr>
+<tr><td>Policy change</td><td>No policy versioning in V1. An approval stays valid under the policy in force at the decision; a change applies to new actions only.</td></tr>
+<tr><td>Timers</td><td>Recovery: backup approver after 10 min (SEV1) or 15 min (others). The backup approver is the on-call backup level of the service (A7). Fix: a second notice to both approvers, with the backup approver added, at 2 h. Request expires after 24 h. A decided approval is valid 30 min (recovery) or 24 h (fix). A fix merge waits up to <code>deploy_wait</code> (30 min, A7 timeouts) for the deployment. Durable Temporal timers.</td></tr>
+<tr><td>Role lost after deciding</td><td>The approval stays valid. Eligibility is checked at the decision only.</td></tr>
+<tr><td>Two approvers at once</td><td>First committed decision wins. The row is write-once from the decision on; the update uses compare-and-set <code>WHERE status = 'pending'</code>. The second gets 409 and an audit entry. No two-person rule in V1.</td></tr>
+<tr><td>Reject</td><td>Needs a reason. The action ends <code>rejected</code>. A rejected recovery action escalates the incident. A rejected or expired fix action does not change the incident until the recovery action ends (11.13). No automatic second proposal.</td></tr>
+<tr><td>Revocation</td><td>None. A human stops the process with <code>cancel</code> or <code>take_over</code> before <code>applying</code> (A8 8.7). After dispatch, undo is a rollback action (11.13). Before a merge, the human does not merge or closes the PR.</td></tr>
+<tr><td>Fix approval</td><td>Signed approval in the platform bound to <code>head_sha</code>, then the human merges. A new revision has a new <code>head_sha</code>, so an approval for an older revision is void. The platform checks merged SHA = approved SHA and records who merged. Branch protection (A5 SC-20) is the gate; a merge without a matching approval is detected and escalated.</td></tr>
+<tr><td>Record</td><td>The <code>approval</code> row (<code>approver_user_id</code>, <code>auth_method</code>, <code>role_at_decision</code>, <code>decided_at</code>, reason, signature, channel, <code>action_hash</code>, <code>eligible_user_ids</code>), the <code>execution_attempt</code> link and the hash-chained audit events.</td></tr>
 </table>
 
-<!-- ============ 11.7 ============ -->
+
 <h2 id="p11-s7"><span class="sec">11.7</span>Authorization matrix</h2>
-<p>The proposer is never the authorizer. A model can be steered, is not repeatable and is not accountable. The agent has no route to the approval API, and the platform's own identity cannot approve. The API and the executor enforce this outside the agent. <span class="L F">Fixed requirement</span> A5 SC-04, SC-22, A6</p>
+<p>The proposer is never the authorizer. A model can be steered, is not repeatable and is not accountable. The agent has no route to the approval API, and the platform's own identity cannot approve. The API and the executor enforce this outside the agent. A5 SC-04, SC-22, A6</p>
 <div class="tw"><table>
 <tr><th>Actor</th><th>Propose action</th><th>View action</th><th>Approve / reject</th><th>Cancel / take over</th><th>Merge fix PR</th><th>Dispatch write</th><th>Change settings</th></tr>
 <tr><td>Agent (model)</td><td>Yes (as data)</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td></tr>
@@ -272,7 +269,7 @@
 <tr><td>Maintenance database role</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>No</td><td>Retention job only</td></tr>
 </table></div>
 <p>Author rule (A5 SC-04, M11, simplified 2026-12-07): the author of the faulty change may approve the recovery and the fix, and may merge the fix. The approval records a reason. The sandbox, policy and critic checks still run before any approval request.</p>
-<p>The approver role is derived from the owner list and the on-call schedule; it is not stored. The server checks it on every request (403 and audit). <code>eligible_user_ids</code> is computed at request creation and checked again at the decision. <span class="L F">Fixed requirement</span> A5 SC-03, SC-04</p>
+<p>The approver role is derived from the owner list and the on-call schedule; it is not stored. The server checks it on every request (403 and audit). <code>eligible_user_ids</code> is computed at request creation and checked again at the decision. A5 SC-03, SC-04</p>
 <table>
 <tr><th>Component</th><th>Credential</th><th>Network route</th><th>Task queue</th></tr>
 <tr><td>API</td><td>Approval signing key</td><td>Clients, PostgreSQL, Temporal</td><td>none (sends signals)</td></tr>
@@ -280,9 +277,9 @@
 <tr><td>Executor</td><td>Pipeline, config-store and Git write tokens</td><td>Those targets only</td><td><code>executor</code></td></tr>
 <tr><td>Sandbox</td><td>None</td><td>None</td><td>none</td></tr>
 </table>
-<p class="qs">Capability = credential + network route + task queue. <span class="L D">Decision</span></p>
+<p class="qs">Capability = credential + network route + task queue. </p>
 
-<!-- ============ 11.8 ============ -->
+
 <h2 id="p11-s8"><span class="sec">11.8</span>Immutable action schema</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 400" role="img" aria-label="Dispatcher: agents write an action row as data; the approval row signs its hash; the executor loads both, recomputes, checks guards, writes intent and dispatches one of three typed operations to three targets; capability strip">
@@ -308,35 +305,35 @@
 <rect x="830" y="330" width="255" height="50" rx="6" class="bad"/><text x="957" y="352" class="md" text-anchor="middle" font-weight="600">Sandbox</text><text x="957" y="369" class="lbl" text-anchor="middle">nothing: no token, no route</text>
 </svg>
 </div>
-<p class="cap">Figure 7. Immutable action and the dispatcher. The agent writes data, never a call. Only the executor holds write tokens, and it has exactly three typed operations. Each target's own feature records the idempotency key.</p>
+<p class="cap">Figure 7. Immutable action and the dispatcher.</p>
 
 <table>
-<tr><th>Field</th><th>Content</th><th>Label</th></tr>
-<tr><td><code>id</code></td><td>Set at proposal. Part of the idempotency key.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td><code>kind</code></td><td><code>redeploy</code>, <code>config_restore</code> or <code>fix_pr</code>.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td><code>target</code></td><td>Absolute, exactly one environment: for example service <code>shop-api</code>, production, config v41.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td><code>precondition</code></td><td>The expected current version, for example "current = v42". Checked again before dispatch.</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
-<tr><td><code>undo</code></td><td>How to reverse the action (11.13).</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>Fix fields</td><td><code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code> (patch row, 11.1).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td><code>action_hash</code></td><td>SHA-256 of a canonical JSON of kind, target, precondition, undo, environment, and for a fix <code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code>. No policy version.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td><code>undoes_action_id</code></td><td>Set on an undo action; points to the action it reverses.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>Immutability</td><td>Write-once. Any change is a new action and needs a new approval. The executor task carries <code>action_id</code> and <code>approval_id</code> only and loads the rows itself.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Field</th><th>Content</th></tr>
+<tr><td><code>id</code></td><td>Set at proposal. Part of the idempotency key.</td></tr>
+<tr><td><code>kind</code></td><td><code>redeploy</code>, <code>config_restore</code> or <code>fix_pr</code>.</td></tr>
+<tr><td><code>target</code></td><td>Absolute, exactly one environment: for example service <code>shop-api</code>, production, config v41.</td></tr>
+<tr><td><code>precondition</code></td><td>The expected current version, for example "current = v42". Checked again before dispatch.</td></tr>
+<tr><td><code>undo</code></td><td>How to reverse the action (11.13).</td></tr>
+<tr><td>Fix fields</td><td><code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code> (patch row, 11.1).</td></tr>
+<tr><td><code>action_hash</code></td><td>SHA-256 of a canonical JSON of kind, target, precondition, undo, environment, and for a fix <code>patch_hash</code>, <code>head_sha</code>, <code>base_commit</code>. No policy version.</td></tr>
+<tr><td><code>undoes_action_id</code></td><td>Set on an undo action; points to the action it reverses.</td></tr>
+<tr><td>Immutability</td><td>Write-once. Any change is a new action and needs a new approval. The executor task carries <code>action_id</code> and <code>approval_id</code> only and loads the rows itself.</td></tr>
 </table>
 
-<!-- ============ 11.9 ============ -->
+
 <h2 id="p11-s9"><span class="sec">11.9</span>Dispatcher contract</h2>
-<p>Figure 7 shows the dispatcher, its three operations and the targets.</p>
+
 <table>
-<tr><th>Rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Agents</td><td>Read tools only. A proposed action is an <code>action</code> row, never a call. MCP servers expose to agents only <code>integration.allowed_tools</code>, a read subset. Write operations exist only in the executor's own adapters.</td><td><span class="L F">Fixed requirement</span> A9, A7 F5</td></tr>
-<tr><td>Operations</td><td>Exactly three, each typed and taking only <code>action_id</code>: <code>redeploy</code> (pipeline, named artifact digest), <code>config_restore</code> (config store, named version), <code>open_fix_pr</code> (Git host, prefixed branch, one commit per revision, PR). <code>redeploy</code> and <code>config_restore</code> take the emergency path: no staging or QA run, because the approved artifact or version already passed them (A2). <code>open_fix_pr</code> takes the normal path (staging, QA, production). Reconciliation adds read lookups only. No generic command.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Fix path</td><td>The executor opens the branch and PR only after the sandbox, policy and critic checks and the stale check pass. Branch <code>&lt;prefix&gt;/&lt;incident id&gt;</code>, one per incident (a revert PR uses <code>&lt;prefix&gt;/&lt;incident id&gt;-revert</code>; a merged fix branch is never reused), against <code>service.default_branch</code>; the prefix is in the Git integration's settings. A new revision pushes one new commit to the same branch and PR. An approval for an older <code>head_sha</code> is void. No merge and no force-push right. The human merges; the existing CI/CD deploys.</td><td><span class="L D">Decision</span> an early push runs the customer's CI on every failed attempt</td></tr>
-<tr><td>Guards before dispatch</td><td>All must hold, else nothing is dispatched. Each failed guard sets its reason code in the <code>action.blocked</code> event: 1 decision is approve, signature valid (<code>approval_invalid</code>); 2 approver eligible at the decision (<code>not_eligible</code>); 3 approval hash = current hash (<code>hash_mismatch</code>); 4 fix: passing sandbox result for the same <code>patch_hash</code> (<code>sandbox_not_passed</code>); 5 approval still valid (<code>approval_expired</code>); 6 approval not used (<code>approval_used</code>); 7 precondition holds (<code>precondition_false</code>); 8 no cancel (<code>cancel_pending</code>); 9 no other action on the target in <code>applying</code> or <code>outcome_unknown</code> (<code>target_busy</code>); 10 target integration enabled, write token valid (<code>integration_disabled</code>); 11 redeploy: artifact digest still exists (<code>digest_missing</code>); 12 fix: no patched file changed on the default branch since base_commit (<code>stale_patch</code>).</td><td><span class="L F">Fixed requirement</span> A8 8.6 (guards 4, 10, 11 added here; 12 added 2026-12-05)</td></tr>
-<tr><td>Precondition race</td><td>Config store: conditional write, so check and write are one step. Pipeline: check and trigger are two calls; the race window is a residual risk. Fix: merged SHA = approved SHA.</td><td><span class="L D">Decision</span> risk accepted</td></tr>
-<tr><td>Result</td><td><code>applied</code> → verification (11.12). Error → <code>failed</code>. A recovery action escalates. A fix action changes the incident only after the recovery action ends (11.13). Timeout or lost reply → <code>outcome_unknown</code> → reconciliation (11.11).</td><td><span class="L F">Fixed requirement</span> A8 8.9</td></tr>
+<tr><th>Rule</th><th>Content</th></tr>
+<tr><td>Agents</td><td>Read tools only. A proposed action is an <code>action</code> row, never a call. MCP servers expose to agents only <code>integration.allowed_tools</code>, a read subset. Write operations exist only in the executor's own adapters.</td></tr>
+<tr><td>Operations</td><td>Exactly three, each typed and taking only <code>action_id</code>: <code>redeploy</code> (pipeline, named artifact digest), <code>config_restore</code> (config store, named version), <code>open_fix_pr</code> (Git host, prefixed branch, one commit per revision, PR). <code>redeploy</code> and <code>config_restore</code> take the emergency path: no staging or QA run, because the approved artifact or version already passed them (A2). <code>open_fix_pr</code> takes the normal path (staging, QA, production). Reconciliation adds read lookups only. No generic command.</td></tr>
+<tr><td>Fix path</td><td>The executor opens the branch and PR only after the sandbox, policy and critic checks and the stale check pass. Branch <code>&lt;prefix&gt;/&lt;incident id&gt;</code>, one per incident (a revert PR uses <code>&lt;prefix&gt;/&lt;incident id&gt;-revert</code>; a merged fix branch is never reused), against <code>service.default_branch</code>; the prefix is in the Git integration's settings. A new revision pushes one new commit to the same branch and PR. An approval for an older <code>head_sha</code> is void. No merge and no force-push right. The human merges; the existing CI/CD deploys.</td></tr>
+<tr><td>Guards before dispatch</td><td>All must hold, else nothing is dispatched. Each failed guard sets its reason code in the <code>action.blocked</code> event: 1 decision is approve, signature valid (<code>approval_invalid</code>); 2 approver eligible at the decision (<code>not_eligible</code>); 3 approval hash = current hash (<code>hash_mismatch</code>); 4 fix: passing sandbox result for the same <code>patch_hash</code> (<code>sandbox_not_passed</code>); 5 approval still valid (<code>approval_expired</code>); 6 approval not used (<code>approval_used</code>); 7 precondition holds (<code>precondition_false</code>); 8 no cancel (<code>cancel_pending</code>); 9 no other action on the target in <code>applying</code> or <code>outcome_unknown</code> (<code>target_busy</code>); 10 target integration enabled, write token valid (<code>integration_disabled</code>); 11 redeploy: artifact digest still exists (<code>digest_missing</code>); 12 fix: no patched file changed on the default branch since base_commit (<code>stale_patch</code>).</td></tr>
+<tr><td>Precondition race</td><td>Config store: conditional write, so check and write are one step. Pipeline: check and trigger are two calls; the race window is a residual risk. Fix: merged SHA = approved SHA.</td></tr>
+<tr><td>Result</td><td><code>applied</code> → verification (11.12). Error → <code>failed</code>. A recovery action escalates. A fix action changes the incident only after the recovery action ends (11.13). Timeout or lost reply → <code>outcome_unknown</code> → reconciliation (11.11).</td></tr>
 </table>
 
-<!-- ============ 11.10 ============ -->
+
 <h2 id="p11-s10"><span class="sec">11.10</span>Idempotency ledger</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 440" role="img" aria-label="Idempotency and reconciliation: intent, dispatch with the key, applied or outcome unknown, reconcile reads the target with five outcomes, and the ledger feature of each target">
@@ -361,31 +358,31 @@
 <rect x="830" y="372" width="255" height="62" rx="6" class="fx"/><text x="957" y="394" class="md" text-anchor="middle">Our side: execution_attempt</text><text x="957" y="410" class="lbl" text-anchor="middle">idempotency_key, intent_at,</text><text x="957" y="424" class="lbl" text-anchor="middle">external_ref, outcome_status</text>
 </svg>
 </div>
-<p class="cap">Figure 8. Idempotency and reconciliation. The key is the same for every retry and re-dispatch. An unknown outcome is read from the target, never retried blind. The bottom row shows where each target records the key.</p>
+<p class="cap">Figure 8. Idempotency and reconciliation.</p>
 
 <table>
-<tr><th>Rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Key</td><td>Pipeline and config store: <code>incident_id:action_id</code>. Git host: branch plus <code>head_sha</code> (see the ledger row below). The same for every retry and re-dispatch.</td><td><span class="L F">Fixed requirement</span> A7, A5 SC-15</td></tr>
-<tr><td>Order</td><td>Intent first (<code>intent_at</code> in <code>execution_attempt</code>), then dispatch with the key.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>Ledger at the target</td><td>We cannot add a ledger to customer systems, so each target's own feature acts as one. Pipeline: the key as a run parameter, and a lookup of runs with the key before dispatch. Config store: conditional write. Git host: the key is the branch name plus <code>head_sha</code>; an existing branch or PR with that <code>head_sha</code> is reused. A new revision adds a commit to the same branch and PR.</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A8</td></tr>
-<tr><td>Ledger on our side</td><td><code>execution_attempt</code>: <code>idempotency_key</code>, <code>intent_at</code>, <code>external_ref</code>, <code>outcome_status</code>. No new table.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>Fallback</td><td>When the CI/CD cannot list runs by parameter, the executor reads the deployed version.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Rule</th><th>Content</th></tr>
+<tr><td>Key</td><td>Pipeline and config store: <code>incident_id:action_id</code>. Git host: branch plus <code>head_sha</code> (see the ledger row below). The same for every retry and re-dispatch.</td></tr>
+<tr><td>Order</td><td>Intent first (<code>intent_at</code> in <code>execution_attempt</code>), then dispatch with the key.</td></tr>
+<tr><td>Ledger at the target</td><td>We cannot add a ledger to customer systems, so each target's own feature acts as one. Pipeline: the key as a run parameter, and a lookup of runs with the key before dispatch. Config store: conditional write. Git host: the key is the branch name plus <code>head_sha</code>; an existing branch or PR with that <code>head_sha</code> is reused. A new revision adds a commit to the same branch and PR.</td></tr>
+<tr><td>Ledger on our side</td><td><code>execution_attempt</code>: <code>idempotency_key</code>, <code>intent_at</code>, <code>external_ref</code>, <code>outcome_status</code>. No new table.</td></tr>
+<tr><td>Fallback</td><td>When the CI/CD cannot list runs by parameter, the executor reads the deployed version.</td></tr>
 </table>
 
-<!-- ============ 11.11 ============ -->
+
 <h2 id="p11-s11"><span class="sec">11.11</span>Reconciliation strategy</h2>
-<p>Figure 8 shows the five outcomes of reconciliation.</p>
+
 <table>
-<tr><th>Rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Unknown is not failed</td><td>A timeout or a lost reply is <code>outcome_unknown</code>. The target may have done the work; a blind retry could restore twice (v42 → v41 → v40).</td><td><span class="L F">Fixed requirement</span> A8 8.9, A5 AB-10</td></tr>
-<tr><td>Read the target</td><td><code>reconcile_action</code>: reached → <code>applied</code>; run in progress → look again; not done, precondition true, no run → attempt 2 with the same key; changed by someone else or precondition false → <code>failed</code> and escalate.</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
-<tr><td>Limit</td><td>A lookup every 1 min up to <code>deploy_wait</code> (30 min, A7 timeouts; A8 8.5) + 2 min. Past it: escalate; the target stays locked until a platform operator records the outcome (<code>record_outcome</code>, A8 8.4).</td><td><span class="L F">Fixed requirement</span> A8 (closes L8-A2)</td></tr>
-<tr><td>Exactly once</td><td>Impossible without the target: the executor cannot tell a lost request from a lost reply. It gives at least once. Effectively once needs target deduplication, a conditional write or a readable state.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Precondition check</td><td>Checked before dispatch and during reconciliation (11.9).</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
-<tr><td>No automatic retry</td><td>At most 2 attempts per approval. No retry when: the outcome cannot be read; the target was changed by someone else; the precondition is false; a pipeline run with the key is in progress; attempt 2 is used; the approval has expired; the target offers neither key lookup nor a conditional write.</td><td><span class="L F">Fixed requirement</span> A7, A8</td></tr>
+<tr><th>Rule</th><th>Content</th></tr>
+<tr><td>Unknown is not failed</td><td>A timeout or a lost reply is <code>outcome_unknown</code>. The target may have done the work; a blind retry could restore twice (v42 → v41 → v40).</td></tr>
+<tr><td>Read the target</td><td><code>reconcile_action</code>: reached → <code>applied</code>; run in progress → look again; not done, precondition true, no run → attempt 2 with the same key; changed by someone else or precondition false → <code>failed</code> and escalate.</td></tr>
+<tr><td>Limit</td><td>A lookup every 1 min up to <code>deploy_wait</code> (30 min, A7 timeouts; A8 8.5) + 2 min. Past it: escalate; the target stays locked until a platform operator records the outcome (<code>record_outcome</code>, A8 8.4).</td></tr>
+<tr><td>Exactly once</td><td>Impossible without the target: the executor cannot tell a lost request from a lost reply. It gives at least once. Effectively once needs target deduplication, a conditional write or a readable state.</td></tr>
+<tr><td>Precondition check</td><td>Checked before dispatch and during reconciliation (11.9).</td></tr>
+<tr><td>No automatic retry</td><td>At most 2 attempts per approval. No retry when: the outcome cannot be read; the target was changed by someone else; the precondition is false; a pipeline run with the key is in progress; attempt 2 is used; the approval has expired; the target offers neither key lookup nor a conditional write.</td></tr>
 </table>
 
-<!-- ============ 11.12 ============ -->
+
 <h2 id="p11-s12"><span class="sec">11.12</span>Verification predicates</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 420" role="img" aria-label="Verification and rollback: the verifier re-runs the incident's alert query over the window; three verdicts; inconclusive extends once; not recovered escalates; the undo is a new action through approval, executor and verification">
@@ -411,40 +408,40 @@
 <rect x="840" y="270" width="245" height="120" rx="6" class="box"/><text x="962" y="292" class="md" text-anchor="middle" font-weight="600">Undo by kind</text><text x="852" y="314" class="lbl">redeploy: previous digest</text><text x="852" y="332" class="lbl">config: previous version</text><text x="852" y="350" class="lbl">fix: a revert PR through the</text><text x="852" y="365" class="lbl">fix path (sandbox, approval)</text>
 </svg>
 </div>
-<p class="cap">Figure 9. Verification and rollback. The verifier reads only the alert that opened the incident. It never reports recovered without data. A failed verification escalates and cancels an unmerged fix. The undo is a new action with the same approval, dispatch and verification.</p>
+<p class="cap">Figure 9. Verification and rollback.</p>
 
 <table>
-<tr><th>Predicate or rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Executed is not recovered</td><td>The dispatcher reports the write. A separate verifier decides recovery: plain code in the worker (the <code>verify</code> activity), not a model, reading the monitoring tool.</td><td><span class="L F">Fixed requirement</span> A8, A4 FR-13</td></tr>
-<tr><td>Source of the conditions</td><td>The alert that opened the incident, as configured in the monitoring tool: query, threshold, <code>for</code>. The platform defines no conditions of its own.</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A11</td></tr>
-<tr><td>P1 Condition clear</td><td>The alert's query stays on the healthy side of its threshold for the whole window. One breach = <code>not_recovered</code>.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>P2 Data present</td><td>The query returns data throughout the window. Real user traffic, seen through that query, is the proof that users reach the application.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Window</td><td>The larger of <code>watch_period</code> (default 10 min) and twice the alert's <code>for</code>. It starts at <code>applied</code>: the pipeline run succeeded, or the config write was read back. One healthy sample proves nothing.</td><td><span class="L D">Decision</span> A4 and A8 updated</td></tr>
-<tr><td>All predicates</td><td>Every required predicate must hold. A service that looks healthy with one unmet predicate is <code>not_recovered</code>.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Not enough telemetry</td><td>No data or a gap = <code>inconclusive</code>. The watch is extended once by one more window. A second <code>inconclusive</code> = <code>not_recovered</code>, with the escalation reason <code>verification_inconclusive</code>, so the approver sees "could not verify", not "the change failed" (A12). Never <code>recovered</code> without data.</td><td><span class="L D">Decision</span> A8 updated</td></tr>
-<tr><td>Errors down, latency up</td><td>Not part of this verdict. If latency crosses its threshold, its own alert fires and opens a new incident through the normal intake (A8).</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A10</td></tr>
-<tr><td>Unrelated regression</td><td>Handled the same way: a new alert opens its own incident. This incident's verdict does not change. A regression watchlist is deferred to V2, based on Layer 12 results.</td><td><span class="L D">Decision</span>; <span class="L A">Assumption</span> L11-A10</td></tr>
-<tr><td>Reproduce in production</td><td>No. The 500 is reproduced before production only (11.5). Rejected for V1: synthetic probes, a test user in production (side effects, payment guardrails), traffic replay in staging.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Record</td><td>A <code>check_result</code> of kind verification: verdict <code>recovered</code>, <code>not_recovered</code> or <code>inconclusive</code>; <code>detail</code> holds the query, the baseline before the incident (shown to the human only), the observed values, the window, the threshold and the verifier version. Event <code>verification.completed</code>.</td><td><span class="L F">Fixed requirement</span> A7</td></tr>
-<tr><td>After a failure</td><td>The incident escalates. If a fix action is open and not merged, the platform cancels it and keeps its patch as a recommendation. The platform prepares the undo action for the human. It never runs an undo on its own and never tries another action on its own.</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
+<tr><th>Predicate or rule</th><th>Content</th></tr>
+<tr><td>Executed is not recovered</td><td>The dispatcher reports the write. A separate verifier decides recovery: plain code in the worker (the <code>verify</code> activity), not a model, reading the monitoring tool.</td></tr>
+<tr><td>Source of the conditions</td><td>The alert that opened the incident, as configured in the monitoring tool: query, threshold, <code>for</code>. The platform defines no conditions of its own.</td></tr>
+<tr><td>P1 Condition clear</td><td>The alert's query stays on the healthy side of its threshold for the whole window. One breach = <code>not_recovered</code>.</td></tr>
+<tr><td>P2 Data present</td><td>The query returns data throughout the window. Real user traffic, seen through that query, is the proof that users reach the application.</td></tr>
+<tr><td>Window</td><td>The larger of <code>watch_period</code> (default 10 min) and twice the alert's <code>for</code>. It starts at <code>applied</code>: the pipeline run succeeded, or the config write was read back. One healthy sample proves nothing.</td></tr>
+<tr><td>All predicates</td><td>Every required predicate must hold. A service that looks healthy with one unmet predicate is <code>not_recovered</code>.</td></tr>
+<tr><td>Not enough telemetry</td><td>No data or a gap = <code>inconclusive</code>. The watch is extended once by one more window. A second <code>inconclusive</code> = <code>not_recovered</code>, with the escalation reason <code>verification_inconclusive</code>, so the approver sees "could not verify", not "the change failed" (A12). Never <code>recovered</code> without data.</td></tr>
+<tr><td>Errors down, latency up</td><td>Not part of this verdict. If latency crosses its threshold, its own alert fires and opens a new incident through the normal intake (A8).</td></tr>
+<tr><td>Unrelated regression</td><td>Handled the same way: a new alert opens its own incident. This incident's verdict does not change. A regression watchlist is deferred to V2, based on Layer 12 results.</td></tr>
+<tr><td>Reproduce in production</td><td>No. The 500 is reproduced before production only (11.5). Rejected for V1: synthetic probes, a test user in production (side effects, payment guardrails), traffic replay in staging.</td></tr>
+<tr><td>Record</td><td>A <code>check_result</code> of kind verification: verdict <code>recovered</code>, <code>not_recovered</code> or <code>inconclusive</code>; <code>detail</code> holds the query, the baseline before the incident (shown to the human only), the observed values, the window, the threshold and the verifier version. Event <code>verification.completed</code>.</td></tr>
+<tr><td>After a failure</td><td>The incident escalates. If a fix action is open and not merged, the platform cancels it and keeps its patch as a recommendation. The platform prepares the undo action for the human. It never runs an undo on its own and never tries another action on its own.</td></tr>
 </table>
 
-<!-- ============ 11.13 ============ -->
+
 <h2 id="p11-s13"><span class="sec">11.13</span>Rollback strategy</h2>
-<p>Figure 9 shows the rollback path.</p>
+
 <table>
-<tr><th>Rule</th><th>Content</th><th>Label</th></tr>
-<tr><td>Trigger</td><td><code>not_recovered</code>, or a human request after a change was applied. The platform prepares the undo; a human approves it.</td><td><span class="L F">Fixed requirement</span> A8</td></tr>
-<tr><td>Rollback is an action</td><td>A rollback writes to production. So it is an ordinary action: new <code>action</code> row with <code>undoes_action_id</code>, its own <code>action_hash</code>, approval, guards, idempotency key and verification.</td><td><span class="L F">Fixed requirement</span> A5, A8</td></tr>
-<tr><td>Precondition</td><td>The target is still at the version our action set. Else someone else changed it: the undo is not proposed and the human decides.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Undo by kind</td><td>Redeploy: redeploy the previous digest. Config restore: restore the previous version. Fix: a revert PR on its own branch <code>&lt;prefix&gt;/&lt;incident id&gt;-revert</code> through the same fix path (sandbox, approval, human merge). The merged fix branch is never reused.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Cancel during a write</td><td>A write already in <code>applying</code> is never cancelled. It finishes, the outcome is recorded or reconciled, then verified, and the incident escalates. Every other running step stops at once on the signal (model request, tool call, sandbox run, merge detection, verification, approval wait). Stop means 0 new writes. The platform does not claim a reversal.</td><td><span class="L F">Fixed requirement</span> A8 8.7</td></tr>
-<tr><td>Recovery and fix together</td><td>Starts when the diagnosis is accepted (state <code>diagnosed</code>). The recovery action and the fix action start together. Neither waits for the other. The human can approve recovery while the fix is still being built; the executor applies it at once. Each action has its own approval. The author may approve both (11.7).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Recovery not verified</td><td><code>not_recovered</code> means the diagnosis can be wrong. The platform cancels the fix action if it is not merged yet, keeps its patch as a recommendation, and escalates. A merged fix stays. The escalation states that it is merged and shows its deployment status. No automatic action follows. A human can ask for a revert PR.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Recovery rejected or expired</td><td>The incident escalates, as before. The fix continues.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Fix ends early</td><td>A fix action that ends <code>blocked</code>, <code>rejected</code>, <code>expired</code> or <code>failed</code> while a recovery action is open does not stop or change the recovery. Its incident state change waits until the recovery action ends.</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Review before recovery is verified</td><td>If the fix reaches review before recovery is verified, the approval screen shows: "Recovery is not verified. A merge starts a deployment." (11.6).</td><td><span class="L D">Decision</span></td></tr>
-<tr><td>Budget and queue</td><td>Budgets and limits are shared by the incident, unchanged. The recovery steps after diagnosis are code and use no model request, so no reserve is needed. Queue priority between incidents is unchanged: recovery work goes before fix-phase work (A8). The <code>resolved</code> rule is unchanged: recovery verified and no other action open.</td><td><span class="L D">Decision</span></td></tr>
+<tr><th>Rule</th><th>Content</th></tr>
+<tr><td>Trigger</td><td><code>not_recovered</code>, or a human request after a change was applied. The platform prepares the undo; a human approves it.</td></tr>
+<tr><td>Rollback is an action</td><td>A rollback writes to production. So it is an ordinary action: new <code>action</code> row with <code>undoes_action_id</code>, its own <code>action_hash</code>, approval, guards, idempotency key and verification.</td></tr>
+<tr><td>Precondition</td><td>The target is still at the version our action set. Else someone else changed it: the undo is not proposed and the human decides.</td></tr>
+<tr><td>Undo by kind</td><td>Redeploy: redeploy the previous digest. Config restore: restore the previous version. Fix: a revert PR on its own branch <code>&lt;prefix&gt;/&lt;incident id&gt;-revert</code> through the same fix path (sandbox, approval, human merge). The merged fix branch is never reused.</td></tr>
+<tr><td>Cancel during a write</td><td>A write already in <code>applying</code> is never cancelled. It finishes, the outcome is recorded or reconciled, then verified, and the incident escalates. Every other running step stops at once on the signal (model request, tool call, sandbox run, merge detection, verification, approval wait). Stop means 0 new writes. The platform does not claim a reversal.</td></tr>
+<tr><td>Recovery and fix together</td><td>Starts when the diagnosis is accepted (state <code>diagnosed</code>). The recovery action and the fix action start together. Neither waits for the other. The human can approve recovery while the fix is still being built; the executor applies it at once. Each action has its own approval. The author may approve both (11.7).</td></tr>
+<tr><td>Recovery not verified</td><td><code>not_recovered</code> means the diagnosis can be wrong. The platform cancels the fix action if it is not merged yet, keeps its patch as a recommendation, and escalates. A merged fix stays. The escalation states that it is merged and shows its deployment status. No automatic action follows. A human can ask for a revert PR.</td></tr>
+<tr><td>Recovery rejected or expired</td><td>The incident escalates, as before. The fix continues.</td></tr>
+<tr><td>Fix ends early</td><td>A fix action that ends <code>blocked</code>, <code>rejected</code>, <code>expired</code> or <code>failed</code> while a recovery action is open does not stop or change the recovery. Its incident state change waits until the recovery action ends.</td></tr>
+<tr><td>Review before recovery is verified</td><td>If the fix reaches review before recovery is verified, the approval screen shows: "Recovery is not verified. A merge starts a deployment." (11.6).</td></tr>
+<tr><td>Budget and queue</td><td>Budgets and limits are shared by the incident, unchanged. The recovery steps after diagnosis are code and use no model request, so no reserve is needed. Queue priority between incidents is unchanged: recovery work goes before fix-phase work (A8). The <code>resolved</code> rule is unchanged: recovery verified and no other action open.</td></tr>
 </table>
 
 <div class="pager"><a class="prev" href="part-10.html"><small>Previous</small>Part 10. Inference and Retrieval Specification</a><a class="next" href="part-12.html"><small>Next</small>Part 12. Reliability and Evaluation Specification</a></div></main></div>

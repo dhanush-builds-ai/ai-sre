@@ -16,11 +16,11 @@
 <main><header class="cover"><div class="kick"><i>Part 03 / 13</i>10 sections · 11 diagrams</div><h1>Incident and Evidence Catalog</h1><p>How software fails and what an engineer checks. The ground truth for tests.</p></header>
 
 
-<p class="sub">Building an AI SRE &middot; Layer 3: SRE Fundamentals &middot; <b>Built from.</b> Artifacts 1 and 2.</p>
+
 <p class="qs">This layer describes how software fails and how engineers investigate it. It does not design the platform. Every section is completed for each of the three incidents:
 <span class="ia">A</span> configuration regression, <span class="ib">B</span> code regression, <span class="ic">C</span> insufficient evidence.</p>
 
-<!-- ============ 3.1 ============ -->
+
 <h2 id="p3-s1"><span class="sec">3.1</span>Initial alert</h2>
 <h3>The three incidents at a glance</h3>
 <div class="tw"><table class="inc">
@@ -75,13 +75,13 @@
 <text x="40" y="316" class="lbl">Green = cause found. Red = evidence missing or no cause. Yellow = a human decides. Each row is one failure simulated in the dummy app (L3-A4).</text>
 </svg>
 </div>
-<p class="cap">Figure 1. The three incidents at a glance. Each row follows one incident from the alert to the action. In A and B the evidence points to one change. In C the evidence is missing, so the platform escalates.</p>
+<p class="cap">Figure 1. The three incidents at a glance.</p>
 
 <h3>How an alert becomes an incident</h3>
 <ul>
-<li>An alert is not always an incident. A short blip is noise.</li>
+
 <li>The team declares an incident when users are affected for longer than a set time: error rate above 2%, or p95 latency above 1 s, for more than 5 minutes (provisional, L3-A2).</li>
-<li>A shallow health check can pass while real requests fail. User-facing error rate and latency are better signals than the health check.</li>
+
 </ul>
 
 <h3>What the status code tells</h3>
@@ -92,8 +92,8 @@
 <tr><td>500</td><td>The application itself failed. Usually an unhandled exception (for example a bad configuration value) or a failed dependency that the code did not handle.</td></tr>
 </table>
 
-<p><span class="L A">Assumption</span> <b>Service level objective (provisional, L3-A2):</b> 99.9% of requests succeed over a rolling 30 days, and p95 latency is below 300 ms.</p>
-<h3>Severity levels (provisional, L3-A2) <span class="L A">Assumption</span></h3>
+<p><b>Service level objective (provisional, L3-A2):</b> 99.9% of requests succeed over a rolling 30 days, and p95 latency is below 300 ms.</p>
+<h3>Severity levels (provisional, L3-A2) </h3>
 <table>
 <tr><th>Level</th><th>Condition</th></tr>
 <tr><td>SEV1</td><td>Error rate 50% or more, or no successful responses, or a core function (for example payments) is down.</td></tr>
@@ -109,7 +109,7 @@
 <li>the trend (rising or stable);</li>
 <li>how fast the error budget is used (burn rate).</li>
 </ul>
-<p>A full outage is about 100% of requests failing, or no successful responses. Zero incoming traffic usually points upstream (DNS, load balancer).</p>
+
 
 <div class="fig">
 <svg viewBox="0 0 1100 232" role="img" aria-label="Severity scale for error rate and p95 latency, with the three incidents marked">
@@ -133,7 +133,7 @@
 <text x="120" y="224" class="lbl">SLO: 99.9% of requests succeed over a rolling 30 days, and p95 is below 300 ms. All values are provisional (L3-A2).</text>
 </svg>
 </div>
-<p class="cap">Figure 2. Severity scale (not to scale). The error rate and p95 latency set the level. A is SEV1. B and C are SEV2.</p>
+<p class="cap">Figure 2. Severity scale (not to scale).</p>
 
 <div class="tw"><table class="inc">
 <tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
@@ -144,7 +144,7 @@
 <tr><td>Outage type</td><td>Near-full outage</td><td>Partial outage, one endpoint</td><td>Partial outage</td></tr>
 </table></div>
 
-<!-- ============ 3.2 ============ -->
+
 <h2 id="p3-s2"><span class="sec">3.2</span>Service context</h2>
 <div class="fig">
 <svg viewBox="0 0 1100 300" role="img" aria-label="Request path of the reference application, with the failure point of each incident">
@@ -178,15 +178,15 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 3. Component diagram of the request path. Each part can fail in a different way. Incidents A and B fail inside <code>shop-api</code>, before any dependency call. Incident C fails in <code>orders</code>, where most telemetry is missing.</p>
+<p class="cap">Figure 3. Component diagram of the request path.</p>
 
 <h3>What the components do</h3>
 <ul>
-<li><b>Entry point.</b> A load balancer and a reverse proxy (or API gateway) expose the application. Only the needed ports are open.</li>
-<li><b>Under load.</b> Components queue requests, pool database connections, scale out behind the load balancer, and apply rate limits. Every call has a timeout. Retries use backoff and a limit, or they cause a retry storm. Caches reduce database load.</li>
-<li><b>Durable data.</b> Only the database (or object storage, or attached volumes) keeps data after a restart. Caches and container disks lose it.</li>
-<li><b>Tools today.</b> Engineers use a dashboard with the golden signals for each service, SLO and error-budget views, deploy markers on graphs, and links from a service to its logs and traces.</li>
-<li><span class="L D">Decision</span> <b>Integration principle.</b> Each kind of data (logs, metrics, traces, deployments, errors) has one small common interface, with one adapter for each tool.</li>
+
+
+
+
+<li><b>Integration principle.</b> Each kind of data (logs, metrics, traces, deployments, errors) has one small common interface, with one adapter for each tool.</li>
 </ul>
 
 <div class="tw"><table class="inc">
@@ -197,11 +197,11 @@
 <tr><td>Owner</td><td colspan="3">Owning team and person on call, from the ownership list (Artifact 1). The change author is evidence only.</td></tr>
 </table></div>
 
-<!-- ============ 3.3 ============ -->
+
 <h2 id="p3-s3"><span class="sec">3.3</span>Logs</h2>
 <ul>
-<li><b>What a log record holds.</b> Structured fields: timestamp, severity, service, code and config version, request or trace ID, message, error type, and the full stack trace. Personal data and secrets are removed.</li>
-<li><b>Why logs alone are not enough.</b> A log is one record of one event. To know how often a failure happens, you must count and join many logs. This is slow and costly, and logs can be sampled or dropped. Metrics count at the source, so rates are cheap and exact.</li>
+
+
 <li><b>Error-tracking platform.</b> Read it through its API or webhook, with read-only access. A hosted error tracker that the organization already approved is allowed. The platform reaches it through allow-listed network rules (Artifact 2).</li>
 </ul>
 
@@ -229,7 +229,7 @@
 <tr><td>Before the change</td><td>No such errors</td><td>No such errors</td><td>Unknown</td></tr>
 </table></div>
 
-<!-- ============ 3.4 ============ -->
+
 <h2 id="p3-s4"><span class="sec">3.4</span>Metrics</h2>
 <table>
 <tr><th>Need</th><th>Measurement</th></tr>
@@ -240,15 +240,6 @@
 <tr><td>Job queues</td><td>Queue depth, age of the oldest job, job severity, arrival rate against processing rate, and a queue limit. Failed jobs go to a dead-letter queue.</td></tr>
 <tr><td>Metrics system</td><td>Collects measurements, stores them as time series with labels, offers a query language, keeps them for a retention period, and runs alert rules (for example Prometheus).</td></tr>
 </table>
-<div class="tw"><table class="inc">
-<tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
-<tr><td>Error rate</td><td>0.1% &#8594; 98% at 02:01</td><td>0.1% &#8594; 15% on <code>/checkout</code> at 14:10</td><td>0.2% &#8594; 30% at 09:40</td></tr>
-<tr><td>Latency</td><td>Lower (requests fail fast)</td><td>Normal</td><td>p95 rising on one instance</td></tr>
-<tr><td>Traffic</td><td>Normal</td><td>Normal</td><td>Normal</td></tr>
-<tr><td>CPU, memory</td><td>Normal</td><td>Normal</td><td>Memory rising on one instance; others not reporting</td></tr>
-<tr><td>Database metrics</td><td>Normal</td><td>Normal</td><td>Not available</td></tr>
-</table></div>
-
 <div class="fig">
 <svg viewBox="0 0 1100 262" role="img" aria-label="Metric signals for each incident, marked as problem, normal or missing">
 <g class="md" font-weight="600" text-anchor="middle"><text x="450" y="20"><tspan fill="var(--bad)">A</tspan> config regression</text><text x="710" y="20"><tspan fill="var(--fix)">B</tspan> code regression</text><text x="970" y="20"><tspan fill="var(--human)">C</tspan> insufficient evidence</text></g>
@@ -273,15 +264,10 @@
 <text x="10" y="252" class="lbl">Red = the signal shows a problem. White = normal. Yellow = missing or partial.</text>
 </svg>
 </div>
-<p class="cap">Figure 5. Metric signals for each incident. The error rate shows the problem in all three. Only C has missing signals, so its cause cannot be confirmed.</p>
+<p class="cap">Figure 5. Metric signals for each incident.</p>
 
-<!-- ============ 3.5 ============ -->
+
 <h2 id="p3-s5"><span class="sec">3.5</span>Traces</h2>
-<ul>
-<li>A trace ID is passed from service to service in request headers (W3C Trace Context). Each service adds a span with its timing and status. The failing span shows which service failed.</li>
-<li>Standards: OpenTelemetry for instrumentation, W3C Trace Context for the trace ID, and one structured log format that carries the trace ID, so logs and traces can be joined.</li>
-</ul>
-
 <div class="fig">
 <svg viewBox="0 0 1100 215" role="img" aria-label="Span path of the request, with the point where each incident's trace stops">
 <defs><marker id="p3-t1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -298,20 +284,20 @@
 <rect x="10" y="182" width="680" height="26" rx="4" class="hum"/><text x="20" y="199" class="lbl">C: no spans for orders. Tracing is off there, so the failing service is unknown.</text>
 </svg>
 </div>
-<p class="cap">Figure 6. Where each trace stops. A stops in the middleware. B stops before the orders span. C has no orders span, because tracing is off for orders.</p>
+<p class="cap">Figure 6. Where each trace stops.</p>
 <div class="tw"><table class="inc">
 <tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
 <tr><td>Failing span</td><td><code>shop-api</code> request middleware. No database span follows.</td><td><code>shop-api</code> <code>/checkout</code> handler. The <code>orders</code> span never starts.</td><td>None. Tracing is not turned on for <code>orders</code>.</td></tr>
 <tr><td>What it shows</td><td>The failure is inside <code>shop-api</code>, before any dependency call.</td><td>The failure is inside the checkout code, before the call to <code>orders</code>.</td><td>The failing service cannot be confirmed from traces.</td></tr>
 </table></div>
 
-<!-- ============ 3.6 ============ -->
+
 <h2 id="p3-s6"><span class="sec">3.6</span>Deployment changes</h2>
 <ul>
-<li><b>Deployment steps today.</b> Merge to the main branch, CI/CD runs tests, the pipeline builds one versioned artifact (image), deploys it to staging, QA approves, then the same artifact goes to production. The rollout uses a strategy (rolling, blue-green, or canary) and health checks. Configuration enters from the config store or the repository, at deploy time or by a config-store change.</li>
-<li><span class="L D">Decision</span> <b>Deployment record.</b> Each deployment records: time, service, commit or image version, config version, who made it, environment, and rollout status. (Decision.)</li>
-<li><b>Config or code?</b> Compare the deployed code version and the config version before and after the failure. Same code and different config means a config effect. Confirm by reverting only the config. Config can change with no deployment (config store, feature flag), so a config change is not always a deploy event.</li>
-<li><b>Rollback.</b> Redeploy the previous artifact through the pipeline, then check that the errors stop. A rollback fails or causes harm if the deployment had a database migration that the old version cannot use. Teams avoid this with backward-compatible migrations.</li>
+
+<li><b>Deployment record.</b> Each deployment records: time, service, commit or image version, config version, who made it, environment, and rollout status. (Decision.)</li>
+
+
 </ul>
 
 <div class="fig">
@@ -341,7 +327,7 @@
 <text x="115" y="250" class="lbl">Time runs left to right (not to scale). Purple = change. Red = errors start. Yellow = alert. Green = mitigation that a human approves.</text>
 </svg>
 </div>
-<p class="cap">Figure 7. Timeline of each incident. Each incident is an independent simulated failure in the dummy application, with its own versions. In A and B a change comes just before the errors, and undoing it is the mitigation. In C there is no change to link, so a human takes over.</p>
+<p class="cap">Figure 7. Timeline of each incident.</p>
 
 <div class="tw"><table class="inc">
 <tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
@@ -352,10 +338,10 @@
 <tr><td>Author</td><td>Shown as evidence only</td><td>Shown as evidence only</td><td>&mdash;</td></tr>
 </table></div>
 
-<!-- ============ 3.7 ============ -->
+
 <h2 id="p3-s7"><span class="sec">3.7</span>Expected root cause</h2>
 <p><b>Evidence to collect before any diagnosis:</b> the alert, metrics, logs, traces, deployments and config changes in the time window, the health of dependencies, and similar past incidents.</p>
-<p><b>Mitigation and fix are different.</b> A mitigation restores the service: revert, roll back, revert only the config, restart, scale out, turn a feature flag off, fail over, or shed load. A fix removes the cause. A hotfix is a new change and has its own risk.</p>
+
 <div class="fig">
 <svg viewBox="0 0 1100 320" role="img" aria-label="Expected cause, mitigation and permanent fix for each incident">
 <defs><marker id="p3-rc1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
@@ -384,18 +370,10 @@
 </g>
 </svg>
 </div>
-<p class="cap">Figure 8. Expected cause, mitigation and permanent fix for each incident. A mitigation restores service. A fix removes the cause. C has no proposed mitigation.</p>
+<p class="cap">Figure 8. Expected cause, mitigation and permanent fix for each incident.</p>
 
-<div class="tw"><table class="inc">
-<tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
-<tr><td>Expected root cause</td><td>The new config value <code>"30s"</code> is not a whole number. The code reads it as an integer on every request and fails.</td><td>The new code reads <code>gift_card["balance"]</code>. Saved gift cards from the old format have no <code>balance</code> key.</td><td><b>Cannot be established</b> with the available evidence. Possible causes (memory leak on one instance, a database problem) stay unconfirmed.</td></tr>
-<tr><td>Mitigation</td><td>Revert the config to v41.</td><td>Roll back to <code>b7c8d9</code> by redeploying the previous image.</td><td>None proposed. A human decides.</td></tr>
-<tr><td>Permanent fix</td><td>Correct value <code>30</code>, and add type validation in <code>shop-api</code>&rsquo;s own config loader, so a bad value fails at startup, not on every request. (Validation in the pipeline is a recommendation for the owner, not an action.)</td><td>Handle the old gift-card format, and add a test for it.</td><td>Unknown. First restore the missing telemetry.</td></tr>
-</table></div>
-
-<!-- ============ 3.8 ============ -->
 <h2 id="p3-s8"><span class="sec">3.8</span>Supporting evidence</h2>
-<p><b>How engineers investigate.</b> Compare the last working version with the current one. List recent changes. Find the affected code. Check the blast radius and connected components. Form hypotheses, and test each one by looking for evidence that would disprove it. Do not lock on the first idea. Record the hypotheses that are ruled out. Time-box each one. If several changes went out together, bisect.</p>
+
 <p><b>Evidence that strengthens "the deployment caused it":</b></p>
 <ul>
 <li>The errors start within minutes of the deployment.</li>
@@ -425,23 +403,16 @@
 <g class="md" text-anchor="middle"><text x="1000" y="146"><tspan fill="var(--bad)" font-weight="700">A</tspan>, <tspan fill="var(--fix)" font-weight="700">B</tspan>: every check is yes.</text><text x="1000" y="164">Revert or rollback</text><text x="1000" y="182">stops the errors.</text></g>
 </svg>
 </div>
-<p class="cap">Figure 9. Flowchart for testing the hypothesis "the change caused it". Each check can disprove it. Only the revert confirms it. A and B pass every check. C has no change to test.</p>
+<p class="cap">Figure 9. Flowchart for testing the hypothesis "the change caused it".</p>
 
 <div class="tw"><table class="inc">
 <tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
 <tr><td>Supporting evidence</td><td>Errors start 3 minutes after the config change. Code is unchanged. The exception names the changed key. All endpoints fail, because every request reads the value. <code>orders</code> and the database are healthy. Reverting the config to v41 stops the errors (confirmation step).</td><td>Errors start 2 minutes after the deployment. Only <code>/checkout</code> fails. The stack trace points to the changed function. The config is unchanged. Other services are healthy. The previous version had no such error. Rolling back stops the errors (confirmation step).</td><td>Weak only: one instance shows rising memory and p95 latency. There is no change to link to.</td></tr>
 </table></div>
 
-<!-- ============ 3.9 ============ -->
+
 <h2 id="p3-s9"><span class="sec">3.9</span>Contradicting evidence</h2>
-<p><b>Why timing alone does not prove cause.</b> It can be a coincidence. A common cause can hit at the same time (traffic spike, dependency or infrastructure failure). The deployment may not touch the failing code path.</p>
-<p><b>Evidence that contradicts "the deployment caused it"</b> (for example when logs show a database connection failure):</p>
-<ul>
-<li>The database fails for other services too.</li>
-<li>Errors started before the deployment.</li>
-<li>The deployment did not touch database code or config.</li>
-<li>The database's own metrics show a problem.</li>
-</ul>
+
 
 <div class="fig">
 <svg viewBox="0 0 1100 262" role="img" aria-label="Checks for contradicting evidence for each incident">
@@ -467,20 +438,13 @@
 <text x="10" y="252" class="lbl">White = no contradiction seen. Yellow = cannot rule out. A yes answer would weaken the change hypothesis.</text>
 </svg>
 </div>
-<p class="cap">Figure 10. Checks for contradicting evidence. A yes answer weakens the change hypothesis. A and B show no contradiction. C cannot be fully checked, because data is missing.</p>
+<p class="cap">Figure 10. Checks for contradicting evidence.</p>
 
-<div class="tw"><table class="inc">
-<tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
-<tr><td>What would contradict the expected cause</td><td>Errors before 01:58. Other services failing too. Database errors in the logs. The same <code>ValueError</code> on config v41.</td><td>Errors on endpoints that the commit did not change. The same <code>KeyError</code> before 14:08. The <code>orders</code> service or the database failing.</td><td>Not applicable: there is no expected cause to contradict.</td></tr>
-<tr><td>Observed</td><td>None. The hypothesis holds.</td><td>None. The hypothesis holds.</td><td>30% errors fits one bad instance out of three, which supports the memory hint. But logs and metrics from the other two instances are missing, so this cannot be confirmed.</td></tr>
-</table></div>
-
-<!-- ============ 3.10 ============ -->
 <h2 id="p3-s10"><span class="sec">3.10</span>Expected escalation behavior</h2>
 <h3>How teams track and hand over incidents today</h3>
 <ul>
-<li><b>Life cycle:</b> detected &#8594; acknowledged &#8594; investigating &#8594; fix proposed &#8594; mitigated &#8594; resolved &#8594; postmortem. Each stage has a timestamp, so time to acknowledge, mitigate, and resolve can be measured (the baseline for Artifact 1, C1). The team tracks it in a ticketing system. Postmortems are blameless.</li>
-<li><b>Handover:</b> the first engineer hands over a note with what is known, what was tried, and what was ruled out. The incident goes to whoever knows the component: other engineers, the manager, architects, senior leads.</li>
+
+
 <li><b>When to stop and escalate:</b> every source is checked and no hypothesis passes the rubric; the evidence conflicts; or the time limit is reached (20 minutes, Artifact 2).</li>
 <li><b>When the monitoring provider is down:</b> continue with the sources that still work, mark the evidence as incomplete, lower the confidence, and escalate if a critical source is missing. Never guess.</li>
 </ul>
@@ -519,7 +483,7 @@
 <text x="10" y="392" class="lbl">Each handover carries a note: what is known, what was tried, what was ruled out. The incident goes to whoever knows the component.</text>
 </svg>
 </div>
-<p class="cap">Figure 11. Escalation today. Every incident moves through the same life cycle. Time limits move it up the on-call path. The diagnosis stops and escalates on any of six triggers. C escalates at once. A and B escalate only if errors continue after the revert or rollback. <span class="L A">Assumption</span> The time limits are rough (L3-A3).</p>
+<p class="cap">Figure 11. Escalation today.</p>
 
 <div class="tw"><table class="inc">
 <tr><th>Item</th><th><span class="ia">A</span></th><th><span class="ib">B</span></th><th><span class="ic">C</span></th></tr>
@@ -529,6 +493,6 @@
 <tr><td>Escalation note holds</td><td colspan="2">Alert, evidence, hypothesis, confidence, proposed action and its undo path.</td><td>What was checked, what is missing (logs from 2 instances, traces, config history), the weak memory hint, and the conflict in the evidence.</td></tr>
 </table></div>
 
-<!-- ============ Acceptance ============ -->
+
 <div class="pager"><a class="prev" href="part-02.html"><small>Previous</small>Part 2. Scope and Constraints Document</a><a class="next" href="part-04.html"><small>Next</small>Part 4. Requirements Specification</a></div></main></div>
 <div class="lb" hidden></div><script src="assets/site.js"></script></body></html>
