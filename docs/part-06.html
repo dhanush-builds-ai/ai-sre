@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 6. System Architecture Document - AI SRE Blueprint</title><meta name="description" content="A modular monolith in four containers. Approvals are signed outside the agent.">
+<meta property="og:type" content="website"><meta property="og:title" content="Part 6. System Architecture Document - AI SRE Blueprint"><meta property="og:description" content="A modular monolith in four containers. Approvals are signed outside the agent.">
+<meta property="og:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png"><meta property="og:url" content="https://dhanush-builds-ai.github.io/ai-sre/part-06.html">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Part 6. System Architecture Document - AI SRE Blueprint"><meta name="twitter:description" content="A modular monolith in four containers. Approvals are signed outside the agent."><meta name="twitter:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme')||'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/spec.css"><link rel="stylesheet" href="assets/site.css"></head>
+<body><header class="top"><button class="navbtn" aria-label="Menu">&#9776;</button>
+<a class="brand" href="index.html"><span class="logo">&#9672;</span> AI SRE Blueprint</a>
+<span class="sp"></span><a class="gh" href="https://github.com/dhanush-builds-ai/ai-sre">GitHub</a><button class="theme" aria-label="Toggle dark mode">&#9680;</button></header><div class="shell"><nav class="side"><div class="lbl">Parts</div><a href="part-01.html"><b>01</b> Product Requirements Document</a><a href="part-02.html"><b>02</b> Scope and Constraints Document</a><a href="part-03.html"><b>03</b> Incident and Evidence Catalog</a><a href="part-04.html"><b>04</b> Requirements Specification</a><a href="part-05.html"><b>05</b> Threat Model</a><a href="part-06.html" class=cur><b>06</b> System Architecture Document</a><a href="part-07.html"><b>07</b> Data and Interface Specification</a><a href="part-08.html"><b>08</b> Workflow Specification</a><a href="part-09.html"><b>09</b> Agent Design Specification</a><a href="part-10.html"><b>10</b> Inference and Retrieval Specification</a><a href="part-11.html"><b>11</b> Safe Remediation Specification</a><a href="part-12.html"><b>12</b> Reliability and Evaluation Specification</a><a href="part-13.html"><b>13</b> Complete Implementation Plan</a><div class="lbl">On this page</div><div class="toc"><a href="#p6-s1">6.1 Context diagram</a><a href="#p6-s2">6.2 Container/process diagram</a><a href="#p6-s3">6.3 Component diagram</a><a href="#p6-s4">6.4 Technology selection</a><a href="#p6-s5">6.5 Architecture Decision Records (ADRs)</a><a href="#p6-s6">6.6 Component ownership</a><a href="#p6-s7">6.7 Trust boundaries</a><a href="#p6-s8">6.8 Alternatives and trade-offs</a></div></nav>
+<main><header class="cover"><div class="pn">06</div><div><div class="kick">Part 6 of 13</div><h1>System Architecture Document</h1><p>A modular monolith in four containers. Approvals are signed outside the agent.</p></div></header>
+
+
+<p class="sub">Building an AI SRE &middot; Layer 6: System Architecture &middot; <b>Built from.</b> Artifacts 4 and 5 (and the standing decisions of Artifacts 1 and 2).</p>
+<p class="qs">Focus of this layer: derive the architecture from responsibilities. Labels:
+<span class="L F">Fixed requirement</span> comes from an earlier artifact (source given).
+<span class="L D">Decision</span> was made in this layer.
+<span class="L A">Assumption</span> is provisional, with an owner and a validation condition.</p>
+
+<!-- ============ 6.1 ============ -->
+<h2 id="p6-s1"><span class="sec">6.1</span>Context diagram</h2>
+<p>Figure 1 shows the whole architecture on one page. The sections below give the details.</p>
+<div class="fig">
+<svg viewBox="0 0 1150 520" role="img" aria-label="Architecture at a glance: incident path, four containers, shared services, items not in V1 and owners">
+<defs><marker id="p6-c0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g class="md" font-weight="600"><text x="20" y="24">Path of one incident (V1 limits)</text><text x="20" y="232">One image, four containers, each with its own start command (ADR-01); Docker Compose on one host</text><text x="20" y="422">Not in V1 (section 6.4, Avoid in V1)</text><text x="580" y="422">Owners (section 6.6)</text></g>
+<g text-anchor="middle" class="sm">
+<rect x="20" y="36" width="140" height="82" rx="6" class="box"/><text x="90" y="58" font-weight="600">Monitoring or user</text><text x="90" y="76" class="lbl">signed alert webhook;</text><text x="90" y="92" class="lbl">CLI, API, dashboard</text><text x="90" y="108" class="lbl">shop-api: HTTP 500s</text>
+<rect x="180" y="36" width="140" height="82" rx="6" class="uc"/><text x="250" y="58" font-weight="600">API: intake</text><text x="250" y="76" class="lbl">save and queue, 1 txn</text><text x="250" y="92" class="lbl">acknowledge p95 &le; 30 s</text><text x="250" y="108" class="lbl">reply p95 &le; 200 ms</text>
+<rect x="340" y="36" width="140" height="82" rx="6" class="fx"/><text x="410" y="56" font-weight="600">Waiting queue</text><rect x="375" y="64" width="60" height="12" class="fx"/><line x1="385" y1="64" x2="385" y2="76" class="ln"/><line x1="395" y1="64" x2="395" y2="76" class="ln"/><line x1="405" y1="64" x2="405" y2="76" class="ln"/><line x1="415" y1="64" x2="415" y2="76" class="ln"/><line x1="425" y1="64" x2="425" y2="76" class="ln"/><path d="M437,70.0 h8" class="ln" marker-end="url(#p6-c0)"/><text x="410" y="94" class="lbl">in PostgreSQL; max 20</text><text x="410" y="108" class="lbl">more: escalated</text>
+<rect x="500" y="36" width="140" height="82" rx="6" class="uc"/><text x="570" y="58" font-weight="600">Admission loop</text><text x="570" y="76" class="lbl">max 3 running</text><text x="570" y="92" class="lbl">(configurable); order:</text><text x="570" y="108" class="lbl">severity, then age</text>
+<rect x="660" y="36" width="140" height="82" rx="6" class="uc"/><text x="730" y="58" font-weight="600">Worker: workflow</text><text x="730" y="76" class="lbl">workflow ID = incident ID</text><text x="730" y="92" class="lbl">evidence, diagnosis,</text><text x="730" y="108" class="lbl">critic (other model)</text>
+<rect x="820" y="36" width="140" height="82" rx="6" class="hum"/><circle cx="842" cy="56" r="8" class="hum"/><path d="M842,64 V88 M829,73 H855 M842,88 L832,106 M842,88 L852,106" style="stroke:var(--human);stroke-width:1.6;fill:none"/><text x="906" y="60" font-weight="600">Human</text><text x="906" y="74" font-weight="600">approver</text><text x="906" y="90" class="lbl">signs, bound to</text><text x="906" y="102" class="lbl">a hash; agent</text><text x="906" y="114" class="lbl">cannot approve</text>
+<rect x="980" y="36" width="150" height="82" rx="6" class="uc"/><text x="1055" y="58" font-weight="600">Executor</text><text x="1055" y="76" class="lbl">only production writer</text><text x="1055" y="92" class="lbl">checks signature, hash,</text><text x="1055" y="108" class="lbl">expiry, single use</text>
+<rect x="640" y="150" width="180" height="54" rx="6" class="uc"/><text x="730" y="170" font-weight="600">Inference gateway</text><text x="730" y="186" class="lbl">down: halt and escalate</text>
+<rect x="420" y="150" width="190" height="54" rx="6" class="box" stroke-dasharray="6 4"/><text x="515" y="170">Self-hosted models</text><text x="515" y="186" class="lbl">by config (off by default)</text>
+<path d="M20,60 H80 A18,18 0 0 0 84,25 A22,22 0 0 0 48,10 A20,20 0 0 0 14,27 A17,17 0 0 0 20,60 Z" class="box" transform="translate(842,136) scale(1.46,1.2666666666666666)" vector-effect="non-scaling-stroke"/><text x="917" y="182">Cloud models</text><text x="917" y="197" class="lbl">default (approved)</text>
+<rect x="20" y="150" width="380" height="54" rx="6" class="okb"/><text x="210" y="167" font-weight="600">Fix path</text><text x="210" y="183" class="lbl">branch and PR; the human approver merges;</text><text x="210" y="196" class="lbl">the pipeline deploys</text>
+<rect x="990" y="144" width="140" height="72" rx="6" class="okb"/><text x="1060" y="161">Pipeline: redeploy</text><text x="1060" y="176" class="lbl">last good artifact,</text><text x="1060" y="192">or config store:</text><text x="1060" y="207" class="lbl">restore a version</text>
+<rect x="20" y="244" width="170" height="86" rx="6" class="uc"/><text x="105" y="266" font-weight="600">API</text><text x="105" y="284" class="lbl">FastAPI, Pydantic</text><text x="105" y="300" class="lbl">ADR-02, 05, 11 (UI)</text><text x="105" y="316" class="lbl">1 to n copies</text>
+<rect x="205" y="244" width="170" height="86" rx="6" class="uc"/><text x="290" y="266" font-weight="600">Worker</text><text x="290" y="284" class="lbl">workflows, agent steps</text><text x="290" y="300" class="lbl">ADR-03, 06, 09 (BM25)</text><text x="290" y="316" class="lbl">1 to n copies</text>
+<rect x="390" y="244" width="170" height="86" rx="6" class="uc"/><text x="475" y="266" font-weight="600">Executor</text><text x="475" y="284" class="lbl">only write tokens</text><text x="475" y="300" class="lbl">ADR-08</text><text x="475" y="316" class="lbl">1 copy</text>
+<rect x="575" y="244" width="170" height="86" rx="6" class="uc"/><text x="660" y="266" font-weight="600">Sandbox</text><text x="660" y="284" class="lbl">no Docker, no route out</text><text x="660" y="300" class="lbl">ADR-07</text><text x="660" y="316" class="lbl">1 copy</text>
+<path d="M770,248 V324 A85.0,8 0 0 0 940,324 V248" class="fx"/><ellipse cx="855.0" cy="248" rx="85.0" ry="8" class="fx"/><text x="855" y="266" font-weight="600">PostgreSQL</text><text x="855" y="284" class="lbl">SQLAlchemy, Alembic</text><text x="855" y="300" class="lbl">ADR-04</text><text x="855" y="316" class="lbl">also holds Temporal state</text>
+<rect x="955" y="244" width="175" height="86" rx="6" class="box"/><text x="1042" y="266" font-weight="600">Temporal server</text><text x="1042" y="284" class="lbl">durable workflows</text><text x="1042" y="300" class="lbl">ADR-03</text><text x="1042" y="316" class="lbl">no Celery, no RQ</text>
+<rect x="20" y="346" width="540" height="44" rx="6" class="box"/><text x="290" y="373">Telemetry (operators only): OpenTelemetry, Prometheus, Grafana, Langfuse (ADR-10)</text>
+<path d="M575,348 V386 A277.5,6 0 0 0 1130,386 V348" class="fx"/><ellipse cx="852.5" cy="348" rx="277.5" ry="6" class="fx"/><text x="852" y="373">Artifact volume: logs, diffs, test output (pointer and hash in the DB)</text>
+<rect x="20" y="434" width="540" height="64" rx="6" class="bad" stroke-dasharray="6 4"/><text x="290" y="460">Kubernetes; Kafka, Redis, Celery, RQ; a vector database;</text><text x="290" y="480">one service for each module (microservices)</text>
+<rect x="580" y="434" width="550" height="64" rx="6" class="box"/><text x="855" y="460">Owner of every module: Dhanush</text><text x="855" y="480">L5 security reviews every module</text>
+</g>
+<g class="ln">
+<path d="M160,77 H180" marker-end="url(#p6-c0)"/>
+<path d="M320,77 H340" marker-end="url(#p6-c0)"/>
+<path d="M480,77 H500" marker-end="url(#p6-c0)"/>
+<path d="M640,77 H660" marker-end="url(#p6-c0)"/>
+<path d="M800,77 H820" marker-end="url(#p6-c0)"/>
+<path d="M960,77 H980" marker-end="url(#p6-c0)"/>
+<path d="M730,118 V150" marker-end="url(#p6-c0)"/>
+<path d="M640,177 H610" stroke-dasharray="6 4" marker-end="url(#p6-c0)"/>
+<path d="M820,177 H850" marker-end="url(#p6-c0)"/>
+<path d="M1060,118 V144" marker-end="url(#p6-c0)"/>
+</g>
+</svg>
+</div>
+<p class="cap">Figure 1. Architecture at a glance. Top: the path of one incident, with the V1 limits. The green box holds the only two ways to change production. Middle: the containers and their ADRs. Bottom: what V1 does not use, and who designs each part.</p>
+<p>The context diagram shows the platform as one box. It shows who and what the platform talks to. The platform reads from many systems. It changes production only through the CI/CD pipeline or the config store, and only with a signed human approval (A2 2.3, A5 SC-15).</p>
+<div class="fig">
+<svg viewBox="0 0 1150 460" role="img" aria-label="Context diagram of the AI SRE platform and its neighbours">
+<defs><marker id="p6-c1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="sm">
+<circle cx="40" cy="46" r="8" class="hum"/><path d="M40,54 V78 M27,63 H53 M40,78 L30,96 M40,78 L50,96" style="stroke:var(--human);stroke-width:1.6;fill:none"/><text x="62" y="54" text-anchor="start">On-call engineer, approver</text><text x="62" y="70" text-anchor="start" class="lbl">CLI, dashboard, HTTP API</text>
+<circle cx="40" cy="156" r="8" class="hum"/><path d="M40,164 V188 M27,173 H53 M40,188 L30,206 M40,188 L50,206" style="stroke:var(--human);stroke-width:1.6;fill:none"/><text x="62" y="164" text-anchor="start">Platform admin</text><text x="62" y="180" text-anchor="start" class="lbl">settings, users, integrations</text>
+<rect x="20" y="260" width="200" height="56" rx="6" class="box"/><text x="120" y="283">Monitoring</text><text x="120" y="300" class="lbl">alert webhook (signed)</text>
+<rect x="420" y="20" width="140" height="50" rx="6" class="box"/><text x="490" y="42">Single sign-on</text><text x="490" y="58" class="lbl">optional (config)</text>
+<path d="M590,22 V64 A70.0,8 0 0 0 730,64 V22" class="box"/><ellipse cx="660.0" cy="22" rx="70.0" ry="8" class="box"/><text x="660" y="44">Secret store</text><text x="660" y="60" class="lbl">platform credentials</text>
+<rect x="400" y="150" width="350" height="130" rx="10" class="uc"/><text x="575" y="195" class="md" font-weight="600">AI SRE platform</text><text x="575" y="218" class="lbl">API, worker, executor, sandbox</text><text x="575" y="236" class="lbl">PostgreSQL, Temporal</text>
+<rect x="400" y="350" width="170" height="56" rx="6" class="box" stroke-dasharray="6 4"/><text x="485" y="373">Self-hosted models</text><text x="485" y="390" class="lbl">config: disabled</text>
+<path d="M20,60 H80 A18,18 0 0 0 84,25 A22,22 0 0 0 48,10 A20,20 0 0 0 14,27 A17,17 0 0 0 20,60 Z" class="box" transform="translate(592,340) scale(1.58,1.25)" vector-effect="non-scaling-stroke"/><text x="673" y="385">Cloud model API</text><text x="673" y="399" class="lbl">default, approved</text>
+<rect x="900" y="30" width="220" height="50" rx="6" class="okb"/><text x="1010" y="52">CI/CD pipeline</text><text x="1010" y="68" class="lbl">redeploy, deploy merged fix</text>
+<path d="M900,102 V144 A110.0,8 0 0 0 1120,144 V102" class="okb"/><ellipse cx="1010.0" cy="102" rx="110.0" ry="8" class="okb"/><text x="1010" y="125">Config store</text><text x="1010" y="141" class="lbl">restore a version</text>
+<rect x="900" y="185" width="220" height="50" rx="6" class="box"/><text x="1010" y="207">Git host</text><text x="1010" y="223" class="lbl">read code, push branch, open PR</text>
+<rect x="900" y="270" width="220" height="56" rx="6" class="box"/><text x="1010" y="292">Evidence sources</text><text x="1010" y="309" class="lbl">logs, metrics, traces, error tracker</text>
+<rect x="900" y="355" width="220" height="50" rx="6" class="box"/><text x="1010" y="377">Chat, pager</text><text x="1010" y="393" class="lbl">notifications</text>
+</g>
+<g class="ln">
+<path d="M220,68 H310 V165 H400" marker-end="url(#p6-c1)"/>
+<path d="M220,195 H400" marker-end="url(#p6-c1)"/>
+<path d="M220,288 H310 V250 H400" marker-end="url(#p6-c1)"/>
+<path d="M490,70 V150" marker-end="url(#p6-c1)"/>
+<path d="M660,70 V150" marker-end="url(#p6-c1)"/>
+<path d="M485,280 V350" stroke-dasharray="6 4" marker-end="url(#p6-c1)"/>
+<path d="M670,280 V350" marker-end="url(#p6-c1)"/>
+<path d="M750,165 H820 V55 H900" marker-end="url(#p6-c1)"/>
+<path d="M820,125 H900" marker-end="url(#p6-c1)"/>
+<path d="M750,210 H900" marker-end="url(#p6-c1)" marker-start="url(#p6-c1)"/>
+<path d="M900,298 H830 V245 H750" marker-end="url(#p6-c1)"/>
+<path d="M750,265 H800 V380 H900" marker-end="url(#p6-c1)"/>
+</g>
+<g class="lbl halo">
+<text x="240" y="62">incidents, approvals, stop</text>
+<text x="240" y="189">settings, users</text>
+<text x="240" y="282">alerts</text>
+<text x="812" y="95" text-anchor="end">write only:</text><text x="812" y="109" text-anchor="end">executor, after</text><text x="812" y="123" text-anchor="end">signed approval</text>
+<text x="770" y="204">read, branch, PR</text>
+<text x="842" y="292">read only</text>
+<text x="500" y="320">off by default</text>
+<text x="680" y="320">inference</text>
+<text x="590" y="426" text-anchor="start">Cloud edge (default): providers that a platform admin set (audited config change);</text><text x="590" y="442" text-anchor="start">key in secret store, host on allow list, redaction before each call</text>
+</g>
+</svg>
+</div>
+<p class="cap">Figure 2. Context diagram. Green = the only two ways to change production. Dashed = off by default: self-hosted models are an option by configuration (A2 2.5, A5 SC-24). The platform never merges a pull request; the human approver merges it.</p>
+<table>
+<tr><th>Neighbour</th><th>What crosses</th><th>Direction</th><th>Label</th></tr>
+<tr><td>On-call engineer, approver</td><td>Incidents, approvals, stop and take-over, timeline queries</td><td>In</td><td><span class="L F">Fixed</span> A2 2.3 (CLI, HTTP API, dashboard; revised 2026-11-21)</td></tr>
+<tr><td>Monitoring</td><td>Signed alert webhook</td><td>In</td><td><span class="L F">Fixed</span> A2 2.1; A5 SC-02</td></tr>
+<tr><td>Evidence sources, Git host</td><td>Read-only queries. A branch and a pull request for a fix.</td><td>Out (read); write: branch and PR by the executor</td><td><span class="L F">Fixed</span> A5 SC-06, SC-07</td></tr>
+<tr><td>CI/CD pipeline, config store</td><td>Approved actions from the executor only</td><td>Out (write)</td><td><span class="L F">Fixed</span> A2 2.3, A4 FR-12</td></tr>
+<tr><td>Cloud model APIs (default): Anthropic for the main model, OpenAI for the critic model</td><td>Redacted prompts, structured outputs</td><td>Out and back</td><td><span class="L F">Fixed</span> A2 2.5 (revised 2026-11-21)</td></tr>
+<tr><td>Package index (approved)</td><td>Read only: the worker builds the test environment from a lockfile (A11)</td><td>Out (read)</td><td><span class="L D">Decision</span> A11</td></tr>
+<tr><td>Self-hosted models</td><td>Nothing unless a platform admin enables them</td><td>Off</td><td><span class="L F">Fixed</span> A2 2.5 (revised 2026-11-21)</td></tr>
+<tr><td>Chat, pager</td><td>Notifications and escalations, also when the database is down</td><td>Out</td><td><span class="L D">Decision</span> (A4 NFR-03)</td></tr>
+<tr><td>Platform admin</td><td>Settings, users, integrations</td><td>In</td><td><span class="L F">Fixed</span> A5 SC-24</td></tr>
+<tr><td>Single sign-on (optional)</td><td>Login for users, when the organization uses it</td><td>In</td><td><span class="L A">Assumption</span> L5-A1</td></tr>
+<tr><td>Secret store</td><td>Platform credentials, read by the containers that hold them (Figure 6)</td><td>In (read)</td><td><span class="L A">Assumption</span> L5-A2</td></tr>
+</table>
+
+<!-- ============ 6.2 ============ -->
+<h2 id="p6-s2"><span class="sec">6.2</span>Container/process diagram</h2>
+<p>The platform is one repository. The build makes <b>one container image</b>. Docker Compose starts <b>four containers</b> from that image: API, worker, executor and sandbox (revised in Layer 11). Each container runs the same code with a different start command. A separate container gives each process type its own credentials, network rules and number of copies. The processes do not call each other. They share work only through PostgreSQL and the Temporal task queues. One exception: the worker calls the sandbox on its internal port.</p>
+<div class="fig">
+<svg viewBox="0 0 1150 800" role="img" aria-label="Container diagram: users, one Docker host with four containers from one image, PostgreSQL, Temporal task queues, and external systems, with the numbered path of one incident">
+<defs><marker id="p6-c2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="200" y="40" width="700" height="565" rx="10" class="zt"/>
+<text x="888" y="58" text-anchor="end" class="lbl">one image "ai-sre"; each container runs it with its own command</text>
+<g text-anchor="middle" class="sm">
+<rect x="20" y="76" width="150" height="46" rx="6" class="box"/>
+<text x="95.0" y="97.0">Monitoring</text>
+<text x="95.0" y="113.0" class="lbl">signed alert webhook</text>
+<circle cx="40" cy="158" r="8" class="hum"/><path d="M40,166 V190 M27,175 H53 M40,190 L30,208 M40,190 L50,208" style="stroke:var(--human);stroke-width:1.6;fill:none"/>
+<text x="62" y="164" text-anchor="start">On-call engineer</text>
+<text x="62" y="179" text-anchor="start" class="lbl">submitter, approver,</text>
+<text x="62" y="194" text-anchor="start" class="lbl">viewer: CLI, browser</text>
+<circle cx="40" cy="278" r="8" class="hum"/><path d="M40,286 V310 M27,295 H53 M40,310 L30,328 M40,310 L50,328" style="stroke:var(--human);stroke-width:1.6;fill:none"/>
+<text x="62" y="284" text-anchor="start">Platform admin</text>
+<text x="62" y="299" text-anchor="start" class="lbl">settings, users,</text>
+<text x="62" y="314" text-anchor="start" class="lbl">integrations</text>
+<rect x="230" y="72" width="180" height="150" rx="6" class="uc"/><line x1="230" y1="96" x2="410" y2="96" class="ln" style="stroke:var(--accent)"/><text x="240" y="89" text-anchor="start" font-weight="600">API</text><text x="400" y="89" text-anchor="end" class="lbl">cmd: api</text>
+<text x="320.0" y="114" class="lbl">FastAPI, Pydantic</text>
+<text x="320.0" y="130" class="lbl">intake, approvals,</text>
+<text x="320.0" y="146" class="lbl">dashboard, admin API</text>
+<text x="320.0" y="162" class="lbl">approval signing key</text>
+<text x="320.0" y="178" class="lbl">notifier</text>
+<text x="320.0" y="194" class="lbl">1 to n copies</text>
+<path d="M470,82 V222 A85.0,10 0 0 0 640,222 V82" class="fx"/><ellipse cx="555.0" cy="82" rx="85.0" ry="10" class="fx"/>
+<text x="555.0" y="110" font-weight="600">PostgreSQL</text>
+<text x="555.0" y="126" class="lbl">incidents, audit record,</text>
+<text x="555.0" y="141" class="lbl">settings (limits)</text>
+<text x="555.0" y="171" class="lbl">waiting queue, max 20</text>
+<text x="555.0" y="186" class="lbl">Temporal DB</text>
+<rect x="520" y="150" width="60" height="12" class="fx"/><line x1="530" y1="150" x2="530" y2="162" class="ln"/><line x1="540" y1="150" x2="540" y2="162" class="ln"/><line x1="550" y1="150" x2="550" y2="162" class="ln"/><line x1="560" y1="150" x2="560" y2="162" class="ln"/><line x1="570" y1="150" x2="570" y2="162" class="ln"/><path d="M582,156.0 h8" class="ln" marker-end="url(#p6-c2)"/>
+<rect x="700" y="72" width="180" height="150" rx="6" class="uc"/><line x1="700" y1="96" x2="880" y2="96" class="ln" style="stroke:var(--accent)"/><text x="710" y="89" text-anchor="start" font-weight="600">Executor</text><text x="870" y="89" text-anchor="end" class="lbl">cmd: executor</text>
+<text x="790.0" y="114" class="lbl">only writer to production</text>
+<text x="790.0" y="130" class="lbl">polls queue "executor"</text>
+<text x="790.0" y="146" class="lbl">checks signature, hash,</text>
+<text x="790.0" y="162" class="lbl">expiry, single use; fix PR</text>
+<text x="790.0" y="178" class="lbl">holds the write tokens</text>
+<text x="790.0" y="194" class="lbl">detect_merge: reads pipeline</text><text x="790.0" y="210" class="lbl">1 copy</text>
+<rect x="230" y="282" width="180" height="134" rx="6" class="uc"/><line x1="230" y1="306" x2="410" y2="306" class="ln" style="stroke:var(--accent)"/><text x="240" y="299" text-anchor="start" font-weight="600">Worker</text><text x="400" y="299" text-anchor="end" class="lbl">cmd: worker</text>
+<text x="320.0" y="324" class="lbl">admission loop: max 3</text>
+<text x="320.0" y="340" class="lbl">workflows, agent steps</text>
+<text x="320.0" y="356" class="lbl">inference gateway</text>
+<text x="320.0" y="372" class="lbl">notifier</text>
+<text x="320.0" y="388" class="lbl">1 to n copies</text>
+<rect x="470" y="282" width="170" height="134" rx="6" class="box"/><text x="555" y="302" font-weight="600">Temporal server</text><text x="555" y="318" class="lbl">durable workflows, timers</text>
+<rect x="484" y="332" width="45" height="12" class="fx"/><line x1="493" y1="332" x2="493" y2="344" class="ln"/><line x1="502" y1="332" x2="502" y2="344" class="ln"/><line x1="511" y1="332" x2="511" y2="344" class="ln"/><line x1="520" y1="332" x2="520" y2="344" class="ln"/><path d="M531,338.0 h8" class="ln" marker-end="url(#p6-c2)"/>
+<text x="548" y="342" text-anchor="start" class="lbl">queue "incident"</text>
+<rect x="484" y="356" width="45" height="12" class="fx"/><line x1="493" y1="356" x2="493" y2="368" class="ln"/><line x1="502" y1="356" x2="502" y2="368" class="ln"/><line x1="511" y1="356" x2="511" y2="368" class="ln"/><line x1="520" y1="356" x2="520" y2="368" class="ln"/><path d="M531,362.0 h8" class="ln" marker-end="url(#p6-c2)"/>
+<text x="548" y="366" text-anchor="start" class="lbl">queue "executor"</text>
+<rect x="484" y="380" width="45" height="12" class="fx"/><line x1="493" y1="380" x2="493" y2="392" class="ln"/><line x1="502" y1="380" x2="502" y2="392" class="ln"/><line x1="511" y1="380" x2="511" y2="392" class="ln"/><line x1="520" y1="380" x2="520" y2="392" class="ln"/><path d="M531,386.0 h8" class="ln" marker-end="url(#p6-c2)"/>
+<text x="548" y="390" text-anchor="start" class="lbl">queue "sandbox"</text>
+<rect x="700" y="282" width="180" height="134" rx="6" class="uc"/><line x1="700" y1="306" x2="880" y2="306" class="ln" style="stroke:var(--accent)"/><text x="710" y="299" text-anchor="start" font-weight="600">Sandbox</text><text x="870" y="299" text-anchor="end" class="lbl">cmd: sandbox</text>
+<text x="790.0" y="324" class="lbl">no Docker, no route out,</text>
+<text x="790.0" y="340" class="lbl">no credentials, no Temporal</text>
+<text x="790.0" y="356" class="lbl">temporary PostgreSQL inside</text>
+<text x="790.0" y="372" class="lbl">internal port: worker only</text>
+<text x="790.0" y="388" class="lbl">returns a test report</text><text x="790.0" y="404" class="lbl">1 copy</text>
+<path d="M470,479 V551 A85.0,9 0 0 0 640,551 V479" class="fx"/><ellipse cx="555.0" cy="479" rx="85.0" ry="9" class="fx"/>
+<text x="555.0" y="506" font-weight="600">Artifact volume</text>
+<text x="555.0" y="522" class="lbl">logs, diffs, test output</text>
+<text x="555.0" y="537" class="lbl">hash in PostgreSQL</text>
+<rect x="716" y="466" width="164" height="78" rx="6" class="bad"/>
+<rect x="708" y="474" width="164" height="78" rx="6" class="bad"/>
+<rect x="700" y="482" width="164" height="78" rx="6" class="bad"/><text x="782" y="504" font-weight="600">Incident folders</text><text x="782" y="520" class="lbl">one per incident</text><text x="782" y="535" class="lbl">own user ID, mode 700</text><text x="782" y="550" class="lbl">deleted at incident close</text>
+<rect x="940" y="66" width="160" height="46" rx="6" class="okb"/>
+<text x="1020.0" y="87.0">CI/CD pipeline</text>
+<text x="1020.0" y="103.0" class="lbl">redeploy last good</text>
+<path d="M940,140 V194 A80.0,8 0 0 0 1100,194 V140" class="okb"/><ellipse cx="1020.0" cy="140" rx="80.0" ry="8" class="okb"/>
+<text x="1020.0" y="168" font-weight="600">Config store</text>
+<text x="1020.0" y="183" class="lbl">restore a version</text>
+<rect x="940" y="258" width="160" height="46" rx="6" class="box"/>
+<text x="1020.0" y="279.0">Chat, pager</text>
+<text x="1020.0" y="295.0" class="lbl">notifications</text>
+<path d="M940,338 V392 A80.0,8 0 0 0 1100,392 V338" class="box"/><ellipse cx="1020.0" cy="338" rx="80.0" ry="8" class="box"/>
+<text x="1020.0" y="366" font-weight="600">Secret store</text>
+<text x="1020.0" y="381" class="lbl">platform credentials</text>
+<text x="1020" y="418" class="lbl">each container gets</text><text x="1020" y="432" class="lbl">only its own credentials</text>
+<rect x="20" y="650" width="160" height="56" rx="6" class="box" stroke-dasharray="6 4"/>
+<text x="100.0" y="676.0">Self-hosted models</text>
+<text x="100.0" y="692.0" class="lbl">by config; off</text>
+<path d="M20,60 H80 A18,18 0 0 0 84,25 A22,22 0 0 0 48,10 A20,20 0 0 0 14,27 A17,17 0 0 0 20,60 Z" class="box" transform="translate(212,628) scale(1.96,1.6)" vector-effect="non-scaling-stroke"/>
+<text x="313.0" y="687.52">Cloud model API</text>
+<text x="313.0" y="702.52" class="lbl">default; approved</text>
+<rect x="470" y="650" width="190" height="56" rx="6" class="box"/>
+<text x="565.0" y="676.0">Evidence sources</text>
+<text x="565.0" y="692.0" class="lbl">logs, metrics, traces, errors</text>
+<rect x="690" y="650" width="190" height="56" rx="6" class="box"/>
+<text x="785.0" y="676.0">Git host</text>
+<text x="785.0" y="692.0" class="lbl">read code; fix: branch + PR</text>
+</g>
+<g class="ln">
+<path d="M170,99 H230" marker-end="url(#p6-c2)"/>
+<path d="M178,184 H230" marker-end="url(#p6-c2)"/>
+<path d="M178,304 H215 V206 H230" marker-end="url(#p6-c2)"/>
+<path d="M410,120 H470" marker-end="url(#p6-c2)"/>
+<path d="M700,140 H640" marker-end="url(#p6-c2)" marker-start="url(#p6-c2)"/>
+<path d="M880,89 H940" marker-end="url(#p6-c2)"/>
+<path d="M880,167 H940" marker-end="url(#p6-c2)"/>
+<path d="M300,72 V24 H1125 V281 H1100" marker-end="url(#p6-c2)"/>
+<path d="M940,365 H882" marker-end="url(#p6-c2)"/>
+<path d="M380,282 V256 H520 V239" marker-end="url(#p6-c2)"/>
+<path d="M410,350 H470" marker-end="url(#p6-c2)" marker-start="url(#p6-c2)"/>
+<path d="M555,282 V239" marker-end="url(#p6-c2)" marker-start="url(#p6-c2)"/>
+<path d="M790,222 V256 H620 V282" marker-end="url(#p6-c2)" marker-start="url(#p6-c2)"/>
+<path d="M730,416 V430 H390 V418" marker-end="url(#p6-c2)" marker-start="url(#p6-c2)"/>
+<path d="M790,416 V466" marker-end="url(#p6-c2)"/>
+<path d="M880,205 H915 V600 H845 V650" marker-end="url(#p6-c2)"/>
+<path d="M370,416 V444 H520 V470" marker-end="url(#p6-c2)"/>
+<path d="M340,416 V620 H565 V650" marker-end="url(#p6-c2)"/>
+<path d="M565,620 H785 V650" marker-end="url(#p6-c2)"/>
+<path d="M300,416 V634" marker-end="url(#p6-c2)"/>
+<path d="M250,416 V630 H100 V650" stroke-dasharray="6 4" marker-end="url(#p6-c2)"/>
+</g>
+<g class="lbl halo"><text x="712" y="18" text-anchor="middle">notifier: chat and pager, also when the database is down (A4 NFR-03)</text><text x="670" y="132" text-anchor="middle">approval,</text><text x="670" y="158" text-anchor="middle">audit</text><text x="562" y="262" text-anchor="start">own DB</text><text x="798" y="446" text-anchor="start">runs tests in</text><text x="660" y="438" text-anchor="middle">test output</text><text x="440" y="438" text-anchor="middle">blobs</text><text x="675" y="614" text-anchor="middle">read only</text><text x="128" y="624" text-anchor="middle">off</text></g>
+<circle cx="200" cy="99" r="8" style="fill:var(--accent)"/><text x="200" y="102.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">1</text>
+<circle cx="196" cy="184" r="8" style="fill:var(--accent)"/><text x="196" y="187.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">1</text>
+<circle cx="216" cy="184" r="8" style="fill:var(--accent)"/><text x="216" y="187.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">8</text>
+<circle cx="440" cy="120" r="8" style="fill:var(--accent)"/><text x="440" y="123.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">2</text>
+<circle cx="450" cy="256" r="8" style="fill:var(--accent)"/><text x="450" y="259.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">3</text>
+<circle cx="440" cy="350" r="8" style="fill:var(--accent)"/><text x="440" y="353.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">4</text>
+<circle cx="340" cy="520" r="8" style="fill:var(--accent)"/><text x="340" y="523.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">5</text>
+<circle cx="300" cy="520" r="8" style="fill:var(--accent)"/><text x="300" y="523.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">6</text>
+<circle cx="560" cy="430" r="8" style="fill:var(--accent)"/><text x="560" y="433.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">7</text>
+<circle cx="700" cy="256" r="8" style="fill:var(--accent)"/><text x="700" y="259.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">9</text>
+<circle cx="910" cy="89" r="8" style="fill:var(--accent)"/><text x="910" y="92.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">10</text>
+<circle cx="910" cy="167" r="8" style="fill:var(--accent)"/><text x="910" y="170.5" text-anchor="middle" style="fill:#fff;font-size:9.5px;font-weight:700">10</text>
+<g class="lbl"><text x="20" y="752">Path of one incident: 1 alert or submission. 2 save and queue in one transaction. 3 admit the next: severity, then age. 4 start the workflow.</text><text x="20" y="768">5 read evidence and code. 6 model calls, redacted. 7 sandbox test. 8 the human approves (signed, bound to a hash). 9 the executor takes the task.</text><text x="20" y="784">10 redeploy the last good artifact, or restore the config version.</text></g>
+<text x="212" y="58" class="md" font-weight="600" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">Docker host (Docker Compose, ADR-01)</text><text x="182" y="298" class="lbl" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">settings</text><text x="890" y="586" text-anchor="end" class="lbl" style="paint-order:stroke;stroke:var(--card);stroke-width:5px;stroke-linejoin:round">fix: branch + PR</text></svg>
+</div>
+<p class="cap">Figure 3. Container diagram. People are actors; cylinders are data stores; striped bars are queues; the cloud is the cloud model providers. The dashed blue outline is the Docker host. Each blue container runs the one "ai-sre" image with its own command ("cmd"). Green = the only ways to change production. Dashed = off by default. Numbers 1 to 10 give the path of one incident. The executor is a Temporal worker on its own task queue, so the worker never calls it directly. The worker polls the queues "incident" and "sandbox". It sends each test run to the sandbox service over an internal port. The sandbox container has no Temporal or database access and no route out. It runs a temporary PostgreSQL inside itself. The executor opens the fix branch and pull request before approval; this write does not touch production. The executor also runs detect_merge.</p>
+<div class="fig">
+<svg viewBox="0 0 1150 440" role="img" aria-label="Sequence diagram of incident A from alert to the first workflow step">
+<defs><marker id="p6-c4" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="sm">
+<rect x="25" y="20" width="130" height="40" rx="6" class="box"/><text x="90" y="45">Monitoring</text>
+<rect x="215" y="20" width="130" height="40" rx="6" class="uc"/><text x="280" y="45">API (intake)</text>
+<rect x="405" y="20" width="130" height="40" rx="6" class="fx"/><text x="470" y="45">PostgreSQL</text>
+<rect x="595" y="20" width="130" height="40" rx="6" class="uc"/><text x="660" y="45">Admission loop</text>
+<rect x="785" y="20" width="130" height="40" rx="6" class="box"/><text x="850" y="45">Temporal</text>
+<rect x="975" y="20" width="150" height="40" rx="6" class="uc"/><text x="1050" y="45">Workflow (worker)</text>
+</g>
+<g class="ln" stroke-dasharray="3 4"><path d="M90,60 V375"/><path d="M280,60 V375"/><path d="M470,60 V375"/><path d="M660,60 V375"/><path d="M850,60 V375"/><path d="M1050,60 V375"/></g>
+<text x="20" y="405" class="lbl">If 20 incidents wait (waiting_queue_limit), the next one goes queued to escalated: reason queue_full, not processed by the platform (A4 QR-07).</text>
+<text x="20" y="424" class="lbl">While 3 incidents run, a new incident waits in PostgreSQL with status "queued".</text>
+<g class="ln">
+<path d="M90,95 H280" marker-end="url(#p6-c4)"/>
+<path d="M280,125 h30 v18 h-30" marker-end="url(#p6-c4)"/>
+<path d="M280,170 H470" marker-end="url(#p6-c4)"/>
+<path d="M280,200 H90" marker-end="url(#p6-c4)"/>
+<path d="M660,235 H470" marker-end="url(#p6-c4)"/>
+<path d="M660,270 H850" marker-end="url(#p6-c4)"/>
+<path d="M850,305 H1050" marker-end="url(#p6-c4)"/>
+<path d="M1050,345 H470" marker-end="url(#p6-c4)"/>
+</g>
+<g class="lbl halo">
+<text x="100" y="88">1 alert: shop-api 500s (signed)</text>
+<text x="318" y="138">2 check signature, validate, group</text>
+<text x="290" y="163">3 save incident A, "queued"</text>
+<text x="100" y="193">4 202 accepted, incident ID</text>
+<text x="480" y="228">5 if running &lt; 3: take next</text>
+<text x="670" y="263">6 start workflow, ID = incident A</text>
+<text x="860" y="298">7 task on queue "incident"</text>
+<text x="480" y="338">8 step 1 done: checkpoint, audit entry</text>
+<text x="100" y="218">steps 1 to 4: reply p95 &le; 200 ms</text><text x="100" y="232">acknowledgement (owner notified): p95 &le; 30 s</text>
+<text x="480" y="250">(severity, then age)</text>
+</g>
+</svg>
+</div>
+<p class="cap">Figure 4. Sequence for incident A. Steps 1 to 4 run inside the request. The reply targets p95 &le; 200 ms (A4 QR-01). The acknowledgement, with the owner notified, targets p95 &le; 30 s (A4 NFR-04). Step 3 saves and queues in one transaction. A second start in step 6 does nothing, because the workflow ID is the incident ID.</p>
+<h3>Processes and their responsibilities</h3>
+<table>
+<tr><th>Process</th><th>Synchronous work</th><th>Asynchronous work</th><th>Scale</th><th>Label</th></tr>
+<tr><td>API</td><td>Authenticate, validate, group duplicates, save the incident with status "queued" in one transaction, reply "accepted" with the incident ID (reply p95 &le; 200 ms, A4 QR-01; acknowledgement p95 &le; 30 s, A4 NFR-04). Approvals, stop, queries.</td><td>None</td><td>1 to n copies (stateless)</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Worker</td><td>None</td><td>Admission loop; incident workflows (polls queues "incident" and "sandbox"); evidence, diagnosis, review, verification; inference gateway; notifier; test-environment build through the approved package index</td><td>1 to n copies; V1: one copy (A8 8.1); the running limit is global (3, configurable)</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Executor</td><td>None</td><td>Approved production actions: redeploy, config restore (A5 SC-14 to SC-16). Also: the fix branch and pull request (a write before approval, not to production), and the read of the pipeline to detect a merged fix</td><td>1 copy</td><td><span class="L D">Decision</span></td></tr>
+</table>
+<p>The sandbox is a static container from the same image. It is not a process type. It runs test commands only, with dummy values, and returns a test report. It has no Docker access and no route out. A temporary PostgreSQL runs inside it. A cancelled run kills the process group. One copy (revised in Layer 11).</p>
+<h3>Admission: how the queue works</h3>
+<ol>
+<li>Intake saves the incident with status "queued". The save and the queue entry are one transaction.</li>
+<li>The admission loop counts the running incidents. If the count is less than the limit (3, configurable), it selects the next "queued" incident by severity, then by age (A4 NFR-07).</li>
+<li>It starts a Temporal workflow. The workflow ID is the incident ID. A second start of the same incident does nothing.</li>
+<li>If the number of waiting incidents reaches the setting <code>platform_setting.limits.waiting_queue_limit</code> (default 20), the next incident goes <code>queued</code> to <code>escalated</code>. The event is <code>incident.escalated</code> with reason <code>queue_full</code>. The incident is marked "not processed by the platform" and is not dropped (A4 QR-07).</li>
+<li>Recovery work pre-empts fix-phase work. A new SEV1 with no free slot pauses one running fix job of another incident (<code>pause_fix</code>; A8 8.1). Recovery work and production writes are never paused. Within one incident, recovery and the fix run at the same time. Layer 8 designs the details.</li>
+</ol>
+<div class="note"><b>No Celery, no RQ.</b> Temporal already has durable task queues. A second queue would add a broker and a second record of what is running.</div>
+
+<!-- ============ 6.3 ============ -->
+<h2 id="p6-s3"><span class="sec">6.3</span>Component diagram</h2>
+<p>A component is a module with one responsibility. Each component is named by its responsibility, not by a product (Part B). Modules talk only through public interfaces. An automated import check enforces the rules. The names match Artifact 5.</p>
+<div class="fig">
+<svg viewBox="0 0 1150 770" role="img" aria-label="Component diagram: modules inside the API, worker and executor processes, the sandbox container, and the shared modules">
+<defs><marker id="p6-c3" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="15" y="30" width="250" height="350" rx="8" class="zt"/>
+<rect x="285" y="30" width="590" height="584" rx="8" class="zt"/>
+<rect x="895" y="30" width="240" height="120" rx="8" class="zt"/>
+<rect x="895" y="170" width="240" height="120" rx="8" class="zt"/>
+<rect x="15" y="640" width="1120" height="110" rx="8" class="zo"/>
+<g class="md" font-weight="600"><text x="25" y="50">API process</text><text x="295" y="50">Worker process</text><text x="905" y="50">Executor process</text><text x="905" y="190">Sandbox container</text><text x="25" y="660">Shared modules (used by every process)</text></g>
+<g text-anchor="middle" class="sm">
+<rect x="35" y="70" width="210" height="44" rx="6" class="uc"/><text x="140" y="89">Intake</text><text x="140" y="104" class="lbl">L7</text>
+<rect x="35" y="130" width="210" height="44" rx="6" class="uc"/><text x="140" y="149">Approval gate</text><text x="140" y="164" class="lbl">signs approvals; L11</text>
+<rect x="35" y="190" width="210" height="44" rx="6" class="uc"/><text x="140" y="209">Notifier</text><text x="140" y="224" class="lbl">also in worker; no DB; L8</text>
+<rect x="35" y="250" width="210" height="44" rx="6" class="uc"/><text x="140" y="269">Identity and access</text><text x="140" y="284" class="lbl">users, sessions, SSO; L7</text>
+<rect x="35" y="310" width="210" height="44" rx="6" class="uc"/><text x="140" y="329">Configuration</text><text x="140" y="344" class="lbl">settings, integrations; L7</text>
+<rect x="305" y="70" width="250" height="44" rx="6" class="uc"/><text x="430" y="89">Workflow orchestrator</text><text x="430" y="104" class="lbl">admission loop; L8</text>
+<rect x="305" y="140" width="250" height="44" rx="6" class="uc"/><text x="430" y="159">Evidence collector (tool layer)</text><text x="430" y="174" class="lbl">adapters, redaction; L9</text>
+<rect x="305" y="210" width="250" height="44" rx="6" class="uc"/><text x="430" y="229">Knowledge retriever</text><text x="430" y="244" class="lbl">BM25; L10</text>
+<rect x="305" y="280" width="250" height="44" rx="6" class="uc"/><text x="430" y="299">Diagnoser</text><text x="430" y="314" class="lbl">rules, then model; L9</text>
+<rect x="305" y="350" width="250" height="44" rx="6" class="uc"/><text x="430" y="369">Critic</text><text x="430" y="384" class="lbl">different model; L9</text>
+<rect x="305" y="420" width="250" height="44" rx="6" class="uc"/><text x="430" y="439">Investigator agent</text><text x="430" y="454" class="lbl">main model; L9</text>
+<rect x="305" y="490" width="250" height="44" rx="6" class="uc"/><text x="430" y="509">Fixer agent</text><text x="430" y="524" class="lbl">main model; patches; L9, L11</text>
+<rect x="305" y="560" width="250" height="44" rx="6" class="uc"/><text x="430" y="579">Coordinator (code)</text><text x="430" y="594" class="lbl">IncidentWorkflow; L9</text>
+<rect x="605" y="70" width="250" height="44" rx="6" class="uc"/><text x="730" y="89">Policy gate</text><text x="730" y="104" class="lbl">fixed rules (L9), patch checks (L11)</text>
+<rect x="605" y="140" width="250" height="44" rx="6" class="uc"/><text x="730" y="159">Verifier</text><text x="730" y="174" class="lbl">plain code; L11</text>
+<rect x="605" y="192" width="250" height="44" rx="6" class="uc"/><text x="730" y="211">Sandbox runner</text><text x="730" y="226" class="lbl">worker module; L11</text>
+<rect x="605" y="250" width="250" height="44" rx="6" class="uc"/><text x="730" y="269">Inference gateway</text><text x="730" y="284" class="lbl">budget, retries, halt; L10</text>
+<rect x="605" y="330" width="120" height="44" rx="6" class="box"/><text x="665" y="349">OpenAI client</text><text x="665" y="364" class="lbl">critic: on</text>
+<rect x="735" y="330" width="120" height="44" rx="6" class="box"/><text x="795" y="349">Anthropic client</text><text x="795" y="364" class="lbl">main model: on</text>
+<rect x="605" y="384" width="120" height="30" rx="6" class="box"/><text x="665" y="403">OpenAI cloud</text>
+<rect x="735" y="384" width="120" height="30" rx="6" class="box"/><text x="795" y="403">Anthropic cloud</text>
+<rect x="605" y="420" width="250" height="26" rx="6" class="box" stroke-dasharray="6 4"/><text x="730" y="437">Self-hosted: config only</text>
+<rect x="915" y="70" width="200" height="56" rx="6" class="uc"/><text x="1015" y="93">Executor</text><text x="1015" y="110" class="lbl">signature, hash; L11</text>
+<rect x="915" y="210" width="200" height="56" rx="6" class="uc"/><text x="1015" y="233">Sandbox service</text><text x="1015" y="250" class="lbl">test report only; L11</text>
+<rect x="35" y="680" width="200" height="50" rx="6" class="fx"/><text x="135" y="702">Incident store</text><text x="135" y="718" class="lbl">L7</text>
+<rect x="255" y="680" width="200" height="50" rx="6" class="fx"/><text x="355" y="702">Audit store</text><text x="355" y="718" class="lbl">append-only, hash-chained; L7</text>
+<rect x="475" y="680" width="200" height="50" rx="6" class="fx"/><text x="575" y="702">Ownership directory</text><text x="575" y="718" class="lbl">owner, on-call, pipeline; L7</text>
+<rect x="695" y="680" width="200" height="50" rx="6" class="fx"/><text x="795" y="702">Artifact store</text><text x="795" y="718" class="lbl">pointer + hash in DB; L7</text>
+<rect x="915" y="680" width="200" height="50" rx="6" class="fx"/><text x="1015" y="702">Platform telemetry</text><text x="1015" y="718" class="lbl">OpenTelemetry; L12-A</text>
+</g>
+<g class="ln">
+<path d="M430,114 V140" marker-end="url(#p6-c3)"/>
+<path d="M305,170 H295 V302 H305" marker-end="url(#p6-c3)"/>
+<path d="M430,254 V280" marker-end="url(#p6-c3)"/>
+<path d="M430,324 V350" marker-end="url(#p6-c3)"/>
+<path d="M555,302 H580 V272 H605" marker-end="url(#p6-c3)"/>
+<path d="M555,372 H590 V285 H605" marker-end="url(#p6-c3)"/>
+<path d="M555,92 H605" marker-end="url(#p6-c3)"/>
+<path d="M855,214 H915" marker-end="url(#p6-c3)"/>
+<path d="M665,294 V330" marker-end="url(#p6-c3)"/>
+<path d="M795,294 V330" marker-end="url(#p6-c3)"/>
+<path d="M665,374 V384" marker-end="url(#p6-c3)"/>
+<path d="M795,374 V384" marker-end="url(#p6-c3)"/>
+</g>
+<g class="sm"><text x="905" y="330" font-weight="600">Owner of each module</text>
+<text x="905" y="350" class="lbl">L = layer that designs it</text>
+<text x="905" y="370">All modules: Dhanush</text>
+<text x="905" y="388">L7 to L12 design them</text>
+
+<text x="905" y="424">L5 controls cover the</text>
+<text x="905" y="440">security of every module</text></g>
+</svg>
+</div>
+<p class="cap">Figure 5. Component diagram. Each dashed outline is a deploy unit (process or container). Each box is a module (code package). Every model call goes through the inference gateway, built on PydanticAI model clients. The investigator, diagnoser and fixer use the main model (Anthropic). The critic uses a different model (OpenAI). The dashed box is off by default: self-hosted models are a configuration option. "L" tags give the owner layer (section 6.6).</p>
+<table>
+<tr><th>Component</th><th>Responsibility</th><th>Process</th><th>Label</th></tr>
+<tr><td>Intake</td><td>Authenticate the caller, validate, group duplicates, save and queue in one transaction, reply</td><td>API</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Incident store</td><td>The only module that writes incidents, hypotheses and decisions</td><td>Shared</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Workflow orchestrator</td><td>Admission loop, checkpoints, resume, limits, recovery pre-empts fix work (pause_fix; 6.2 step 5)</td><td>Worker</td><td><span class="L F">Fixed</span> A4 NFR-02, NFR-07</td></tr>
+<tr><td>Inference gateway</td><td>The only path to a model: budget, timeout, retry, malformed-output retries, halt and escalate; PydanticAI model clients, provider selected by configuration</td><td>Worker</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Knowledge retriever</td><td>Search runbooks and past incidents; return passages with a source</td><td>Worker</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Evidence collector (tool layer)</td><td>One adapter for each source, parallel, timeout per source, "missing" on failure, redaction, provenance</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-04, A5 SC-06, SC-09</td></tr>
+<tr><td>Diagnoser</td><td>Fixed rules first, then model reasoning with the rubric; ranked hypotheses or "inconclusive"</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-05 to FR-08</td></tr>
+<tr><td>Critic</td><td>Review with a different model in a new context; its verdict is a gate and never an authorization. The critic model must differ from the investigator, diagnoser and fixer models; the platform does not start if it is equal</td><td>Worker</td><td><span class="L F">Fixed</span> A1 1.5, A5 SC-12</td></tr>
+<tr><td>Investigator agent</td><td>Model agent (main model) that investigates the evidence and proposes hypotheses; detail in A9</td><td>Worker</td><td><span class="L D">Decision</span> (agent named in A9, Layer 9)</td></tr>
+<tr><td>Fixer agent</td><td>Model agent (main model) that writes the patch and its revisions, up to the revision limit; detail in A9 and A11</td><td>Worker</td><td><span class="L D">Decision</span> (agent named in A9, Layer 9)</td></tr>
+<tr><td>Coordinator</td><td>Code, not a model: runs the workflow steps in order and calls each agent. Three code functions (A9 Figure 4): baseline context, fixed rules, recovery map. Lives in IncidentWorkflow (A9)</td><td>Worker</td><td><span class="L D">Decision</span> (named in A9, Layer 9)</td></tr>
+<tr><td>Sandbox runner</td><td>Prepare the incident folder from the mirror, send each test run to the sandbox, check and store the report. The sandbox runs AI-generated code against tests and returns the report</td><td>Worker (module); sandbox (test run)</td><td><span class="L F">Fixed</span> A5 SC-17</td></tr>
+<tr><td>Approval gate</td><td>Approver rights, timeouts, backup approver, M11 rule, signed approval bound to a hash; writes approval rows</td><td>API</td><td><span class="L F">Fixed</span> A5 SC-03, SC-04, SC-14</td></tr>
+<tr><td>Executor</td><td>The only writer to production, through the pipeline or the config store. It also opens the fix branch and pull request (before approval, not production) and reads the pipeline to detect a merged fix</td><td>Executor</td><td><span class="L F">Fixed</span> A5 SC-15, SC-16</td></tr>
+<tr><td>Verifier</td><td>Read the alert's signals directly and compare them to the baseline</td><td>Worker</td><td><span class="L F">Fixed</span> A4 FR-13, A5 SC-18</td></tr>
+<tr><td>Artifact store</td><td>Keep large logs, diffs and test outputs; the database keeps a pointer and a hash</td><td>Shared (volume)</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Platform telemetry</td><td>Metrics, logs and traces of the platform itself</td><td>Shared</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Audit store</td><td>Append-only, hash-chained record of every operation</td><td>Shared</td><td><span class="L F">Fixed</span> A4 FR-15, A5 SC-19</td></tr>
+<tr><td>Policy gate</td><td>Fixed escalation rules and patch policy checks</td><td>Worker</td><td><span class="L F">Fixed</span> A1 1.5, A5 SC-13</td></tr>
+<tr><td>Notifier</td><td>Page and escalate humans; works when the database is down</td><td>API (also in worker)</td><td><span class="L F">Fixed</span> A4 NFR-03</td></tr>
+<tr><td>Identity and access</td><td>Users, local credentials, sessions, teams, single sign-on, login rules (A7 7.2, 7.4)</td><td>API</td><td><span class="L D">Decision</span> (2026-12-06)</td></tr>
+<tr><td>Configuration</td><td>Integrations, platform settings (models, limits, waiting_queue_limit), second-admin approval for login and SSO settings (A7 7.2, 7.4)</td><td>API</td><td><span class="L D">Decision</span> (2026-12-06)</td></tr>
+<tr><td>Ownership directory</td><td>Service to owner, on-call, repository, pipeline, dependencies</td><td>Shared</td><td><span class="L F">Fixed</span> A2, A5 SC-03, SC-05</td></tr>
+</table>
+
+<!-- ============ 6.4 ============ -->
+<h2 id="p6-s4"><span class="sec">6.4</span>Technology selection</h2>
+<p>Each technology serves a component from section 6.3. Each technology maps to an ADR in section 6.5. One ADR can cover several technologies.</p>
+<table>
+<tr><th>Responsibility</th><th>Candidate</th><th>Team decision</th><th>Component</th></tr>
+<tr><td>Backend API</td><td>FastAPI</td><td>Accept</td><td>Intake, approval gate</td></tr>
+<tr><td>Validation</td><td>Pydantic</td><td>Accept</td><td>Intake; model output schemas</td></tr>
+<tr><td>Database</td><td>PostgreSQL</td><td>Accept (<span class="L F">Fixed</span> A2)</td><td>Incident store, audit log, waiting queue</td></tr>
+<tr><td>ORM</td><td>SQLAlchemy</td><td>Accept</td><td>Incident store</td></tr>
+<tr><td>Migrations</td><td>Alembic</td><td>Accept; expand first, contract later</td><td>Incident store</td></tr>
+<tr><td>Workflow engine</td><td>Temporal</td><td>Accept; waiting queue stays in PostgreSQL</td><td>Workflow orchestrator</td></tr>
+<tr><td>Model providers</td><td>Claude and Tinker</td><td><b>Accept Claude</b> (revised 2026-12-06): Anthropic for the main model and OpenAI for the critic model, both through the approved cloud route. Self-hosted open-weight models behind an OpenAI-compatible server are an option by configuration only. <b>Replace Tinker:</b> it is a fine-tuning service, and A2 excludes fine-tuned models in V1.</td><td>Inference gateway</td></tr>
+<tr><td>Retrieval</td><td>BM25</td><td>Accept; in the worker process, in memory (A10 10.9)</td><td>Knowledge retriever</td></tr>
+<tr><td>Execution</td><td>Restricted sandbox</td><td>Accept: one static hardened container with no Docker access (A5 SC-17, Layer 11)</td><td>Sandbox</td></tr>
+<tr><td>Metrics</td><td>Prometheus</td><td>Accept</td><td>Platform telemetry</td></tr>
+<tr><td>Dashboard</td><td>Grafana</td><td>Accept, for the platform's operators only. The product dashboard for engineers is ADR-11.</td><td>Platform telemetry</td></tr>
+<tr><td>Tracing</td><td>OpenTelemetry</td><td>Accept</td><td>Platform telemetry</td></tr>
+<tr><td>Model-call view</td><td>Langfuse (self-hosted)</td><td>Accept, for the platform's operators only. It receives redacted model spans: calls, tokens and cost. It is a view and sets no limit; <code>budget_entry</code> stays the source of truth (A10 10.8).</td><td>Platform telemetry</td></tr>
+<tr><td>Development environment</td><td>Docker Compose</td><td>Accept</td><td>All processes</td></tr>
+<tr><td>Dependency management</td><td>uv</td><td>Accept</td><td>All processes</td></tr>
+</table>
+<h3>Other selections (not in the candidate table)</h3>
+<table>
+<tr><th>Responsibility</th><th>Selection</th><th>Label</th></tr>
+<tr><td>CLI</td><td>Typer, a thin client over the HTTP API</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Dashboard</td><td>Server-rendered pages from the API process (Jinja2 templates, htmx); live timeline over SSE (A7 7.9). No separate frontend build.</td><td><span class="L D">Decision</span> ADR-11</td></tr>
+<tr><td>Model adapters</td><td>Own internal schema; one gateway on the PydanticAI model clients; provider selected by configuration (ADR-06, revised 2026-11-27)</td><td><span class="L D">Decision</span></td></tr>
+<tr><td>Package index</td><td>The organization's approved index. The worker builds the lockfile environment for the sandbox through it (A11). The route is on the egress allow list (A5).</td><td><span class="L D">Decision</span> A11</td></tr>
+<tr><td>Artifact store</td><td>A filesystem Docker volume in V1</td><td><span class="L A">Assumption</span> L6-A3</td></tr>
+<tr><td>Secret store</td><td>HashiCorp Vault, or the organization's existing store</td><td><span class="L A">Assumption</span> L5-A2</td></tr>
+<tr><td>Login</td><td>Login mode: local (default; accounts in PostgreSQL, Argon2id) or sso (the organization's OIDC single sign-on), set by configuration; one mode per deployment (A5 SC-25, A7 7.2)</td><td><span class="L D">Decision</span> (L5-A1 for single sign-on)</td></tr>
+<tr><td>Notifier</td><td>Posts directly to the chat or pager webhook</td><td><span class="L D">Decision</span> (A4 NFR-03)</td></tr>
+<tr><td>Integration transport</td><td>HTTP API or MCP server, set per integration (A7 integration.transport)</td><td><span class="L D">Decision</span> A7</td></tr>
+<tr><td>CI and checks</td><td>GitHub Actions, Ruff, mypy, import-linter, pytest</td><td><span class="L D">Decision</span> A13</td></tr>
+<tr><td>Code mode (developer-only switch)</td><td>Pydantic Monty for generated code runs</td><td><span class="L D">Decision</span> A5 SC-27, A9 9.4</td></tr>
+</table>
+<h3>Avoid in V1</h3>
+<table>
+<tr><th>Technology</th><th>Why not now</th><th>Evidence that justifies it later</th></tr>
+<tr><td>Kubernetes</td><td>A2 excludes it. Docker Compose is enough for 4 containers.</td><td>More than one host, or automatic scaling is needed</td></tr>
+<tr><td>Kafka, Redis, Celery, RQ</td><td>Temporal and PostgreSQL already queue the work.</td><td>A measured event volume that PostgreSQL cannot handle</td></tr>
+<tr><td>A separate vector database</td><td>BM25 first (Layer 10).</td><td>Retrieval tests show that keyword search misses relevant runbooks</td></tr>
+<tr><td>A service mesh, one service for each module</td><td>Network failures, more deploy and monitor work.</td><td>A module needs different scale, much more memory, harms other parts, or needs its own security boundary</td></tr>
+</table>
+
+<!-- ============ 6.5 ============ -->
+<h2 id="p6-s5"><span class="sec">6.5</span>Architecture Decision Records (ADRs)</h2>
+<p>Each ADR has a status. "Accepted" means the team decided it in Layer 6. A later layer can revise an ADR. A revision keeps the ADR ID and adds a dated revision line.</p>
+<div class="tw"><table class="reg">
+<tr><th>ADR</th><th>Context</th><th>Decision</th><th>Consequences</th><th>Status</th></tr>
+<tr><td>ADR-01</td><td>A small team must ship fast and keep clear boundaries (A2).</td><td>Modular monolith: one repository, one image, three process types (API, worker, executor). Each process type runs in its own container from that image, with its own start command. A fourth container, the static sandbox, comes from the same image (ADR-07). Not microservices.</td><td>One release and one set of migrations. A module becomes its own service only with evidence.</td><td>Accepted</td></tr>
+<tr><td>ADR-02</td><td>An investigation takes minutes; the request must not stay open.</td><td>The API saves and queues in one transaction and replies at once. Workers do all long work.</td><td>Acknowledgement fits p95 &le; 30 s (A4). No incident is lost between save and queue.</td><td>Accepted</td></tr>
+<tr><td>ADR-03</td><td>Workflows must survive crashes and wait up to 24 h for approval (A4 NFR-02, QR-05).</td><td>Temporal for workflows. PostgreSQL holds the waiting queue; an admission loop starts workflows (ID = incident ID). No Celery or RQ.</td><td>One more server (Temporal), with its state in the same PostgreSQL server. Layer 8 designs the workflows.</td><td>Accepted</td></tr>
+<tr><td>ADR-04</td><td>Records and transactions; several engineers change the schema.</td><td>PostgreSQL, SQLAlchemy, Alembic. Migrations expand first and contract later.</td><td>Old and new containers can run together during a deploy.</td><td>Accepted</td></tr>
+<tr><td>ADR-05</td><td>HTTP endpoints and strict input validation.</td><td>FastAPI and Pydantic; a Typer CLI over the same API.</td><td>One code path for the CLI and the API.</td><td>Accepted</td></tr>
+<tr><td>ADR-06</td><td>V1 uses two cloud model providers by default (revised 2026-12-06). The team also wants self-hosted models without code changes.</td><td>One inference gateway that wraps the PydanticAI model clients (revised 2026-11-27, A10 10.2). Default (revised 2026-12-06): Anthropic for the main model (investigator, diagnoser, fixer), OpenAI for the critic model. Approval of OpenAI for incident data is open (L10-A1). Self-hosted models use the OpenAI-compatible client, by configuration only. One platform admin changes the provider settings; the change writes an audit event. Redaction, the secret store, the egress allow list and "critic differs from main" stay (A5 SC-24).</td><td>No own adapters to maintain. No automatic fallback. Accepted risk: no second admin for a provider change (A5 AB-19). Each call costs money, so the budget has a money limit (A2 2.4).</td><td>Accepted (revised 2026-12-06)</td></tr>
+<tr><td>ADR-07</td><td>AI-generated code must run in isolation; Docker access is close to root on the host.</td><td>Revised in Layer 11: no container has Docker access. One static, hardened sandbox container runs each test as a subprocess in a per-incident folder (A5 SC-17). The worker prepares the folder and collects the report.</td><td>No path from any container to the Docker host. Concurrent incidents share one container (separate user IDs). gVisor (<code>runtime: runsc</code>) is the upgrade.</td><td>Accepted</td></tr>
+<tr><td>ADR-08</td><td>Only one component may change production (A5 SC-15).</td><td>A separate executor container, a Temporal worker on its own task queue. It holds the only write credentials.</td><td>A fault in the worker cannot use write credentials.</td><td>Accepted</td></tr>
+<tr><td>ADR-09</td><td>Runbook retrieval in V1.</td><td>BM25 keyword search in the worker process, in memory (A10 10.9); no vector database.</td><td>No new service. Layer 10 confirmed the method.</td><td>Accepted</td></tr>
+<tr><td>ADR-10</td><td>Operators must see the platform's health.</td><td>OpenTelemetry, Prometheus, Grafana (operators only). Docker Compose and uv for development. Revised 2026-12-07: Langfuse, self-hosted, for model calls, tokens and cost; redacted data only; a view, not a limit (A12).</td><td>Grafana is for operators only. The product dashboard is ADR-11.</td><td>Accepted</td></tr>
+<tr><td>ADR-11</td><td>Engineers need a dashboard (A2 2.3, revised 2026-11-21).</td><td>The API process serves server-rendered pages (Jinja2 templates, htmx). The pages call the same HTTP API, with the same login and roles. The live timeline uses SSE (A7 7.9). A settings page lets a platform admin set the model budget and the queue limit (A5 AST-9). Security rules: A5 SC-26.</td><td>One image, one code path, no Node toolchain. A rich client-side UI is not possible without a later change.</td><td>Accepted</td></tr>
+</table></div>
+
+<!-- ============ 6.6 ============ -->
+<h2 id="p6-s6"><span class="sec">6.6</span>Component ownership</h2>
+<p>The owner designs the component in the layer named and approves changes to it.</p>
+<table>
+<tr><th>Component</th><th>Process</th><th>Owner</th><th>Designed in</th></tr>
+<tr><td>Intake, identity and access, configuration, incident store, ownership directory, artifact store, audit store</td><td>API; shared</td><td>Dhanush</td><td>Layer 7 (data, APIs, events)</td></tr>
+<tr><td>Workflow orchestrator, admission loop, notifier</td><td>Worker</td><td>Dhanush</td><td>Layer 8 (workflows)</td></tr>
+<tr><td>Evidence collector, diagnoser, critic, escalation rules in the policy gate</td><td>Worker</td><td>Dhanush</td><td>Layer 9 (agent)</td></tr>
+<tr><td>Inference gateway, knowledge retriever</td><td>Worker</td><td>Dhanush</td><td>Layer 10 (inference, retrieval)</td></tr>
+<tr><td>Approval gate, executor, sandbox service (static container), verifier, patch rules in the policy gate; sandbox runner (worker module)</td><td>API, executor, sandbox, worker</td><td>Dhanush</td><td>Layer 11 (safe remediation)</td></tr>
+<tr><td>Platform telemetry</td><td>All</td><td>Dhanush</td><td>Layer 12-A (self-observability)</td></tr>
+<tr><td>Security controls on all components</td><td>All</td><td>Dhanush</td><td>Layer 5 (reviews each design)</td></tr>
+</table>
+
+<!-- ============ 6.7 ============ -->
+<h2 id="p6-s7"><span class="sec">6.7</span>Trust boundaries</h2>
+<p>The trust zones come from Artifact 5 (A5 Figure 2, TB-1 to TB-6). This section places them on the containers. A container that runs untrusted code or holds a production credential is a separate container.</p>
+<div class="fig">
+<svg viewBox="0 0 1150 490" role="img" aria-label="Deployment diagram with trust zones and credential holders">
+<defs><marker id="p6-c6" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<rect x="170" y="30" width="560" height="410" rx="8" class="zt"/>
+<rect x="750" y="30" width="390" height="200" rx="8" class="zb"/>
+<rect x="750" y="250" width="390" height="190" rx="8" class="zo"/>
+<rect x="160" y="8" width="785" height="452" rx="10" class="ln" stroke-dasharray="2 3"/>
+<g class="md" font-weight="600"><text x="180" y="22">Trusted core</text><text x="760" y="22">Untrusted compute</text><text x="760" y="272">Outside the platform</text></g>
+<g text-anchor="middle" class="sm">
+<rect x="10" y="80" width="145" height="70" rx="6" class="hum"/><text x="82" y="105">Engineers,</text><text x="82" y="120">approvers,</text><text x="82" y="135">monitoring</text>
+<rect x="190" y="80" width="160" height="70" rx="6" class="uc"/><text x="270" y="105" font-weight="600">API</text><text x="270" y="122" class="lbl">key: approval signing key</text>
+<rect x="370" y="80" width="160" height="70" rx="6" class="uc"/><text x="450" y="105" font-weight="600">Worker</text><text x="450" y="122" class="lbl">key: read-only</text><text x="450" y="136" class="lbl">integration tokens</text>
+<rect x="190" y="260" width="160" height="70" rx="6" class="fx"/><text x="270" y="290" font-weight="600">PostgreSQL</text>
+<rect x="370" y="260" width="160" height="70" rx="6" class="box"/><text x="450" y="290" font-weight="600">Temporal</text>
+<rect x="550" y="260" width="160" height="70" rx="6" class="uc"/><text x="630" y="285" font-weight="600">Executor</text><text x="630" y="302" class="lbl">key: pipeline, config-store</text><text x="630" y="316" class="lbl">and Git write tokens</text>
+<rect x="190" y="360" width="160" height="50" rx="6" class="box"/><text x="270" y="381" font-weight="600">Secret store</text><text x="270" y="396" class="lbl">platform credentials</text>
+<rect x="770" y="70" width="160" height="60" rx="6" class="bad"/><text x="850" y="96">Sandbox</text><text x="850" y="112" class="lbl">no key, no route out</text>
+<rect x="960" y="70" width="160" height="60" rx="6" class="bad"/><text x="1040" y="96">Cloud model API</text><text x="1040" y="112" class="lbl">default; output untrusted</text>
+<rect x="960" y="150" width="160" height="60" rx="6" class="box" stroke-dasharray="6 4"/><text x="1040" y="176">Self-hosted models</text><text x="1040" y="192" class="lbl">by config; off by default</text>
+<rect x="770" y="285" width="160" height="60" rx="6" class="okb"/><text x="850" y="311">Pipeline,</text><text x="850" y="326">config store</text>
+<rect x="960" y="285" width="160" height="60" rx="6" class="box"/><text x="1040" y="311">Evidence, Git host,</text><text x="1040" y="326">package index</text>
+<rect x="960" y="370" width="160" height="50" rx="6" class="box"/><text x="1040" y="400">SSO (optional)</text>
+</g>
+<g class="ln">
+<path d="M155,115 H190" marker-end="url(#p6-c6)"/>
+<path d="M270,150 V260" marker-end="url(#p6-c6)"/>
+<path d="M450,150 V260" marker-end="url(#p6-c6)" marker-start="url(#p6-c6)"/>
+<path d="M530,295 H550" marker-end="url(#p6-c6)" marker-start="url(#p6-c6)"/>
+<path d="M530,100 H770" marker-end="url(#p6-c6)"/>
+<path d="M650,330 V357 H1040 V347" marker-end="url(#p6-c6)"/>
+<path d="M450,80 V55 H1040 V70" marker-end="url(#p6-c6)"/>
+<path d="M530,140 H540 V235 H1040 V285" marker-end="url(#p6-c6)"/>
+<path d="M710,315 H770" marker-end="url(#p6-c6)"/>
+<path d="M350,385 H630 V330" marker-end="url(#p6-c6)"/>
+</g>
+<g><circle cx="172" cy="100" r="11" class="tb"/><text x="172" y="104" text-anchor="middle" class="tbt">1,5</text>
+<circle cx="900" cy="235" r="11" class="tb"/><text x="900" y="239" text-anchor="middle" class="tbt">2</text>
+<circle cx="740" cy="55" r="11" class="tb"/><text x="740" y="59" text-anchor="middle" class="tbt">3</text>
+<circle cx="740" cy="100" r="11" class="tb"/><text x="740" y="104" text-anchor="middle" class="tbt">4</text>
+<circle cx="740" cy="315" r="11" class="tb"/><text x="740" y="319" text-anchor="middle" class="tbt">6</text></g>
+<text x="160" y="478" class="lbl">Dashed grey line: Docker host (Docker Compose, ADR-01). It holds the four containers: API, worker, executor and sandbox.</text>
+</svg>
+</div>
+<p class="cap">Figure 6. Deployment view with trust zones. Solid boxes are containers. "key" marks a container that holds a credential. Red circles are the A5 trust boundaries TB-1 to TB-6. The dashed grey line is the Docker host. The secret store sits in the trusted core and feeds the executor (A5). The sandbox and the executor are separate containers because each is a security boundary. The executor also pushes the fix branch and opens the pull request (Layer 11).</p>
+<div class="fig">
+<svg viewBox="0 0 1150 610" role="img" aria-label="Sequence diagram from sandbox test report to an approved production action">
+<defs><marker id="p6-c5" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="sm">
+<rect x="13" y="20" width="124" height="40" rx="6" class="uc"/><text x="75" y="45">Sandbox</text>
+<rect x="153" y="20" width="124" height="40" rx="6" class="uc"/><text x="215" y="45">Workflow (worker)</text>
+<rect x="293" y="20" width="124" height="40" rx="6" class="uc"/><text x="355" y="45">Policy gate</text>
+<rect x="433" y="20" width="124" height="40" rx="6" class="uc"/><text x="495" y="45">Critic</text>
+<rect x="573" y="20" width="124" height="40" rx="6" class="uc"/><text x="635" y="45">Approval gate</text>
+<rect x="713" y="20" width="124" height="40" rx="6" class="hum"/><text x="775" y="45">Human approver</text>
+<rect x="853" y="20" width="124" height="40" rx="6" class="uc"/><text x="915" y="45">Executor</text>
+<rect x="995" y="20" width="140" height="40" rx="6" class="okb"/><text x="1065" y="45">Pipeline, config store</text>
+</g>
+<g class="ln" stroke-dasharray="3 4"><path d="M75,60 V560"/><path d="M215,60 V560"/><path d="M355,60 V560"/><path d="M495,60 V560"/><path d="M635,60 V560"/><path d="M775,60 V560"/><path d="M915,60 V560"/><path d="M1065,60 V560"/></g>
+<g class="ln">
+<path d="M75,95 H215" marker-end="url(#p6-c5)"/>
+<path d="M215,130 H355" marker-end="url(#p6-c5)"/>
+<path d="M355,160 H215" marker-end="url(#p6-c5)"/>
+<path d="M215,190 H495" marker-end="url(#p6-c5)"/>
+<path d="M495,220 H215" marker-end="url(#p6-c5)"/>
+<path d="M215,255 H635" marker-end="url(#p6-c5)"/>
+<path d="M635,285 H775" marker-end="url(#p6-c5)"/>
+<path d="M775,330 H635" marker-end="url(#p6-c5)"/>
+<path d="M635,360 H215" marker-end="url(#p6-c5)"/>
+<path d="M215,390 H915" marker-end="url(#p6-c5)"/>
+<path d="M915,455 H1065" marker-end="url(#p6-c5)"/>
+<path d="M915,412 h30 v18 h-30" marker-end="url(#p6-c5)"/>
+<path d="M215,485 h30 v18 h-30" marker-end="url(#p6-c5)"/>
+</g>
+<g class="lbl halo">
+<text x="85" y="88">1 test report only</text>
+<text x="225" y="123">2 patch, evidence</text>
+<text x="225" y="153">3 pass (fixed rules)</text>
+<text x="225" y="183">4 review in a new context</text>
+<text x="225" y="213">5 verdict (signal only)</text>
+<text x="225" y="248">6 request approval: evidence, contradicting evidence, action, hash</text>
+<text x="645" y="278">7 show request</text>
+<text x="645" y="323">8 approve (login)</text><text x="645" y="303">no answer: backup approver; expires after 24 h; then escalate</text>
+<text x="225" y="353">9 signed approval, bound to the hash</text>
+<text x="225" y="383">10 task on queue "executor": action + signed approval</text>
+<text x="1135" y="448" text-anchor="end">12 redeploy, restore, or deploy the merged fix</text>
+<text x="905" y="425" text-anchor="end">11 check signature, hash, expiry, single use</text>
+</g>
+<g class="lbl halo"><text x="255" y="498">13 Verifier: read the alert's signals, compare with the baseline</text><text x="255" y="524">recovered: close</text><text x="255" y="540">not recovered: escalate</text></g>
+<text x="20" y="588" class="lbl">If a check fails in step 3 or step 11: no action runs, the platform writes an audit entry, and it escalates. The critic verdict in step 5 cannot approve an action.</text>
+</svg>
+</div>
+<p class="cap">Figure 7. Sequence from sandbox result to production action. The sandbox sends only a test report, to the worker. It has no message to the approval gate or the executor. The critic's verdict is a signal, never an authorization. For a fix, the human approver merges the pull request outside this sequence, and the pipeline deploys the merged fix (step 12; A4 FR-12). In step 13 the verifier compares the alert's signals with the baseline, then the workflow closes or escalates.</p>
+<table>
+<tr><th>Container</th><th>Zone</th><th>Holds</th><th>Network reach</th><th>A5 boundary</th></tr>
+<tr><td>API</td><td>Trusted</td><td>Approval signing key</td><td>Clients in; PostgreSQL; chat and pager (Figure 3)</td><td>TB-1, TB-5</td></tr>
+<tr><td>Worker</td><td>Trusted (model output inside it is untrusted data)</td><td>Read-only integration tokens</td><td>PostgreSQL, Temporal, model server, cloud model APIs (Anthropic, OpenAI), evidence sources, Git host (read and fetch), approved package index, sandbox (internal port)</td><td>TB-2, TB-3</td></tr>
+<tr><td>Executor</td><td>Trusted</td><td>Pipeline, config-store and Git write tokens (Git: branch with the prefix and pull request only, no merge)</td><td>PostgreSQL, Temporal, pipeline (write; read to detect a merge), config store, Git host only</td><td>TB-6</td></tr>
+<tr><td>Sandbox</td><td>Untrusted</td><td>Dummy values only</td><td>Its internal port, called by the worker only. It runs a temporary PostgreSQL inside itself. No route out</td><td>TB-4</td></tr>
+<tr><td>Cloud model API and self-hosted models</td><td>Untrusted output</td><td>Nothing</td><td>Worker only</td><td>TB-3</td></tr>
+</table>
+<div class="note"><b>No Docker access.</b> No container mounts the Docker socket (ADR-07).</div>
+
+<!-- ============ 6.8 ============ -->
+<h2 id="p6-s8"><span class="sec">6.8</span>Alternatives and trade-offs</h2>
+<div class="tw"><table class="reg">
+<tr><th>Decision</th><th>Alternative</th><th>Why rejected</th><th>Trade-off we accept</th><th>Revisit when</th></tr>
+<tr><td>Modular monolith (ADR-01)</td><td>One service for each module</td><td>Network failures between modules, a deploy and monitor job for each, transactions across services, version drift, more work for 5 people</td><td>A bad module can affect others in the same process</td><td>A module needs different scale, much more memory, stalls others, or needs a security boundary</td></tr>
+<tr><td>Modular monolith (ADR-01)</td><td>One process for everything</td><td>Long work would block requests; write and Docker credentials would sit next to model output</td><td>Four containers to run</td><td>—</td></tr>
+<tr><td>Temporal (ADR-03)</td><td>PostgreSQL queue with our own state machine</td><td>We would build timers, resume, retries and cancellation ourselves</td><td>One more server to run</td><td>Temporal operation costs more than it saves at V1 load</td></tr>
+<tr><td>Temporal (ADR-03)</td><td>Celery or RQ</td><td>A second queue and a broker; weak durability for 24 h waits</td><td>—</td><td>—</td></tr>
+<tr><td>PydanticAI model clients (ADR-06, revised 2026-11-27)</td><td>Own thin adapters</td><td>Duplicate work: PydanticAI is already a dependency (A9) and covers every provider</td><td>Provider support follows PydanticAI releases</td><td>PydanticAI lacks a provider or a field that we need</td></tr>
+<tr><td>Cloud model as the default (ADR-06, revised 2026-11-21)</td><td>Self-hosted first</td><td>GPU sizing, serving work and model quality risk (L2-A8) before V1 can run</td><td>Redacted incident data goes to the approved provider; each call costs money (USD 10 limit for each incident)</td><td>The organization does not accept the provider terms, or the cost per incident is too high: enable self-hosted models</td></tr>
+<tr><td>Server-rendered dashboard (ADR-11)</td><td>A separate single-page app</td><td>A second build and toolchain for a small set of pages</td><td>Limited client-side interaction</td><td>The pages need rich interaction</td></tr>
+<tr><td>BM25 (ADR-09)</td><td>A vector database</td><td>A new service before we know keyword search fails</td><td>Lower recall on paraphrased runbooks</td><td>Retrieval tests show misses (Layer 10)</td></tr>
+<tr><td>Filesystem artifact store</td><td>Object storage (MinIO, S3)</td><td>A new service for one host</td><td>No access from a second host</td><td>More than one Docker host</td></tr>
+</table></div>
+
+<div class="pager"><a class="prev" href="part-05.html"><small>Previous</small>Part 5. Threat Model</a><a class="next" href="part-07.html"><small>Next</small>Part 7. Data and Interface Specification</a></div></main></div>
+<div class="lb" hidden></div><script src="assets/site.js"></script></body></html>

@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Part 4. Requirements Specification - AI SRE Blueprint</title><meta name="description" content="34 requirements, each with a measure and a pass or fail criterion.">
+<meta property="og:type" content="website"><meta property="og:title" content="Part 4. Requirements Specification - AI SRE Blueprint"><meta property="og:description" content="34 requirements, each with a measure and a pass or fail criterion.">
+<meta property="og:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png"><meta property="og:url" content="https://dhanush-builds-ai.github.io/ai-sre/part-04.html">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="Part 4. Requirements Specification - AI SRE Blueprint"><meta name="twitter:description" content="34 requirements, each with a measure and a pass or fail criterion."><meta name="twitter:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme')||'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/spec.css"><link rel="stylesheet" href="assets/site.css"></head>
+<body><header class="top"><button class="navbtn" aria-label="Menu">&#9776;</button>
+<a class="brand" href="index.html"><span class="logo">&#9672;</span> AI SRE Blueprint</a>
+<span class="sp"></span><a class="gh" href="https://github.com/dhanush-builds-ai/ai-sre">GitHub</a><button class="theme" aria-label="Toggle dark mode">&#9680;</button></header><div class="shell"><nav class="side"><div class="lbl">Parts</div><a href="part-01.html"><b>01</b> Product Requirements Document</a><a href="part-02.html"><b>02</b> Scope and Constraints Document</a><a href="part-03.html"><b>03</b> Incident and Evidence Catalog</a><a href="part-04.html" class=cur><b>04</b> Requirements Specification</a><a href="part-05.html"><b>05</b> Threat Model</a><a href="part-06.html"><b>06</b> System Architecture Document</a><a href="part-07.html"><b>07</b> Data and Interface Specification</a><a href="part-08.html"><b>08</b> Workflow Specification</a><a href="part-09.html"><b>09</b> Agent Design Specification</a><a href="part-10.html"><b>10</b> Inference and Retrieval Specification</a><a href="part-11.html"><b>11</b> Safe Remediation Specification</a><a href="part-12.html"><b>12</b> Reliability and Evaluation Specification</a><a href="part-13.html"><b>13</b> Complete Implementation Plan</a><div class="lbl">On this page</div><div class="toc"><a href="#p4-s1">4.1 Requirement ID</a><a href="#p4-s2">4.2 Description</a><a href="#p4-s3">4.3 Priority</a><a href="#p4-s4">4.4 Measurement</a><a href="#p4-s5">4.5 Acceptance criterion</a><a href="#p4-s6">4.6 Validation method</a><a href="#p4-s7">4.7 Related milestone</a><a href="#p4-s8">Requirements register</a></div></nav>
+<main><header class="cover"><div class="pn">04</div><div><div class="kick">Part 4 of 13</div><h1>Requirements Specification</h1><p>34 requirements, each with a measure and a pass or fail criterion.</p></div></header>
+
+
+<p class="sub">Building an AI SRE &middot; Layer 4: Functional and Non-Functional Requirements &middot; <b>Built from.</b> Artifacts 1, 2 and 3.</p>
+<p class="qs">Every requirement must carry each of the seven fields below. Sections 4.1 to 4.7 define the fields. The <b>requirements register</b> after them holds all 34 requirements with all seven fields. A value marked <span class="pv">provisional</span> is not measured yet. The experiments on the dummy application will set it.</p>
+
+<!-- ============ 4.1 ============ -->
+<h2 id="p4-s1"><span class="sec">4.1</span>Requirement ID</h2>
+<div class="fig">
+<svg viewBox="0 0 1150 330" role="img" aria-label="Requirements at a glance: seven fields for each requirement, 34 requirements in three kinds, priority split, and provisional values">
+<defs><marker id="p4-g1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<text x="10" y="20" class="md" font-weight="600">Every requirement carries the same seven fields. Example: FR-02 (alert grouping).</text>
+<g text-anchor="middle">
+<rect x="10" y="34" width="146" height="84" rx="6" class="uc"/><text x="83" y="54" class="md" font-weight="600">4.1 ID</text><text x="83" y="76" class="md">FR-02</text><text x="83" y="104" class="lbl">never changed or reused</text>
+<rect x="174" y="34" width="146" height="84" rx="6" class="uc"/><text x="247" y="54" class="md" font-weight="600">4.2 Description</text><text x="247" y="72" class="sm">same-key alerts join</text><text x="247" y="86" class="sm">one incident</text><text x="247" y="104" class="lbl">what, with "must"</text>
+<rect x="338" y="34" width="146" height="84" rx="6" class="uc"/><text x="411" y="54" class="md" font-weight="600">4.3 Priority</text><text x="411" y="76" class="md">Must</text><text x="411" y="104" class="lbl">Must or Should</text>
+<rect x="502" y="34" width="146" height="84" rx="6" class="uc"/><text x="575" y="54" class="md" font-weight="600">4.4 Measurement</text><text x="575" y="72" class="sm">investigations for</text><text x="575" y="86" class="sm">N identical alerts</text><text x="575" y="104" class="lbl">observable quantity</text>
+<rect x="666" y="34" width="146" height="84" rx="6" class="okb"/><text x="739" y="54" class="md" font-weight="600">4.5 Acceptance</text><text x="739" y="72" class="sm">10 identical alerts:</text><text x="739" y="86" class="sm">exactly 1</text><text x="739" y="104" class="lbl">pass or fail</text>
+<rect x="830" y="34" width="146" height="84" rx="6" class="okb"/><text x="903" y="54" class="md" font-weight="600">4.6 Validation</text><text x="903" y="76" class="md">Simulation test</text><text x="903" y="104" class="lbl">one of 7 methods</text>
+<rect x="994" y="34" width="146" height="84" rx="6" class="box"/><text x="1067" y="54" class="md" font-weight="600">4.7 Milestone</text><text x="1067" y="76" class="md">MS1</text><text x="1067" y="104" class="lbl">MS1 to MS5</text>
+</g>
+<g class="ln"><path d="M156,76 H172" marker-end="url(#p4-g1)"/><path d="M320,76 H336" marker-end="url(#p4-g1)"/><path d="M484,76 H500" marker-end="url(#p4-g1)"/><path d="M648,76 H664" marker-end="url(#p4-g1)"/><path d="M812,76 H828" marker-end="url(#p4-g1)"/><path d="M976,76 H992" marker-end="url(#p4-g1)"/></g>
+<text x="10" y="160" class="md" font-weight="600">34 requirements = 15 + 12 + 7</text>
+<text x="670" y="160" class="md" font-weight="600">Priority and values</text>
+<g text-anchor="middle">
+<rect x="10" y="172" width="200" height="96" rx="6" class="uc"/><text x="110" y="196" class="md" font-weight="600">FR-01 to FR-15</text><text x="110" y="216" class="sm">Functional: what the</text><text x="110" y="230" class="sm">system does</text>
+<rect x="225" y="172" width="200" height="96" rx="6" class="uc"/><text x="325" y="196" class="md" font-weight="600">NFR-01 to NFR-12</text><text x="325" y="216" class="sm">Non-functional: how</text><text x="325" y="230" class="sm">well it does it</text>
+<rect x="440" y="172" width="200" height="96" rx="6" class="uc"/><text x="540" y="196" class="md" font-weight="600">QR-01 to QR-07</text><text x="540" y="216" class="sm">Quantified: a number</text><text x="540" y="230" class="sm">with a rationale</text>
+<rect x="670" y="172" width="225" height="96" rx="6" class="hum"/><text x="782" y="196" class="md" font-weight="600">30 Must, 4 Should</text><text x="782" y="216" class="sm">Should: FR-09, FR-10</text><text x="782" y="230" class="sm">(fix phase), NFR-09, NFR-10</text><text x="782" y="254" class="lbl">(backup, outage tolerance)</text>
+<rect x="910" y="172" width="230" height="96" rx="6" class="box" stroke-dasharray="5 4"/><text x="1025" y="196" class="md" font-weight="600">Provisional values</text><text x="1025" y="216" class="sm">experiments on the</text><text x="1025" y="230" class="sm">dummy application set them</text><text x="1025" y="254" class="lbl">(L4-A3)</text>
+</g>
+<text x="10" y="300" class="lbl">Measured values come only from the platform's own metrics (NFR-11) or from the audit record (FR-15).</text>
+<text x="10" y="320" class="lbl">Blue = what the requirement says. Green = how it passes. Yellow = priority. Dashed = not measured yet.</text>
+</svg>
+</div>
+<p class="cap">Figure 1. Requirements at a glance. Each of the 34 requirements has all seven fields. Most values stay provisional until the experiments measure them.</p>
+<table>
+<tr><th>Prefix</th><th>Kind</th><th>Range</th></tr>
+<tr><td><code>FR</code></td><td>Functional: what the system does</td><td>FR-01 to FR-15</td></tr>
+<tr><td><code>NFR</code></td><td>Non-functional: how well it does it</td><td>NFR-01 to NFR-12</td></tr>
+<tr><td><code>QR</code></td><td>Quantified: a number with a rationale</td><td>QR-01 to QR-07</td></tr>
+</table>
+<p>An ID never changes and is never used again. A removed requirement keeps its ID with the status "withdrawn".</p>
+
+<!-- ============ 4.2 ============ -->
+<h2 id="p4-s2"><span class="sec">4.2</span>Description</h2>
+<p>A description says <b>what</b> the system must do, in one or two sentences, with "must". It does not say <b>how</b> to build it. It refers to the earlier decision where one exists (for example A1 E6).</p>
+
+<div class="fig">
+<svg viewBox="0 0 1150 462" role="img" aria-label="Functional requirements placed on the incident flow, with the queue, the escalation branches, the fix loop, the failure rules and the stop control">
+<defs><marker id="p4-q1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g class="ln"><path d="M13,30 V24 H885 V30"/><path d="M895,30 V24 H1011 V30"/></g>
+<text x="449" y="18" class="lbl" text-anchor="middle">Phase 1: recovery (redeploy last known-good artifact or restore previous config) (Must)</text>
+<text x="953" y="18" class="lbl" text-anchor="middle">Phase 2 (Should)</text>
+<g text-anchor="middle">
+<rect x="13" y="40" width="116" height="124" rx="6" class="box"/><text x="71" y="58" class="md">Intake</text><text x="71" y="74" class="sm" font-weight="600">FR-01, FR-03</text><text x="71" y="94" class="lbl">alert, CLI, API,</text><text x="71" y="108" class="lbl">dashboard</text><text x="71" y="122" class="lbl">unmapped: fallback</text>
+<rect x="139" y="40" width="116" height="124" rx="6" class="uc"/><text x="197" y="58" class="md">Group alerts</text><text x="197" y="74" class="sm" font-weight="600">FR-02</text><text x="197" y="94" class="lbl">same key joins</text><text x="197" y="108" class="lbl">1 incident</text>
+<rect x="265" y="40" width="116" height="124" rx="6" class="uc"/><text x="323" y="58" class="md">Collect evidence</text><text x="323" y="74" class="sm" font-weight="600">FR-04, NFR-08/12</text><text x="323" y="94" class="lbl">timeout per source;</text><text x="323" y="108" class="lbl">failed source =</text><text x="323" y="122" class="lbl">missing; secrets</text><text x="323" y="136" class="lbl">removed first</text>
+<rect x="391" y="40" width="116" height="124" rx="6" class="uc"/><text x="449" y="58" class="md">Diagnose</text><text x="449" y="74" class="sm" font-weight="600">FR-05 to FR-08</text><text x="449" y="94" class="lbl">rules, then rubric</text><text x="449" y="108" class="lbl">ranked hypotheses</text>
+<rect x="517" y="40" width="116" height="124" rx="6" class="hum"/><text x="575" y="58" class="md">Review, approve</text><text x="575" y="74" class="sm" font-weight="600">FR-11, QR-05</text><text x="575" y="94" class="lbl">other model; policy</text><text x="575" y="108" class="lbl">human approves;</text><text x="575" y="122" class="lbl">silence is never</text><text x="575" y="136" class="lbl">approval; timeout:</text><text x="575" y="150" class="lbl">backup approver</text>
+<rect x="643" y="40" width="116" height="124" rx="6" class="uc"/><text x="701" y="58" class="md">Execute</text><text x="701" y="74" class="sm" font-weight="600">FR-12</text><text x="701" y="94" class="lbl">pipeline or config</text><text x="701" y="108" class="lbl">store; never agent</text>
+<rect x="769" y="40" width="116" height="124" rx="6" class="okb"/><text x="827" y="58" class="md">Verify recovery</text><text x="827" y="74" class="sm" font-weight="600">FR-13</text><text x="827" y="94" class="lbl">alert condition</text><text x="827" y="108" class="lbl">clear, for period</text>
+<rect x="895" y="40" width="116" height="124" rx="6" class="fx"/><text x="953" y="58" class="md">Patch, sandbox</text><text x="953" y="74" class="sm" font-weight="600">FR-09, FR-10</text><text x="953" y="94" class="lbl">branch, repro test</text><text x="953" y="108" class="lbl">from diagnosis</text>
+<rect x="1021" y="40" width="116" height="124" rx="6" class="box"/><text x="1079" y="58" class="md">Close</text><text x="1079" y="94" class="lbl">final step</text>
+<rect x="13" y="190" width="242" height="58" rx="6" class="box"/><text x="134" y="208" class="md">Queue (NFR-07, QR-07)</text><text x="134" y="224" class="lbl">max 3 active, queue 20,</text><text x="134" y="238" class="lbl">overflow to humans, recovery has priority</text>
+<rect x="334" y="190" width="230" height="46" rx="6" class="bad"/><text x="449" y="209" class="md">Escalate; no guessed cause</text><text x="449" y="226" class="lbl">inconclusive or unresolved conflict</text>
+<rect x="747" y="190" width="160" height="46" rx="6" class="bad"/><text x="827" y="209" class="md">Escalate</text><text x="827" y="226" class="lbl">not clear (FR-13)</text>
+</g>
+<g class="ln">
+<path d="M129,102 H137" marker-end="url(#p4-q1)"/><path d="M255,102 H263" marker-end="url(#p4-q1)"/><path d="M381,102 H389" marker-end="url(#p4-q1)"/><path d="M507,102 H515" marker-end="url(#p4-q1)"/><path d="M633,102 H641" marker-end="url(#p4-q1)"/><path d="M759,102 H767" marker-end="url(#p4-q1)"/><path d="M449,40 V34 H953 V39" marker-end="url(#p4-q1)"/><path d="M860,164 V176 H1079 V166" marker-end="url(#p4-q1)"/>
+<path d="M71,164 V188" marker-end="url(#p4-q1)"/><path d="M449,164 V188" marker-end="url(#p4-q1)"/><path d="M827,164 V188" marker-end="url(#p4-q1)"/>
+</g>
+<text x="455" y="182" class="lbl">FR-07, FR-08</text>
+<path class="ln" stroke-dasharray="4 4" d="M953,164 V258 H575 V166" marker-end="url(#p4-q1)"/>
+<text x="764" y="276" class="lbl" text-anchor="middle">the fix PR goes back through review and approval;</text>
+<text x="764" y="290" class="lbl" text-anchor="middle">the human approver merges it, the pipeline deploys it</text>
+<rect x="13" y="302" width="1124" height="34" rx="6" class="box"/>
+<text x="575" y="324" class="md" text-anchor="middle">Failures: DB down: pause, notify at 5 min (NFR-03). Crash: resume, 0 duplicate actions (NFR-02). Model down: escalate, no fallback (NFR-12)</text>
+<rect x="13" y="346" width="1124" height="34" rx="6" class="bad"/>
+<text x="575" y="368" class="md" text-anchor="middle">The submitter or the approver can stop or take over at any step: stopped within 10 s (503 while PostgreSQL is down), 0 new writes; a write already applying finishes (FR-14)</text>
+<rect x="13" y="390" width="1124" height="34" rx="6" class="box"/>
+<text x="575" y="412" class="md" text-anchor="middle">Timeline on every step: every read, claim, decision and action is recorded (FR-15)</text>
+<text x="13" y="448" class="lbl">Blue = platform. Yellow = human. Green = verified. Purple = fix phase. Red = escalation and human control.</text>
+</svg>
+</div>
+<p class="cap">Figure 2. Functional requirements on the incident flow. Recovery and the fix phase run at the same time. The fix phase starts when the diagnosis is accepted. An inconclusive result escalates to a human.</p>
+
+<!-- ============ 4.3 ============ -->
+<h2 id="p4-s3"><span class="sec">4.3</span>Priority</h2>
+<table>
+<tr><th>Priority</th><th>Meaning</th><th>Count</th></tr>
+<tr><td><span class="P Pm">Must</span></td><td>V1 is not acceptable without it. It is part of the recovery path, safety, or the reference scenario.</td><td>30</td></tr>
+<tr><td><span class="P Ps">Should</span></td><td>V1 needs it, but it can arrive after the recovery path works: the fix phase, backup and restore, and outage tolerance.</td><td>4</td></tr>
+</table>
+
+<!-- ============ 4.4 ============ -->
+<h2 id="p4-s4"><span class="sec">4.4</span>Measurement</h2>
+<p>A measurement names the observable quantity: a state, a count, a duration, a percentage, or "present / absent". Every measured value comes from the platform's own metrics (NFR-11) or from the audit record (FR-15).</p>
+<div class="fig">
+<svg viewBox="0 0 1150 210" role="img" aria-label="Nested time and budget limits for one incident">
+<g text-anchor="start" class="md">
+<rect x="20" y="20" width="1110" height="44" rx="6" class="box"/><text x="30" y="47">Whole incident (human waits not counted): <tspan font-weight="600">90 min</tspan> hard cap, then escalate (NFR-05)</text>
+<rect x="20" y="74" width="360" height="44" rx="6" class="uc"/><text x="30" y="101">Investigation: <tspan font-weight="600">20 min</tspan> (NFR-05)</text>
+<rect x="20" y="128" width="200" height="44" rx="6" class="bad"/><text x="28" y="148">Phase 1 (propose revert):</text><text x="28" y="164" font-weight="600">5 min (NFR-05)</text>
+<rect x="395" y="74" width="360" height="44" rx="6" class="hum"/><text x="405" y="94">Approval wait (not counted)</text><text x="405" y="110" class="lbl">revert valid 30 min; backup after 10 / 15 min (QR-05)</text>
+<rect x="770" y="74" width="360" height="44" rx="6" class="fx"/><text x="780" y="94">Fix phase: sandbox tests, patch</text><text x="780" y="110" class="lbl">fix approval valid 24 h (human wait, not counted) (QR-05)</text>
+<rect x="235" y="128" width="895" height="44" rx="6" class="okb"/><text x="245" y="148">Budget per incident (starting): USD 10 cloud or 20 GPU-min self-hosted, 100 tool calls, 30 model requests, 300k in / 64k out tokens.</text><text x="245" y="164">Each model call: 50k input, 180 s (setting), then 1 retry. Malformed output: 3 attempts (NFR-06, QR-03, QR-04, QR-06)</text>
+</g>
+<text x="20" y="200" class="lbl">Not to scale. Every value is provisional until the experiments measure it.</text>
+</svg>
+</div>
+<p class="cap">Figure 3. Nested limits for one incident. A time or budget limit stops the work and escalates to a human. An approval limit asks again or goes to the backup approver.</p>
+
+<!-- ============ 4.5 ============ -->
+<h2 id="p4-s5"><span class="sec">4.5</span>Acceptance criterion</h2>
+<p>An acceptance criterion is a pass or fail statement about the measurement. A requirement passes only when its criterion is true in its validation method. A requirement with no testable criterion is not a requirement yet.</p>
+
+<!-- ============ 4.6 ============ -->
+<h2 id="p4-s6"><span class="sec">4.6</span>Validation method</h2>
+<table>
+<tr><th>Method</th><th>What it is</th></tr>
+<tr><td><b>Simulation test</b></td><td>Simulate an incident in the dummy application (A, B, C from Artifact 3, or a seeded variant). Run it end to end, and check the outcome.</td></tr>
+<tr><td><b>Fault test</b></td><td>Inject a platform failure during a simulation run: stop a worker, the database, intake, or slow a source.</td></tr>
+<tr><td><b>Load test</b></td><td>Send many incidents or requests at the same time, and measure.</td></tr>
+<tr><td><b>Audit check</b></td><td>Inspect the audit record and timeline for required entries, or for forbidden actors.</td></tr>
+<tr><td><b>Leak scan</b></td><td>Search stored evidence, prompts, and outputs for seeded secrets and personal data.</td></tr>
+<tr><td><b>Drill</b></td><td>A planned exercise, for example a database restore, measured against the target.</td></tr>
+<tr><td><b>Metrics check</b></td><td>Read the platform's own metrics for the named values (NFR-11).</td></tr>
+</table>
+<div class="fig">
+<svg viewBox="0 0 1150 420" role="img" aria-label="Validation methods: the input or injected condition for each method, and the acceptance criterion that must be true">
+<defs><marker id="p4-v1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g class="md" font-weight="600"><text x="10" y="20">Method</text><text x="200" y="20">Input, fault or inspection</text><text x="600" y="20">Passes only if (acceptance criterion)</text></g>
+<g text-anchor="middle" class="md" font-weight="600">
+<rect x="10" y="32" width="160" height="44" rx="6" class="uc"/><text x="90" y="59">Simulation test</text>
+<rect x="10" y="84" width="160" height="96" rx="6" class="bad"/><text x="90" y="137">Fault test</text>
+<rect x="10" y="188" width="160" height="44" rx="6" class="uc"/><text x="90" y="215">Load test</text>
+<rect x="10" y="240" width="160" height="44" rx="6" class="hum"/><text x="90" y="267">Audit check</text>
+<rect x="10" y="292" width="160" height="44" rx="6" class="uc"/><text x="90" y="319">Leak scan</text>
+<rect x="10" y="344" width="160" height="44" rx="6" class="uc"/><text x="90" y="371">Drill</text>
+</g>
+<g class="md">
+<rect x="200" y="32" width="370" height="44" rx="6" class="box"/><text x="210" y="59">Simulate A, B and C in the dummy app, end to end</text>
+<rect x="200" y="84" width="370" height="44" rx="6" class="box"/><text x="210" y="111">Crash a worker; stop the database</text>
+<rect x="200" y="136" width="370" height="44" rx="6" class="box"/><text x="210" y="163">Slow the model; an engineer stops the run</text>
+<rect x="200" y="188" width="370" height="44" rx="6" class="box"/><text x="210" y="215">5 incidents at once; fill the queue (20)</text>
+<rect x="200" y="240" width="370" height="44" rx="6" class="box"/><text x="210" y="267">Inspect the audit record of every change</text>
+<rect x="200" y="292" width="370" height="44" rx="6" class="box"/><text x="210" y="319">Search evidence, prompts, outputs for seeds</text>
+<rect x="200" y="344" width="370" height="44" rx="6" class="box"/><text x="210" y="371">Restore the incident store from backup</text>
+<rect x="600" y="32" width="540" height="44" rx="6" class="okb"/><text x="610" y="51">A recovered; B cause ranks first; C "inconclusive", no cause</text><text x="610" y="67" class="lbl">FR-06, FR-08, FR-13</text>
+<rect x="600" y="84" width="540" height="44" rx="6" class="okb"/><text x="610" y="103">Resume, 0 duplicate actions; 0 writes, humans notified at 5 min</text><text x="610" y="119" class="lbl">NFR-02, NFR-03</text>
+<rect x="600" y="136" width="540" height="44" rx="6" class="okb"/><text x="610" y="155">Model timeout (180 s) + 1 retry, then escalate; stop within 10 s, 0 new writes</text><text x="610" y="171" class="lbl">NFR-12, QR-03, FR-14</text>
+<rect x="600" y="188" width="540" height="44" rx="6" class="okb"/><text x="610" y="207">3 run, 2 wait; the 21st queued incident goes to humans</text><text x="610" y="223" class="lbl">NFR-07, QR-07</text>
+<rect x="600" y="240" width="540" height="44" rx="6" class="okb"/><text x="610" y="259">0 changes without human approval; the actor is never the agent</text><text x="610" y="275" class="lbl">FR-11, FR-12</text>
+<rect x="600" y="292" width="540" height="44" rx="6" class="okb"/><text x="610" y="311">0 seeded secrets or personal data found</text><text x="610" y="327" class="lbl">NFR-08</text>
+<rect x="600" y="344" width="540" height="44" rx="6" class="okb"/><text x="610" y="363">Data lost at most 15 min (RPO); restore at most 4 h (RTO)</text><text x="610" y="379" class="lbl">NFR-09, deferred after V1</text>
+</g>
+<g class="ln">
+<path d="M170,54 H198" marker-end="url(#p4-v1)"/><path d="M170,106 H198" marker-end="url(#p4-v1)"/><path d="M170,158 H198" marker-end="url(#p4-v1)"/><path d="M170,210 H198" marker-end="url(#p4-v1)"/><path d="M170,262 H198" marker-end="url(#p4-v1)"/><path d="M170,314 H198" marker-end="url(#p4-v1)"/><path d="M170,366 H198" marker-end="url(#p4-v1)"/>
+<path d="M570,54 H598" marker-end="url(#p4-v1)"/><path d="M570,106 H598" marker-end="url(#p4-v1)"/><path d="M570,158 H598" marker-end="url(#p4-v1)"/><path d="M570,210 H598" marker-end="url(#p4-v1)"/><path d="M570,262 H598" marker-end="url(#p4-v1)"/><path d="M570,314 H598" marker-end="url(#p4-v1)"/><path d="M570,366 H598" marker-end="url(#p4-v1)"/>
+</g>
+<text x="10" y="410" class="lbl">Key examples only. The register gives the method and criterion for all 34 requirements. Numbers are provisional.</text>
+</svg>
+</div>
+<p class="cap">Figure 4. Validation methods. Each method uses a known input, a fault, or an inspection of records. The requirement passes only when its criterion is true.</p>
+
+<!-- ============ 4.7 ============ -->
+<h2 id="p4-s7"><span class="sec">4.7</span>Related milestone</h2>
+<p class="qs">Provisional milestones. Layer 13 (implementation plan) confirms them (L4-A2).</p>
+<div class="fig">
+<svg viewBox="0 0 1150 150" role="img" aria-label="Milestone sequence">
+<defs><marker id="p4-m1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<g text-anchor="middle" class="sm">
+<rect x="10" y="20" width="200" height="80" rx="8" class="box"/><text x="110" y="42" font-weight="600" class="md">MS1 Intake and record</text><text x="110" y="60">FR-01 to 03, FR-15</text><text x="110" y="74">NFR-01, NFR-04, NFR-11</text><text x="110" y="88">QR-01, QR-02</text>
+<rect x="240" y="20" width="200" height="80" rx="8" class="uc"/><text x="340" y="42" font-weight="600" class="md">MS2 Diagnosis</text><text x="340" y="60">FR-04 to FR-08</text><text x="340" y="74">NFR-08, NFR-12</text><text x="340" y="88">QR-03, QR-04, QR-06</text>
+<rect x="470" y="20" width="200" height="80" rx="8" class="okb"/><text x="570" y="42" font-weight="600" class="md">MS3 Recovery path</text><text x="570" y="60">FR-11 to FR-14</text><text x="570" y="74">NFR-05, NFR-06</text><text x="570" y="88">QR-05</text>
+<rect x="700" y="20" width="200" height="80" rx="8" class="fx"/><text x="800" y="42" font-weight="600" class="md">MS4 Fix phase</text><text x="800" y="60">FR-09, FR-10</text><text x="800" y="74" class="lbl">patch, sandbox tests</text><text x="800" y="88" class="lbl">(Should)</text>
+<rect x="930" y="20" width="210" height="80" rx="8" class="hum"/><text x="1035" y="42" font-weight="600" class="md">MS5 Hardening</text><text x="1035" y="60">NFR-02, NFR-03, NFR-07</text><text x="1035" y="74">NFR-09 (after V1), NFR-10</text><text x="1035" y="88">QR-07</text>
+</g>
+<g class="ln"><path d="M210,60 H238" marker-end="url(#p4-m1)"/><path d="M440,60 H468" marker-end="url(#p4-m1)"/><path d="M670,60 H698" marker-end="url(#p4-m1)"/><path d="M900,60 H928" marker-end="url(#p4-m1)"/></g>
+<text x="10" y="130" class="lbl">MS3 ends with the reference scenario recovered end to end (Artifact 1 demo, phase 1). MS4 adds the permanent fix (demo, phase 2).</text>
+</svg>
+</div>
+<p class="cap">Figure 5. Provisional milestones and the requirements that each one delivers.</p>
+
+<!-- ============ Register ============ -->
+<h2 id="p4-s8">Requirements register</h2>
+<p class="qs">All 34 requirements, each with the seven fields (4.1 to 4.7).</p>
+<div class="tw"><table class="reg">
+<tr><th>4.1 ID</th><th>4.2 Description</th><th>4.3 Priority</th><th>4.4 Measurement</th><th>4.5 Acceptance criterion</th><th>4.6 Validation method</th><th>4.7 Milestone</th></tr>
+<tr class="grp"><td colspan="7">Functional requirements</td></tr>
+<tr><td>FR-01<br><span class="L D">Decision</span></td><td>The platform must start an incident from an alert event <b>or</b> from an engineer's submission through the CLI, the HTTP API, or the dashboard. Then it runs: validate, group, find owner, collect evidence, hypotheses, propose revert, review, approval, apply, verify, close. The fix phase starts when the diagnosis is accepted and runs at the same time as recovery.</td><td><span class="P Pm">Must</span></td><td>Sequence of states reached</td><td>MS1: incident A, submitted by API, reaches the intake states. MS3 and MS4: incident A reaches every state; the fix states run at the same time as recovery.</td><td>Simulation test</td><td>MS1</td></tr>
+<tr><td>FR-02<br><span class="L F">Fixed requirement</span></td><td>Alerts with the same key (service, alert rule, open incident) must join one incident. A duplicate becomes evidence. It never starts a second investigation.</td><td><span class="P Pm">Must</span></td><td>Investigations created for N identical alerts</td><td>10 identical alerts create exactly 1 investigation.</td><td>Simulation test</td><td>MS1</td></tr>
+<tr><td>FR-03<br><span class="L D">Decision</span></td><td>An incident must have: service (in the ownership list), alert or symptom, start time, environment. A missing field is rejected with a reason. An unmapped service goes to the fallback owner (the platform team on-call).</td><td><span class="P Pm">Must</span></td><td>Response code and reason; owner assigned</td><td>No service: 4xx with a reason. Unmapped service: fallback owner assigned.</td><td>Simulation test</td><td>MS1</td></tr>
+<tr><td>FR-04<br><span class="L F">Fixed requirement</span></td><td>The platform must collect evidence from each source through its adapter, in parallel, with a timeout for each source. A failed source is marked "missing" and lowers the confidence. Every item has a provenance entry.</td><td><span class="P Pm">Must</span></td><td>Sources marked missing; provenance entries</td><td>Incident C completes, with 3 sources marked missing or partial (logs, traces, config history, as in A3 Incident C). Every evidence item has a provenance entry.</td><td>Simulation test, audit check</td><td>MS2</td></tr>
+<tr><td>FR-05<br><span class="L F">Fixed requirement</span></td><td>Each hypothesis must be a record: statement, supporting evidence IDs, contradicting evidence IDs, confidence, status (open, ruled_out, confirmed).</td><td><span class="P Pm">Must</span></td><td>Hypothesis records and their links</td><td>Incident A gives at least 1 hypothesis with linked evidence.</td><td>Simulation test</td><td>MS2</td></tr>
+<tr><td>FR-06<br><span class="L F">Fixed requirement</span></td><td>The platform must check fixed rules first (System 1). If no rule decides, it reasons over the evidence with a rubric (System 2). The output is a ranked list of hypotheses.</td><td><span class="P Pm">Must</span></td><td>Rank of the correct cause; top-1 accuracy</td><td>Incidents A and B: correct cause ranks first. Larger simulation set: top-1 accuracy at least 80% <span class="pv">provisional</span>.</td><td>Simulation test (Layer 12 for the larger set)</td><td>MS2</td></tr>
+<tr><td>FR-07<br><span class="L F">Fixed requirement</span></td><td>The platform must compare contradicting evidence first (one solid contradiction rules a hypothesis out), then supporting evidence. An unresolved conflict must escalate.</td><td><span class="P Pm">Must</span></td><td>Outcome on a seeded conflict</td><td>The seeded-conflict simulation escalates.</td><td>Simulation test</td><td>MS2</td></tr>
+<tr><td>FR-08<br><span class="L F">Fixed requirement</span></td><td>An inconclusive result must say so, and list what was checked, what is missing, and weak hints. It must never show a guessed cause.</td><td><span class="P Pm">Must</span></td><td>Result type and its content</td><td>Incident C returns "inconclusive" with the missing list, and no cause.</td><td>Simulation test</td><td>MS2</td></tr>
+<tr><td>FR-09<br><span class="L D">Decision</span></td><td>When the diagnosis is accepted, the platform must write a minimal patch and a test that reproduces the fault, on a branch.</td><td><span class="P Ps">Should</span></td><td>Reproduction test result before and after the patch</td><td>Incident B: the test fails without the patch and passes with it.</td><td>Simulation test</td><td>MS4</td></tr>
+<tr><td>FR-10<br><span class="L D">Decision</span></td><td>The platform must test a patch in the sandbox (a folder for each incident): reproduction test, existing test suite, and simulated traffic. The platform kills a sandbox run at the hard cap of 120 s for each run (system setting <code>sandbox_hard_cap_seconds</code>) <span class="pv">provisional</span>.</td><td><span class="P Ps">Should</span></td><td>Sandbox test report</td><td>All three test sets pass before a fix is proposed.</td><td>Simulation test</td><td>MS4</td></tr>
+<tr><td>FR-11<br><span class="L F">Fixed requirement</span></td><td>Every production change must pass, in this order: policy checks, review by a different model, and approval by a human (on-call or service owner). The approver merges a fix PR. Silence is never approval. A timeout goes to the backup approver.</td><td><span class="P Pm">Must</span></td><td>Changes without a recorded human approval</td><td>0 changes reach production without a recorded human approval.</td><td>Audit check, simulation test</td><td>MS3</td></tr>
+<tr><td>FR-12<br><span class="L D">Decision</span></td><td>Only the pipeline (a redeploy of an approved artifact, or the deploy of a fix that the human approver merged) or a config-store version restore must execute an approved change. The agent never does. Each execution is recorded with its undo path.</td><td><span class="P Pm">Must</span></td><td>Actor of each production change; undo path present</td><td>Actor is always the pipeline or the config store, never the agent. Every execution has an undo path.</td><td>Audit check</td><td>MS3</td></tr>
+<tr><td>FR-13<br><span class="L D">Decision</span></td><td>The platform must verify recovery with the alert's own condition for a set period. The level before the incident is recorded for the human.</td><td><span class="P Pm">Must</span></td><td>The alert's query against its threshold over the period</td><td>Incident A is "Recovered" only after the alert's condition stays clear for the full period <span class="pv">period: the larger of 10 min and twice the alert's <code>for</code> (Layer 11)</span>.</td><td>Simulation test</td><td>MS3</td></tr>
+<tr><td>FR-14<br><span class="L D">Decision</span></td><td>The incident submitter or the approver must be able to stop or take over an investigation at any step. The stop is a signal. The platform does not wait for the running step. It cancels the running activities at once (model request, tool call, code run, sandbox run, merge detection, verification, approval wait), releases locks, records who and why, and hands over the record. One exception: a production write already applying is never cancelled. It finishes and is verified, and the incident then goes to escalated. Second exception: while PostgreSQL is down, the platform cannot record a stop. Cancel and take-over then return 503 with <code>Retry-After</code>, and the human sends them again when PostgreSQL is back. Nothing new runs during the outage, because the whole platform stops (A8 8.10).</td><td><span class="P Pm">Must</span></td><td>Time to stop; new writes after the stop</td><td>Stopped within 10 s, with 0 new writes after the stop.</td><td>Fault test</td><td>MS3</td></tr>
+<tr><td>FR-15<br><span class="L F">Fixed requirement</span></td><td>The platform must show a timeline of every read, claim, decision, and action, with timestamp, actor, and evidence link, through the CLI, the API, and the dashboard.</td><td><span class="P Pm">Must</span></td><td>Actions present in the timeline</td><td>MS1: every intake action of incident A appears in the timeline. MS3 and MS4: every recovery and fix action appears in the timeline.</td><td>Audit check</td><td>MS1</td></tr>
+<tr class="grp"><td colspan="7">Non-functional requirements</td></tr>
+<tr><td>NFR-01<br><span class="L F">Fixed requirement</span></td><td>Intake (webhook listener and API) must be available. A webhook sent during a short outage must still be accepted on retry.</td><td><span class="P Pm">Must</span></td><td>Monthly availability; incidents from a retried alert</td><td>Availability at least 99.9% per month <span class="pv">provisional</span>. A 2-minute outage gives exactly 1 incident after the retry.</td><td>Fault test, metrics</td><td>MS1</td></tr>
+<tr><td>NFR-02<br><span class="L F">Fixed requirement</span></td><td>Each step must be saved when it completes. After a worker crash, work must resume from the last completed step, with no write applied twice.</td><td><span class="P Pm">Must</span></td><td>Run completion; duplicate actions</td><td>The run completes, with 0 duplicate actions in the audit record.</td><td>Fault test</td><td>MS5</td></tr>
+<tr><td>NFR-03<br><span class="L F">Fixed requirement</span></td><td>If the database is down, active investigations must pause. No production change is applied unless its audit record is saved first. They resume when the database returns. After 5 minutes, humans are notified by a path that does not need the database.</td><td><span class="P Pm">Must</span></td><td>Writes during the outage; time to notify</td><td>0 writes during the outage; resume afterwards; notification at 5 min <span class="pv">provisional</span>.</td><td>Fault test</td><td>MS5</td></tr>
+<tr><td>NFR-04<br><span class="L F">Fixed requirement</span></td><td>Acknowledgement latency (alert timestamp to incident record created and owner notified) must be measured and bounded.</td><td><span class="P Pm">Must</span></td><td>p95 acknowledgement latency</td><td>p95 at most 30 s; an alert fires above 60 s <span class="pv">provisional</span>.</td><td>Load test, metrics</td><td>MS1</td></tr>
+<tr><td>NFR-05<br><span class="L F">Fixed requirement</span></td><td>The platform must stop and escalate at each time limit: phase 1, investigation, and whole incident (human waits not counted).</td><td><span class="P Pm">Must</span></td><td>Elapsed time at escalation</td><td>Escalation at 5 min, 20 min, and 90 min <span class="pv">provisional</span>.</td><td>Simulation test (stuck simulation)</td><td>MS3</td></tr>
+<tr><td>NFR-06<br><span class="L F">Fixed requirement</span></td><td>The platform must stop and escalate when an incident reaches its budget: money or GPU-minutes, tool calls, model requests, or tokens.</td><td><span class="P Pm">Must</span></td><td>Money or GPU-minutes, tool calls, model requests, tokens for each incident</td><td>Stops at USD 10 (cloud providers, default) or 20 GPU-minutes (self-hosted), at 100 tool calls, at 30 model requests, or at the token caps (QR-06). Starting values; updated from experiments.</td><td>Simulation test (runaway simulation)</td><td>MS3</td></tr>
+<tr><td>NFR-07<br><span class="L F">Fixed requirement</span></td><td>The platform must run a configurable number of investigations at once, and queue the rest by severity, then age. Recovery work must pre-empt fix-phase work.</td><td><span class="P Pm">Must</span></td><td>Active count; order of the queue; pre-emption</td><td>5 incidents at once: 3 run, 2 wait. A new SEV1 takes the slot of a fix-phase job.</td><td>Load test</td><td>MS5</td></tr>
+<tr><td>NFR-08<br><span class="L F">Fixed requirement</span></td><td>The platform must remove secrets and personal data before evidence is stored, shown, or sent to a model. It must never read secret values.</td><td><span class="P Pm">Must</span></td><td>Occurrences of seeded secrets and personal data</td><td>0 occurrences in stored evidence, prompts, and outputs.</td><td>Leak scan</td><td>MS2</td></tr>
+<tr><td>NFR-09<br><span class="L D">Decision</span></td><td>The incident store, with the append-only audit record, must be backed up and restorable.</td><td><span class="P Ps">Should</span></td><td>Data lost (RPO); time to restore (RTO)</td><td>RPO at most 15 min; RTO at most 4 h <span class="pv">provisional</span>. The restore drill is deferred after V1 (A12 §12.6).</td><td>Drill</td><td>MS5</td></tr>
+<tr><td>NFR-10<br><span class="L F">Fixed requirement</span></td><td>A full platform outage must be tolerable, because humans keep the normal process. The platform's own failure must alert humans.</td><td><span class="P Ps">Should</span></td><td>Outage duration; time to self-alert</td><td>Outage at most 4 h <span class="pv">provisional</span>; self-alert within 5 min.</td><td>Fault test</td><td>MS5</td></tr>
+<tr><td>NFR-11<br><span class="L F">Fixed requirement</span></td><td>The platform must expose the duration of each step (intake, each source, each model call, review, approval wait, deploy, verify), queue wait, tokens, money or GPU-minutes, tool calls, and retries, per incident and as p50 and p95.</td><td><span class="P Pm">Must</span></td><td>Metrics present</td><td>MS1: the intake, queue wait and budget metrics exist for a simulation run. MS3 and MS4: all listed metrics exist, including approval wait, deploy and verify.</td><td>Simulation test, metrics</td><td>MS1</td></tr>
+<tr><td>NFR-12<br><span class="L D">Decision</span></td><td>For a degraded dependency, the platform must use a timeout for each call, bounded retries with backoff. It marks evidence partial and lowers confidence. There is no automatic fallback between model providers. If the model service is down or slow after the retries, the incident halts and escalates.</td><td><span class="P Pm">Must</span></td><td>Run outcome with a slow source</td><td>The run completes, marked "partial". A slow model escalates.</td><td>Fault test</td><td>MS2</td></tr>
+<tr class="grp"><td colspan="7">Quantified requirements</td></tr>
+<tr><td>QR-01<br><span class="L D">Decision</span></td><td>API intake must answer fast. It only validates, saves, publishes, and returns the incident ID.</td><td><span class="P Pm">Must</span></td><td>p95 intake latency</td><td>p95 at most 200 ms <span class="pv">provisional</span>.</td><td>Load test</td><td>MS1</td></tr>
+<tr><td>QR-02<br><span class="L D">Decision</span></td><td>An accepted incident's event must become available to workers fast.</td><td><span class="P Pm">Must</span></td><td>p95 accepted-to-available time</td><td>p95 at most 1 s <span class="pv">provisional</span>.</td><td>Load test</td><td>MS1</td></tr>
+<tr><td>QR-03<br><span class="L D">Decision</span></td><td>One model call must not run too long.</td><td><span class="P Pm">Must</span></td><td>Model-call duration</td><td>At most the <code>model_request</code> timeout (system setting, default 180 s), then 1 retry, then escalate <span class="pv">provisional</span>.</td><td>Fault test</td><td>MS2</td></tr>
+<tr><td>QR-04<br><span class="L D">Decision</span></td><td>The platform must limit attempts after malformed model output. Each retry gets the parse error.</td><td><span class="P Pm">Must</span></td><td>Attempts for each step</td><td>At most 3 attempts, then escalate. Each attempt counts toward the budget <span class="pv">provisional</span>.</td><td>Simulation test (malformed output)</td><td>MS2</td></tr>
+<tr><td>QR-05<br><span class="L D">Decision</span></td><td>An approval request must expire, and must go to the backup approver when there is no answer.</td><td><span class="P Pm">Must</span></td><td>Validity time; time to backup</td><td>Revert approval valid 30 min, then re-check and ask again. Fix approval valid 24 h. Backup after 10 min (SEV1) or 15 min (others) for a recovery; for a fix, at 2 h re-notify the approver and add the backup approver (<span class="pv">provisional</span>).</td><td>Simulation test</td><td>MS3</td></tr>
+<tr><td>QR-06<br><span class="L D">Decision</span></td><td>Each incident must have cumulative token caps, and each call a context cap.</td><td><span class="P Pm">Must</span></td><td>Tokens for each incident and each call</td><td>Starting values: 300k input, 64k output for each incident; 50k input for each call (A10 10.5, revised 2026-11-27). Final value = measured baseline &times; 1.5 <span class="pv">provisional</span>.</td><td>Simulation test, metrics</td><td>MS2</td></tr>
+<tr><td>QR-07<br><span class="L D">Decision</span></td><td>The platform must limit active investigations and the queue. When the queue is full, a new incident goes to humans and is not dropped.</td><td><span class="P Pm">Must</span></td><td>Active count; queue length; overflow handling</td><td>3 active; queue at most 20; the 21st queued incident goes to humans, marked "not processed by the platform" <span class="pv">provisional</span>.</td><td>Load test</td><td>MS5</td></tr>
+</table></div>
+
+<!-- ============ Acceptance ============ -->
+<div class="pager"><a class="prev" href="part-03.html"><small>Previous</small>Part 3. Incident and Evidence Catalog</a><a class="next" href="part-05.html"><small>Next</small>Part 5. Threat Model</a></div></main></div>
+<div class="lb" hidden></div><script src="assets/site.js"></script></body></html>

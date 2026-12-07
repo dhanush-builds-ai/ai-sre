@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI SRE Blueprint: From alert to approved, verified recovery: a design spec for an AI SRE</title><meta name="description" content="A 13-part design spec for an AI SRE: requirements, threat model, architecture, data, workflows, agent design, safe remediation and evaluation. 107 diagrams. The agent never touches production.">
+<meta property="og:type" content="website"><meta property="og:title" content="AI SRE Blueprint: From alert to approved, verified recovery: a design spec for an AI SRE"><meta property="og:description" content="A 13-part design spec for an AI SRE: requirements, threat model, architecture, data, workflows, agent design, safe remediation and evaluation. 107 diagrams. The agent never touches production.">
+<meta property="og:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png"><meta property="og:url" content="https://dhanush-builds-ai.github.io/ai-sre/">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="AI SRE Blueprint: From alert to approved, verified recovery: a design spec for an AI SRE"><meta name="twitter:description" content="A 13-part design spec for an AI SRE: requirements, threat model, architecture, data, workflows, agent design, safe remediation and evaluation. 107 diagrams. The agent never touches production."><meta name="twitter:image" content="https://dhanush-builds-ai.github.io/ai-sre/assets/og.png">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('theme')||'dark';document.documentElement.dataset.theme=t}catch(e){}</script>
+<link rel="stylesheet" href="assets/spec.css"><link rel="stylesheet" href="assets/site.css"></head>
+<body class="home"><header class="top"><button class="navbtn" aria-label="Menu">&#9776;</button>
+<a class="brand" href="index.html"><span class="logo">&#9672;</span> AI SRE Blueprint</a>
+<span class="sp"></span><a class="gh" href="https://github.com/dhanush-builds-ai/ai-sre">GitHub</a><button class="theme" aria-label="Toggle dark mode">&#9680;</button></header>
+<section class="hero"><div class="in"><span class="badge">Design complete &middot; implementation not started</span>
+<h1>AI SRE Blueprint</h1><p class="lead">From alert to approved, verified recovery: a design spec for an AI SRE.</p>
+<p class="cta"><a class="btn" href="part-01.html">Start reading</a><a class="btn alt" href="https://github.com/dhanush-builds-ai/ai-sre">View on GitHub</a></p>
+<div class="stats"><div><b>13</b><span>parts</span></div><div><b>107</b><span>diagrams</span></div><div><b>34</b><span>requirements</span></div><div><b>22</b><span>abuse cases</span></div><div><b>27</b><span>security controls</span></div><div><b>11</b><span>architecture decisions</span></div></div></div></section>
+<main class="land"><h2>Four rules the whole design follows</h2><div class="cards"><div class=card><h3>The agent never touches production</h3><p>It holds no production credentials. Every write goes through checks and human approval that run outside the agent.</p></div><div class=card><h3>A human approves every change</h3><p>A fix is a pull request that a human merges. A recovery redeploys the last known-good artifact or restores the previous config.</p></div><div class=card><h3>Recovery is verified</h3><p>Success means the alert's own condition clears for the whole watch window. A claim without data is never recorded.</p></div><div class=card><h3>A human can always stop it</h3><p>Cancel and take-over stop an incident within 10 seconds. Silence is never approval.</p></div></div>
+<h2>The product on one page</h2><div class="fig">
+<svg viewBox="0 0 1100 474" role="img" aria-label="Overview of the product: people, the two incident phases, the guardrails, the success measures and the non-goals">
+<defs><marker id="p1-a0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" class="ac"/></marker></defs>
+<text x="10" y="22" class="md" font-weight="600">Trigger and people (1.2)</text>
+<g class="sm">
+<rect x="10" y="34" width="200" height="46" rx="6" class="box"/><text x="20" y="53">Monitoring sends an alert</text><text x="20" y="69" class="lbl">(email, chat, or ticket)</text>
+<rect x="10" y="96" width="200" height="82" rx="6" class="box"/><text x="20" y="114" font-weight="600">Owner list (maintained)</text><text x="20" y="129">service &#8594; owning team</text><text x="20" y="143">&#8594; manager &#8594; members,</text><text x="20" y="157">plus the on-call schedule</text><text x="20" y="171" class="lbl">Change author: evidence only</text>
+<rect x="10" y="194" width="200" height="110" rx="6" class="hum"/><text x="20" y="212" font-weight="600">Approver (one of two)</text><text x="20" y="227">on-call engineer OR</text><text x="20" y="241">service owner</text><text x="20" y="255">Backup approver if no</text><text x="20" y="269">answer in the set time</text><text x="20" y="283">Can be the change author</text><text x="20" y="297">Confirms severity (no wait)</text>
+<rect x="10" y="320" width="200" height="46" rx="6" class="box"/><text x="20" y="339">Engineering management</text><text x="20" y="355" class="lbl">reads the outcome measures</text>
+</g>
+<path class="ln" d="M210,57 H220 V124 H235" marker-end="url(#p1-a0)"/>
+
+<rect x="226" y="34" width="654" height="380" rx="10" fill="none" stroke="var(--line)" stroke-width="1.5"/>
+<text x="553" y="52" text-anchor="middle" class="md" font-weight="600">AI SRE platform (V1)</text>
+<text x="553" y="68" text-anchor="middle" class="lbl">Reads the affected and related services. Writes only 2 actions. Each needs human approval and has an undo path.</text>
+<text x="237" y="90" class="md" font-weight="600">Phase 1: recover the service</text><text x="420" y="90" class="lbl">revert = last known-good version, or previous config version</text>
+<g class="sm" text-anchor="middle">
+<rect x="237" y="98" width="92" height="52" rx="6" class="uc"/><text x="283" y="120">Group alerts,</text><text x="283" y="134">find owner</text>
+<rect x="345" y="98" width="92" height="52" rx="6" class="uc"/><text x="391" y="113">Collect</text><text x="391" y="126">evidence;</text><text x="391" y="139">remove secrets</text>
+<rect x="453" y="98" width="92" height="52" rx="6" class="uc"/><text x="499" y="113">Propose revert,</text><text x="499" y="126">evidence and</text><text x="499" y="139">confidence</text>
+<rect x="561" y="98" width="92" height="52" rx="6" class="uc"/><text x="607" y="113">Review by a</text><text x="607" y="126">different</text><text x="607" y="139">model</text>
+<rect x="669" y="98" width="92" height="52" rx="6" class="hum"/><text x="715" y="120">Human</text><text x="715" y="134">approves</text>
+<rect x="777" y="98" width="92" height="52" rx="6" class="okb"/><text x="823" y="113">Apply revert,</text><text x="823" y="126">verify same</text><text x="823" y="139">signals</text>
+</g>
+<g class="ln"><path d="M329,124 H343" marker-end="url(#p1-a0)"/><path d="M437,124 H451" marker-end="url(#p1-a0)"/><path d="M545,124 H559" marker-end="url(#p1-a0)"/><path d="M653,124 H667" marker-end="url(#p1-a0)"/><path d="M761,124 H775" marker-end="url(#p1-a0)"/>
+</g>
+<text x="295" y="182" class="md" font-weight="600">Phase 2: permanent fix (runs at the same time as recovery)</text>
+<g class="sm" text-anchor="middle">
+<rect x="237" y="188" width="92" height="52" rx="6" class="uc"/><text x="283" y="210">Find the</text><text x="283" y="224">root cause</text>
+<rect x="345" y="188" width="92" height="52" rx="6" class="uc"/><text x="391" y="210">Propose</text><text x="391" y="224">permanent fix</text>
+<rect x="453" y="188" width="92" height="52" rx="6" class="uc"/><text x="499" y="203">Prove fix in a</text><text x="499" y="216">non-production</text><text x="499" y="229">copy</text>
+<rect x="561" y="188" width="92" height="52" rx="6" class="uc"/><text x="607" y="203">Review by a</text><text x="607" y="216">different</text><text x="607" y="229">model</text>
+<rect x="669" y="188" width="92" height="52" rx="6" class="hum"/><text x="715" y="203">Human</text><text x="715" y="216">approves or</text><text x="715" y="229">rejects</text>
+<rect x="777" y="188" width="92" height="56" rx="6" class="okb"/><text x="823" y="200">Human merges,</text><text x="823" y="212">pipeline</text><text x="823" y="224">deploys fix,</text><text x="823" y="236">verify, close</text>
+</g>
+<g class="ln"><path d="M329,214 H343" marker-end="url(#p1-a0)"/><path d="M437,214 H451" marker-end="url(#p1-a0)"/><path d="M545,214 H559" marker-end="url(#p1-a0)"/><path d="M653,214 H667" marker-end="url(#p1-a0)"/><path d="M761,214 H775" marker-end="url(#p1-a0)"/>
+<path d="M869,214 H894" marker-end="url(#p1-a0)"/></g>
+<g class="sm" text-anchor="middle">
+<rect x="237" y="256" width="632" height="58" rx="6" class="bad"/><text x="553" y="274">Any step can escalate to a human, with an explanation: thin evidence, review rejects, no approval in time,</text><text x="553" y="288">errors persist, or a time, step, or cost limit is hit. A failed fix leaves the service recovered.</text><text x="553" y="304" font-weight="600">No change to revert (for example, out of memory or a network fault): diagnose, recommend an action, escalate.</text>
+<rect x="237" y="322" width="632" height="26" rx="6" class="hum"/><text x="553" y="339">A human can stop the platform or take over at any step. Silence is never approval.</text>
+<rect x="237" y="356" width="632" height="44" rx="6" class="box"/><text x="553" y="374">Provenance record: one per incident, add-only, kept after close. Every claim links to its source.</text><text x="553" y="390">Secrets: name and fingerprint only. Secrets and personal data are removed before any store or model.</text>
+</g>
+
+<g class="sm">
+<rect x="896" y="34" width="194" height="196" rx="6" class="okb"/><text x="906" y="52" class="md" font-weight="600">Success (1.6)</text>
+<text x="906" y="70">Recovery proof: the alert's</text><text x="906" y="84">own condition is clear for</text><text x="906" y="98">the whole watch window.</text>
+<text x="906" y="132" font-weight="600">Outcome measures</text><text x="906" y="146">time to recover, time to</text><text x="906" y="160">diagnose, diagnosis accuracy,</text><text x="906" y="174">on-call time saved, cost per</text><text x="906" y="188">incident, wrong-change rate,</text><text x="906" y="202">escalation rate.</text><text x="906" y="220" class="lbl">Baseline and targets: not set</text>
+<rect x="896" y="244" width="194" height="156" rx="6" class="bad"/><text x="906" y="262" class="md" font-weight="600">Never (1.7)</text>
+<text x="906" y="279">change production unapproved</text><text x="906" y="293">leak secrets or sensitive data</text><text x="906" y="307">write to another service</text><text x="906" y="321">delete data</text><text x="906" y="335">silence alerts or monitoring</text><text x="906" y="349">change access or permissions</text><text x="906" y="363">claim success, not verified</text><text x="906" y="377">apply a change with no undo</text><text x="906" y="391">take silence as approval</text>
+</g>
+<rect x="10" y="392" width="200" height="56" rx="6" class="box"/><g class="sm"><text x="20" y="410" font-weight="600">Not (1.7)</text><text x="20" y="425">an alert system, a replacement</text><text x="20" y="439">for engineers, or autonomous</text></g>
+<text x="10" y="466" class="lbl">Blue = platform work. Yellow = human decision. Green = verified result. Red = escalation or forbidden action. Outline = input or record.</text>
+</svg>
+</div>
+<p class="cap">Figure 1. The product at a glance. The platform starts recovery and a permanent fix at the same time. A human approves every production change.</p>
+<h2>Pick a reading path</h2><div class="cards three"><div class=card><h3>5-minute read</h3><p>The idea and the main diagrams.</p><ol><li><a href="part-01.html">Part 1. Product at a glance</a></li><li><a href="part-06.html">Part 6. Architecture</a></li><li><a href="part-11.html">Part 11. Safe remediation</a></li></ol></div><div class=card><h3>Engineer</h3><p>Build it.</p><ol><li><a href="part-06.html">Part 6. Architecture</a></li><li><a href="part-07.html">Part 7. Data and API</a></li><li><a href="part-08.html">Part 8. Workflows</a></li><li><a href="part-09.html">Part 9. Agent</a></li><li><a href="part-13.html">Part 13. Plan</a></li></ol></div><div class=card><h3>Security reviewer</h3><p>Check the trust boundaries.</p><ol><li><a href="part-05.html">Part 5. Threat model</a></li><li><a href="part-06.html">Part 6. Architecture</a></li><li><a href="part-11.html">Part 11. Safe remediation</a></li><li><a href="part-12.html">Part 12. Evaluation</a></li></ol></div></div>
+<h2>All 13 parts</h2><div class="pgrid"><a class="pcard" href="part-01.html"><b>01</b><h3>Product Requirements Document</h3><p>Alerts already work. The unsolved cost is what happens after the alert.</p></a><a class="pcard" href="part-02.html"><b>02</b><h3>Scope and Constraints Document</h3><p>V1 scope: Python only, one tenant, a dummy app, and hard budgets.</p></a><a class="pcard" href="part-03.html"><b>03</b><h3>Incident and Evidence Catalog</h3><p>How software fails and what an engineer checks. The ground truth for tests.</p></a><a class="pcard" href="part-04.html"><b>04</b><h3>Requirements Specification</h3><p>34 requirements, each with a measure and a pass or fail criterion.</p></a><a class="pcard" href="part-05.html"><b>05</b><h3>Threat Model</h3><p>Every input the model reads is untrusted. Controls come before any action.</p></a><a class="pcard" href="part-06.html"><b>06</b><h3>System Architecture Document</h3><p>A modular monolith in four containers. Approvals are signed outside the agent.</p></a><a class="pcard" href="part-07.html"><b>07</b><h3>Data and Interface Specification</h3><p>Schemas, API, events, outbox and idempotency rules.</p></a><a class="pcard" href="part-08.html"><b>08</b><h3>Workflow Specification</h3><p>A durable state machine with retries, approval waits and cancel within 10 s.</p></a><a class="pcard" href="part-09.html"><b>09</b><h3>Agent Design Specification</h3><p>A coordinator with read-only tools. Every hypothesis cites its evidence.</p></a><a class="pcard" href="part-10.html"><b>10</b><h3>Inference and Retrieval Specification</h3><p>One inference gateway, two providers, and a reviewer model that differs.</p></a><a class="pcard" href="part-11.html"><b>11</b><h3>Safe Remediation Specification</h3><p>Patch schema, sandbox, signed approval, and verified recovery.</p></a><a class="pcard" href="part-12.html"><b>12</b><h3>Reliability and Evaluation Specification</h3><p>Metrics, tracing, evaluation and failure drills.</p></a><a class="pcard" href="part-13.html"><b>13</b><h3>Complete Implementation Plan</h3><p>Repository structure, milestones and the test plan.</p></a></div>
+<p class="foot">Reference scenario for every part: a deployment changes a config value, the Python web app returns HTTP 500 errors, and monitoring detects it. V1 runs against a dummy application with simulated failures. It uses no real incident data.</p></main>
+<div class="lb" hidden></div><script src="assets/site.js"></script></body></html>
