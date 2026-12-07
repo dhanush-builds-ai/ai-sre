@@ -45,6 +45,7 @@ Focus: understand the domain before designing the automation. Describe how softw
 | Q3.36 | C | (this session) | *(Team accepted:)* if the monitoring provider is unavailable, continue with the sources that still work, mark the evidence as incomplete, lower the confidence, and escalate if a critical source is missing. (Same idea as the Layer 2 inference-outage rule: never guess.) | None | 3.10 Expected escalation |
 | Q3.37 | C | (this session) | *(Team accepted:)* stop and escalate when every source is checked and no hypothesis passes the rubric, when evidence conflicts, or when the time limit is reached (Layer 2: 20 minutes). Links to Artifact 1's System 1 / System 2 gate. | Exact rubric — Dhanush, Layer 9 | 3.10 |
 | Review 2026-11-21: data source (from A2) | C | (this session) | Incidents A, B and C are failures simulated in the dummy application (`shop-api`, `orders`), not synthetic fixtures. The loop limit shows 100 tool calls. (Dhanush, 2026-11-21) | — | Figures 1, 4, 5; Appendix |
+| D5 `orders` in the testbed | C | owner decision 2026-12-07 | **Decision (Dhanush):** `shop-api` and `orders` share the testbed repository; each has its own pipeline. L2-A1 status updated. | None | Validation status, Changes after review |
 
 ## Findings forwarded as constraints while building Artifact 3 (confirmed by team; Layer 3 does not design the platform — review M9)
 
@@ -56,10 +57,10 @@ Focus: understand the domain before designing the automation. Describe how softw
 
 | # | Assumption | Owner | Validate when |
 |---|---|---|---|
-| L3-A2 | Rough SLO and severity for the reference app: **SLO** 99.9% of requests succeed (rolling 30 days); p95 latency < 300 ms. **Incident** declared when the error rate is above 2% or p95 above 1 s for more than 5 minutes. **SEV1**: error rate ≥ 50%, or no successful responses, or a core function (payments) down. **SEV2**: error rate 5–50%, or p95 > 2 s. **SEV3**: error rate 2–5%, or p95 1–2 s, or few users affected | Dhanush | Layer 4 (quantified requirements); tune on fixtures |
+| L3-A2 | Rough SLO and severity for the reference app: **SLO** 99.9% of requests succeed (rolling 30 days); p95 latency < 300 ms. **Incident** declared when the error rate is above 2% or p95 above 1 s for more than 5 minutes. **SEV1**: error rate ≥ 50%, or no successful responses, or a core function (payments) down. **SEV2**: error rate 5–50%, or p95 > 2 s. **SEV3**: error rate 2–5%, or p95 1–2 s, or few users affected | Dhanush | Layer 4 (quantified requirements); tune on the simulated failures |
 | L3-A3 | Rough escalation path: primary on-call → secondary on-call after 15 min without acknowledgement → service owner after 30 min without mitigation (SEV1: 15 min) → incident commander for SEV1 | Dhanush | Layer 11 |
 | L3-A4 | The three modelled incidents (A, B, C) are realistic enough to serve as the synthetic fixtures for V1 (Artifact 2) | Dhanush | Layer 12 |
-| L3-A1 | The reference app is a Python web app behind a load balancer and reverse proxy, with a database | Dhanush | Section E (incident modelling) |
+| L3-A1 | The reference app is a Python web app behind a load balancer and reverse proxy, with a database | Dhanush | When the dummy application is built |
 
 ## Where Claude and ChatGPT disagreed
 _Pending: ChatGPT pass not done yet (review finding H2)._
