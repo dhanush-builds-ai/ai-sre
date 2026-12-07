@@ -1,10 +1,14 @@
 /* AI SRE Blueprint site. Same design language as the console mockup (docs/app): shadcn zinc tokens, Geist. */
-:root{color-scheme:light;--bg:#fff;--fg:#09090b;--muted:#71717a;--line:#e4e4e7;--card:#fff;--soft:#fafafa;--chip:#f4f4f5;
+:root{color-scheme:light;--bg:#fff;--fg:#09090b;--muted:#52525b;--line:#d4d4d8;--card:#fff;--soft:#f8f8f9;--chip:#f4f4f5;
  --accent:#2563eb;--accent-bg:#eff6ff;--human:#b45309;--human-bg:#fffbeb;--bad:#dc2626;--bad-bg:#fef2f2;--ok:#16a34a;--ok-bg:#f0fdf4;
- --fix:#7c3aed;--fix-bg:#f5f3ff;--teal:#0e7490;--reg:rgba(9,9,11,.03);--hd:#fafafa;--shadow:0 1px 2px rgb(0 0 0/.04)}
-:root[data-theme=dark]{color-scheme:dark;--bg:#09090b;--fg:#fafafa;--muted:#a1a1aa;--line:#27272a;--card:#0f0f12;--soft:#111114;--chip:#18181b;
+ --fix:#7c3aed;--fix-bg:#f5f3ff;--teal:#0e7490;--reg:rgba(9,9,11,.04);--hd:#f4f4f5;--shadow:0 1px 2px rgb(0 0 0/.06)}
+th{color:#3f3f46}
+svg .box,svg .lane rect{fill:#fafafa;stroke:#a1a1aa}svg .lane rect:nth-child(even){fill:#fff}
+:root[data-theme=dark]{color-scheme:dark;--bg:#09090b;--fg:#fafafa;--muted:#a1a1aa;--line:#3f3f46;--card:#18181b;--soft:#121215;--chip:#27272a;
  --accent:#60a5fa;--accent-bg:#172554;--human:#fbbf24;--human-bg:#291d07;--bad:#f87171;--bad-bg:#2a1111;--ok:#4ade80;--ok-bg:#0b2615;
- --fix:#a78bfa;--fix-bg:#1e1536;--teal:#22d3ee;--reg:rgba(255,255,255,.03);--hd:#111114;--shadow:none}
+ --fix:#a78bfa;--fix-bg:#1e1536;--teal:#22d3ee;--reg:rgba(255,255,255,.04);--hd:#232327;--shadow:0 0 0 1px rgb(255 255 255/.02)}
+:root[data-theme=dark] th{color:#d4d4d8}
+:root[data-theme=dark] svg .box,:root[data-theme=dark] svg .lane rect{fill:#232327;stroke:#52525b}:root[data-theme=dark] svg .lane rect:nth-child(even){fill:#1c1c20}
 html{scroll-behavior:smooth;scroll-padding-top:72px}
 body{font:15.5px/1.65 Geist,ui-sans-serif,system-ui,-apple-system,sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--fg)}
 code,.mono{font-family:"Geist Mono",ui-monospace,monospace}

@@ -1,6 +1,6 @@
 (function(){
  var d=document,b=d.body,$=function(s,r){return[].slice.call((r||d).querySelectorAll(s))};
- var t=d.querySelector('.theme');if(t)t.onclick=function(){var n=d.documentElement.dataset.theme==='dark'?'light':'dark';d.documentElement.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
+ var t=d.querySelector('.theme');if(t)t.onclick=function(){var n=d.documentElement.dataset.theme==='dark'?'light':'dark';d.documentElement.dataset.theme=n;try{localStorage.setItem('sre-theme',n)}catch(e){}};
  var m=d.querySelector('.navbtn');if(m)m.onclick=function(){b.classList.toggle('nav')};
  $('.side a').forEach(function(a){a.addEventListener('click',function(){b.classList.remove('nav')})});
  // console preview: scale the 1440px-wide iframe to its frame
