@@ -58,7 +58,7 @@ def head(title, desc, page, depth=""):
 <meta property="og:image" content="{BASE}assets/og.png"><meta property="og:url" content="{BASE}{page}">
 <meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="{title}"><meta name="twitter:description" content="{desc}"><meta name="twitter:image" content="{BASE}assets/og.png">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
-<script>try{{var t=localStorage.getItem('theme')||'light';document.documentElement.dataset.theme=t}}catch(e){{}}</script>
+<script>try{{var t=localStorage.getItem('sre-theme')||'light';document.documentElement.dataset.theme=t}}catch(e){{}}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="assets/spec.css"><link rel="stylesheet" href="assets/site.css"></head>"""
 
