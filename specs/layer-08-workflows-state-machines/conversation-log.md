@@ -79,6 +79,7 @@ Focus: establish why ordinary application code is not enough for long-running, f
 | X2-10 | C | final verification 2026-12-06 | Every escalation row in 8.4 names one reason code; codes must be in the closed A7 reason list. | A7 must add the codes (Layer 7 fix pass) | 8.4, Figure 3 |
 | D1 stop during a PostgreSQL outage | C | owner decision 2026-12-07 | **Decision (Dhanush):** cancel and take-over return 503 with `Retry-After` while PostgreSQL is down; the human sends them again later. The 10 s stop applies while PostgreSQL is up. No stop path without PostgreSQL in V1. | None | 8.10, Appendix |
 | resolve signal field | C | 2026-12-07 | Signal `resolve(reason, user_id)` uses the A7 body field name; the API stores it in `incident.resolution`. | None | 8.7 |
+| Author rule simplified | C | 2026-12-07 | The author of the faulty change may approve both the recovery and the fix (A5 SC-04). | None | 8.6 |
 
 ## Assumptions (all provisional)
 

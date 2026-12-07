@@ -68,6 +68,7 @@ Every answer is provisional until measured on the dummy application.
 | Q12.55, Q12.59 (X2-17) | C | final verification 2026-12-06 | Fields `must_escalate` (boolean) and `escalation_reason` (enum) name the escalation in the answer key. They sit in the A7 diagnosis row and the A9 §9.8 schema. | A7 and A9 field edits: their owners | 12.8, 12.9, Appendix |
 | D1 stop during a PostgreSQL outage | C | owner decision 2026-12-07 | **Decision (Dhanush):** cancel and take-over return 503 with `Retry-After` while PostgreSQL is down; the human sends them again later. The 10 s stop applies while PostgreSQL is up. No stop path without PostgreSQL in V1. | None | 12.5, Appendix |
 | D2 held-out (n=6) release gate | C | owner decision 2026-12-07 | **Decision (Dhanush):** the release gate uses the dev split against the baseline (worse of two runs); the 6 held-out cases run at release and are reported with n, not gated. | None | 12.8, Figure 9, gate table, release rule, Appendix |
+| 12.1 catalog check | C | 2026-12-07 | Checked 12.1 against the approved outline (Q12.3, Q12.16) and every metric named in the log: all 12 families and RED/USE present. Fixed: NFR-04 acknowledgement latency had no metric or alert (added `incident_ack_seconds`, alert p95 > 60 s); budget gauges were per incident (now totals, NFR-11); added `container_restarts_total`, `notifier_queued`, `telemetry_buffer_items`, token kinds. The full approved list was never saved. | None | 12.1, 12.3, Figure 2, Appendix |
 
 ## Assumptions (all provisional)
 

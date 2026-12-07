@@ -71,6 +71,7 @@ Restarted from scratch on 2026-11-27. The earlier log and artifact are in git hi
 | Final verification, 2026-12-06 (L10-1) | C | final verification 2026-12-06 | The reservation prices the input at the cache-write price for the chosen TTL when caching is on, so a request cannot cost more than its reservation. Applied to A10 10.5 and Figure 4. | None | 10.5 |
 | Final verification, 2026-12-06 (L10-6) | C | final verification 2026-12-06 | Timeout, 5xx and refusal retries wait the A8 8.5 backoff (1 s, doubling, at most 60 s). Retry-After replaces it for 429. Applied to A10 10.7. | Owner confirms the 429 override. | 10.7 |
 | Final verification, 2026-12-06 (L12-9) | C | final verification 2026-12-06 | Quota or billing exhaustion, including the provider cap, escalates at once with no retry. A 429 rate limit keeps one retry. Applied to A10 10.7; A12 cites it. | None | 10.7 |
+| Injection classifier cost | C | 2026-12-07 | The injection classifier (A9) writes budget rows like every other model request. | None | 10.8 |
 
 ## Assumptions (all provisional)
 

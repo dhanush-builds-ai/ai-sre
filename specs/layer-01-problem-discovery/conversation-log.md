@@ -23,7 +23,7 @@ Focus rule: people, behaviour, outcomes. No technology/vendor names.
 | Final verification 2026-12-06: approver roles and backup (X5-5, X5-6) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** the backup approver is the on-call backup level (A11 §11.6). Cancel and take over: the submitter or the approver (A11 §11.7). | — | 1.2, Appendix |
 | Final verification 2026-12-06: glossary, revert = undo (X2-26) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** revert = undo in Artifact 8 and Artifact 11. Glossary line added to section 1.5. | — | 1.5 |
 | Final verification 2026-12-06: legacy assumption IDs (L01-11) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** Layer 1 keeps its legacy IDs (A1, B3, E4 and so on). Later artifacts cite them as they are. | — | Appendix |
-| M11 and fix no-answer rule | C | 2026-12-07 | A1 follows A5 SC-04: the author can approve a revert or a config restore, not the permanent fix. A fix request with no answer expires; the fix stays a recommendation (A11 §11.6). | None | 1.2, 1.5, Appendix |
+| M11 and fix no-answer rule | C | 2026-12-07 | **Decision (Dhanush):** the author of the change may approve every action, the permanent fix too; the approval records a reason (A5 SC-04). A fix request with no answer expires; the fix stays a recommendation (A11 §11.6). | None | 1.2, 1.5, Appendix |
 
 ### Decisions A
 

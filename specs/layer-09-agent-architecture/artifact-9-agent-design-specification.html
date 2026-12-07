@@ -305,7 +305,7 @@ pre code{border:0;padding:0;background:none}
 <tr><th>Model rule</th><th>Label</th></tr>
 <tr><td>The critic model must differ from the investigator, diagnoser and fixer models. The settings API returns 409 for any match, and the platform does not start if they are equal (A1 step 15: the critic also reviews the fix; A5 SC-12, SC-24).</td><td><span class="L D">Decision</span> Q9.19 (extends A7 F5)</td></tr>
 <tr><td>The investigator, the diagnoser and the fixer may use the same main model.</td><td><span class="L D">Decision</span> Q9.19</td></tr>
-<tr><td>V1 default: two cloud providers. Anthropic serves the main model (investigator, diagnoser, fixer). OpenAI serves the reviewer model (critic). Self-hosted models are an option by configuration only. There is no automatic fallback between providers. The approval of OpenAI for incident data stays open (L10-A1). One platform admin changes the provider or the model, and the change writes an audit event (A5 SC-24).</td><td><span class="L D">Decision</span> (2026-12-06, Dhanush)</td></tr>
+<tr><td>V1 default: two cloud providers. Anthropic serves the main model (investigator, diagnoser, fixer) and a small model for the injection classifier. OpenAI serves the reviewer model (critic). Self-hosted models are an option by configuration only. There is no automatic fallback between providers. The approval of OpenAI for incident data stays open (L10-A1). One platform admin changes the provider or the model, and the change writes an audit event (A5 SC-24).</td><td><span class="L D">Decision</span> (2026-12-06, Dhanush)</td></tr>
 </table>
 <h3>Repository instruction file</h3>
 <p>The target repository can hold a guidance file for coding agents. The coordinator, not a model, loads it at <code>base_commit</code>. It guides the style and structure of the patch only.</p>
@@ -383,7 +383,7 @@ pre code{border:0;padding:0;background:none}
 <g text-anchor="middle">
 <rect x="18" y="150" width="270" height="66" rx="6" class="uc"/><text x="153" y="172" class="md" font-weight="600">Summary to the agent</text><text x="153" y="189" class="lbl">at most 200 lines or 32 KB; random</text><text x="153" y="204" class="lbl">boundary markers, trust = untrusted</text>
 <rect x="308" y="150" width="260" height="66" rx="6" class="fx"/><text x="438" y="172" class="md" font-weight="600">Record</text><text x="438" y="189" class="lbl">evidence and tool_call rows; full</text><text x="438" y="204" class="lbl">redacted result in the artifact store</text>
-<rect x="588" y="150" width="280" height="66" rx="6" class="hum"/><text x="728" y="172" class="md" font-weight="600">Injection detector</text><text x="728" y="189" class="lbl">instruction-like text: event injection.flagged;</text><text x="728" y="204" class="lbl">the evidence is kept; critic and human see it</text>
+<rect x="588" y="150" width="280" height="66" rx="6" class="hum"/><text x="728" y="172" class="md" font-weight="600">Injection detector</text><text x="728" y="189" class="lbl">small model: event injection.flagged;</text><text x="728" y="204" class="lbl">the evidence is kept; critic and human see it</text>
 <rect x="888" y="150" width="194" height="66" rx="6" class="box"/><text x="985" y="172" class="md" font-weight="600">Redaction</text><text x="985" y="189" class="lbl">secrets, personal data out;</text><text x="985" y="204" class="lbl">known IDs kept (A5 SC-09)</text>
 </g>
 <rect x="18" y="240" width="1064" height="94" rx="8" class="zb"/>
@@ -690,12 +690,13 @@ pre code{border:0;padding:0;background:none}
 <tr><td>A10 10.7, A9 9.3 (before 2026-12-06): retry rules not stated in full.</td><td>The token-limit retry counts as one of the 3 output attempts. Other retries are not attempts. One output uses at most 6 model calls (section 9.3).</td><td><b>Explicit decision, final verification 2026-12-06.</b></td></tr>
 <tr><td>A12 §12.11 (2026-12-06): every A9 target read as a gate.</td><td>Only missed escalations is a release gate. The other targets are V1 targets, reported and not gated (section 9.11).</td><td><b>Explicit decision, final verification 2026-12-06.</b></td></tr>
 <tr><td>A9 9.4 code mode (2026-12-01): code mode on in V1.</td><td>V1 default is the 15 typed tools. Code mode is a developer experiment switch in <code>experiments.toml</code> (A13), off in V1 (section 9.4).</td><td><b>Explicit decision, final verification 2026-12-06.</b></td></tr>
+<tr><td>Injection detector method: open.</td><td>The injection classifier is a small, fast model (System 1) behind the inference gateway, set as <code>models.injection_classifier</code> (A7). The tool layer sends it each tool result after redaction and before the prompt, in one request. It answers with a flag and a short reason as structured output. A flag writes <code>injection.flagged</code>, keeps the evidence and shows the flag to the critic and the human. It never blocks: the allow list, the tool checks and human approval are the real controls (A5 SC-06, SC-10). Its cost goes to the incident budget; its requests do not count toward the 30 agent requests, because the 100 tool-call limit already bounds them. If the call fails, the item is marked not checked and the work continues. A12 injection cases and ST-01 test it.</td><td><b>Explicit decision, 2026-12-07.</b></td></tr>
 </table>
 <h3>Open items</h3>
 <table>
 <tr><th>Item</th><th>Owner</th><th>Resolve in</th></tr>
 <tr><td>Exact pinned IDs of the main and reviewer models (model class, retrieval tools, context assembly and token budgets are set in A10)</td><td>Dhanush</td><td>Layer 13</td></tr>
-<tr><td>Injection detector method</td><td>Dhanush</td><td>Layer 13</td></tr>
+<tr><td>Injection detector method</td><td>Dhanush</td><td>Closed 2026-12-07: a small classifier model in the tool layer (row in the decision table)</td></tr>
 <tr><td>Evaluation harness, simulation labels, seeded-fault simulations, final targets (L9-A4 to A6)</td><td>Dhanush</td><td>Closed in Layer 12 (sections D and E)</td></tr>
 <tr><td>PydanticAI version pin and Temporal spike (L9-A3)</td><td>Dhanush</td><td>Layer 13</td></tr>
 <tr><td>Monty version pin, script memory limit, validation of the 60 s run timeout and the 120 s hard cap, code mode comparison and escape tests (L9-A7)</td><td>Dhanush</td><td>Layer 12, Layer 13</td></tr>

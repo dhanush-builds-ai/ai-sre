@@ -82,6 +82,7 @@ Every answer is provisional until the team validates it.
 | Reconcile limit (final verification) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** reconcile is limited in time only: a lookup every 1 min up to `deploy_wait` + 2 min, then escalate. The 2-write limit per approval applies to dispatch. "max 2 attempts" removed from the reconcile box. | None | 11.11, Figure 1, Appendix |
 | Patch record in Figure 2 (final verification) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** the patch record in Figure 2 shows the A7 patch columns only. Rationale, undo path, test plan, service and target are removed from the figure. | §11.1 Form row still lists rationale and test plan as metadata. To align with A7; owner Dhanush. | 11.1, Figure 2, Appendix |
 | Backup approver (final verification) | C | final verification 2026-12-06 | **Explicit decision, final verification 2026-12-06:** the backup approver is the on-call backup level of the service (A7). The service owner is not the backup approver. Stated once in 11.6. | A1 §1.2 and A5 SC-03 must state the same rule. Owner Dhanush. | 11.6, Appendix |
+| Author rule simplified | C | 2026-12-07 | **Decision (Dhanush):** the author of the faulty change may approve the recovery and the fix, and may merge the fix; the approval records a reason (A5 SC-04). | None | 11.7, 11.13 |
 
 ## Assumptions (all provisional)
 
