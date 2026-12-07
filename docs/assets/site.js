@@ -3,6 +3,8 @@
  var t=d.querySelector('.theme');if(t)t.onclick=function(){var n=d.documentElement.dataset.theme==='dark'?'light':'dark';d.documentElement.dataset.theme=n;try{localStorage.setItem('theme',n)}catch(e){}};
  var m=d.querySelector('.navbtn');if(m)m.onclick=function(){b.classList.toggle('nav')};
  $('.side a').forEach(function(a){a.addEventListener('click',function(){b.classList.remove('nav')})});
+ // console preview: scale the 1440px-wide iframe to its frame
+ var fr=d.querySelector('.frame iframe');function fit(){if(fr)fr.style.transform='scale('+fr.parentNode.clientWidth/1440+')'}fit();addEventListener('resize',fit);
  // wide tables scroll inside a wrapper
  $('main table').forEach(function(x){if(!x.closest('.tw,.fig')){var w=d.createElement('div');w.className='tw';x.parentNode.insertBefore(w,x);w.appendChild(x)}});
  // click a diagram to enlarge
