@@ -591,7 +591,7 @@ pre code{border:0;padding:0;background:none}
 <table>
 <tr><th>Earlier artifact says</th><th>Layer 12 decides</th><th>Status</th></tr>
 <tr><td>Work split: five owners.</td><td>One owner: Dhanush, the sole owner of every layer and all code.</td><td><b>Explicit decision.</b> Applied to the work split and the progress tracker.</td></tr>
-<tr><td>A6 ADR-10: OpenTelemetry, Prometheus and Grafana.</td><td>Add Langfuse for model calls, tokens and cost, self-hosted and redacted.</td><td><b>Explicit decision.</b> This artifact adds it; the A6 update follows.</td></tr>
+<tr><td>A6 ADR-10: OpenTelemetry, Prometheus and Grafana.</td><td>Add Langfuse for model calls, tokens and cost, self-hosted and redacted.</td><td><b>Explicit decision.</b> This artifact adds it; A6 ADR-10 was updated on 2026-12-07.</td></tr>
 <tr><td>A4 NFR-05, A8 8.4/8.5, A9 and A10 10.7: whole-incident limit 60 min.</td><td>90 min. The worst recovery path is 52 + 2W min, where W is the watch window; it fits while W is 19 min or less.</td><td><b>Explicit decision.</b> Applied to A4, A8, A9 and A10.</td></tr>
 <tr><td>A4 QR-05, A8 8.6 and A11 11.6: backup approver after 10 or 15 min for every approval.</td><td>Recovery backup approver after 10 or 15 min. A fix approval asks again at 2 h and adds the backup approver (A11 11.6). A recovery approval is unchanged.</td><td><b>Explicit decision.</b> Applied to A4, A8 and A11.</td></tr>
 <tr><td>A7 Q7.54 and A8 Q8.47: an alert fires when an incident stays queued too long. Q12.4 first set no threshold.</td><td>Alert when the oldest queued age is &ge; 10 min.</td><td><b>Explicit decision.</b> The Q12.4 row is updated.</td></tr>

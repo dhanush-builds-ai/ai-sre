@@ -52,6 +52,7 @@ Focus: separate what the system does from how well it must do it. Every requirem
 | Review 2026-12-06: tables instead of figures (fix pass, L04-10) | C | final verification 2026-12-06 | **Decision:** sections 4.3 and 4.5 use a table and prose. They have no figure. | None | Appendix (Consistency) |
 | Review 2026-12-06: NFR-09 restore drill (fix pass, L04-19) | C | final verification 2026-12-06 | **Decision:** the restore drill is deferred after V1 (A12 §12.6). NFR-09 stays Should. | Restore drill design after V1: Dhanush | 4.3 (NFR-09), 4.5 (NFR-09), Figure 4, Appendix (Consistency) |
 | D1 stop during a PostgreSQL outage | C | owner decision 2026-12-07 | **Decision (Dhanush):** cancel and take-over return 503 with `Retry-After` while PostgreSQL is down; the human sends them again later. The 10 s stop applies while PostgreSQL is up. No stop path without PostgreSQL in V1. | None | 4.2 (FR-14), Figure 2, Appendix |
+| FR-02, FR-04 open items | C | 2026-12-07 | Closed by A7: grouping by the open-incident key, no time window; `source_read` 30 s for each source. | None | Open items |
 
 ## Assumptions (all provisional)
 
